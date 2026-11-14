@@ -217,7 +217,8 @@ Trama Binance LIMIT SELL, misma forma que la rama Crypto de `preservation_build_
            "timeInForce": "GTC"}
 ```
 
-Sin `conid` (es de IB) y sin `intent` — la rama Crypto de Preservation tampoco lo manda.
+Sin `conid` (es de IB). **`intent` sí va desde el 2026-11-14** (`GAINS`, mismos literales que
+Stock) — antes no se mandaba y la orden quedaba sin origen en `order_trader`.
 `DataHub.gains_capture_vehiculos_trama = ("Stock", "Crypto")`. **Desde acá GainsCapture emite
 órdenes reales en Binance.**
 

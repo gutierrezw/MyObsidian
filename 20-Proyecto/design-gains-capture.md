@@ -199,8 +199,15 @@ Telegram. La trama se arma antes del gate de modo justamente para eso: proponer 
 después no puede ejecutarse sería peor que no proponer.
 
 **Trama Crypto (2026-08-23).** LIMIT SELL GTC contra Binance, con `price` y `quantity` pasados por
-`quantiza_precio`/`quantiza_qty`; sin `conid` ni `intent`, igual que la rama Crypto de
-Preservation — desde el 2026-09-22 es literalmente la misma rama, ver [[design-preservation]] §
+`quantiza_precio`/`quantiza_qty`; sin `conid`, igual que la rama Crypto de
+Preservation. **Desde el 2026-11-14 la trama Crypto sí lleva `intent`** y `place_OrderCrypto` lo
+graba en `order_trader.intent` con los mismos literales que Stock (`MANUAL` desde la pantalla,
+`GAINS`, `PRESERV`): hasta ese día toda orden de Crypto quedaba con el origen en NULL —272 filas—
+y una venta aprobada por botón era indistinguible de una manual. En el mismo cambio el nombre se
+unificó en **`GAINS`**: el envío grababa `GAINS` y los dos lectores que marcan `FILLED` en
+`symbol_decision_history` buscaban `GAINS_CAPTURE`, así que no habrían reconocido la fila. No había
+filas que migrar (ninguna orden de GainsCapture llegó a grabarse). `GAINS_CAPTURE` queda solo como
+`recomendado` en `_TRAMA_SELL`, que entra al hash y no se toca. Desde el 2026-09-22 es literalmente la misma rama, ver [[design-preservation]] §
 "Una sola trama de venta para los dos agentes". Los textos de precio usan
 `DataHub.format_precio()`, que saca los
 decimales del mismo `tickSize` — antes iban con `:.2f` y un par barato se leía `$0.00` en la
@@ -808,7 +815,7 @@ original como referencia histórica de los pasos ejecutados, no como pendiente.
 - Registrar en `AgentManager.register_threads()`
 
 ### Paso 4 — `Agente_SyncOrders`
-- Detectar fill de órdenes con `intent='gains_capture'`
+- Detectar fill de órdenes con `intent='GAINS'` (el literal vigente desde el 2026-11-14)
 - Al fill: actualizar `gains_capture_state` → `esperando_reset`
 
 ### Paso 5 — `Class_SystemStatus.py` — botón en panel Agentes

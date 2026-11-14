@@ -1193,6 +1193,13 @@ es la identidad de la orden frente a `oportunidadesbuysell`. Cambiar uno rompe e
 salen de una tabla y no de un calculo. El `tif` difiere a proposito: un stop tiene que sobrevivir el
 dia, una toma de ganancia no.
 
+**La clave de la tabla es además el valor de `order_trader.intent`, en los dos vehículos**
+(2026-11-14). La rama Crypto no devolvía `intent` y `place_OrderCrypto` no lo grababa, así que el
+origen de toda orden de Crypto quedaba en NULL. Hoy la trama lo lleva y se graba con los mismos
+literales que Stock: `MANUAL` (pantalla), `PRESERV`, `GAINS`, `IA_BUY`/`IA_SELL`. No confundir con
+`recomendado`: `GAINS_CAPTURE` vive solo ahí, y los lectores de `FILLED` que lo buscaban como
+`intent` pasaron a `GAINS`.
+
 **El precio entra crudo y se cuantiza una sola vez, adentro.** `quantiza_precio()` **no es
 idempotente** — hace `round(precio - (precio % tick_size), decimals)`, asi que cuantizar dos veces
 baja un tick. Medido sobre 8 casos representativos, 3 cambian en la segunda pasada: `0.4321` →
