@@ -1241,7 +1241,8 @@ una caida que arranque de madrugada. Si se decide volver al comportamiento anter
 - ~~**Ventana 9-16h**~~ — **RESUELTO 2026-08-31** (§ "La ventana deja de estar en duro"). La franja
   pasó a `parameters.preservation.ventana`; Crypto quedó en `[0, 24]` con 12 revisiones/día (cada 2h)
   y Stock sin cambio de comportamiento.
-- **La rama EXIT cancela en el broker aunque el vehículo esté en DRY-RUN** — `_preservation_run_vehiculo()`
+- ~~**La rama EXIT cancela en el broker aunque el vehículo esté en DRY-RUN**~~ — **RESUELTO 2026-11-14**
+  (§ "El EXIT respeta el DRY-RUN y tiene histéresis"). Texto original: `_preservation_run_vehiculo()`
   llama a `DataHub.preservation_cancel_order()` en las líneas 1021-1050, y `is_live` recién se calcula
   en la 1171. Un DRY-RUN que por definición no debe tocar nada cancelaría una orden real. Hoy no
   dispara — la rama necesita un símbolo con `order_id` en `deploy/tmp/preservation_state.json` y ese
@@ -1263,6 +1264,26 @@ una caida que arranque de madrugada. Si se decide volver al comportamiento anter
   Crypto (0 de 25). Consenso, `inst_score` y 13F llegan `N/D`: degrada bien, pero afina a ciegas.
 - **`int(qty)` en la auditoría** (`qty_protegida`, `append_order_audit_log`) — 0.0104 BTC se
   registra como `0`. No afecta la orden, sí el histórico.
+
+### El EXIT respeta el DRY-RUN y tiene histéresis (2026-11-14)
+
+**Guarda de simulación (BACKLOG #84).** Con `_preservation_dry_run` en True la rama EXIT ya no llama
+a `preservation_cancel_order()`: loguea `[DRY-RUN] [EXIT] … cancelaria la orden N` y sigue, **sin
+tocar `preservation_state`**. Era lo que impedía decidir la salida del DRY-RUN.
+
+**Histéresis.** Entrar exige `roi >= roi_minimo` y `unrealizedpnl >= gainInversion`; el EXIT usaba
+esos mismos dos umbrales, así que una posición que oscila alrededor cancelaba y recreaba el STOP en
+cada cruce — y lo cancelaba **justo cuando el precio cae hacia él**: el ROI de la posición entera
+(diluido por los lotes en pérdida) puede cruzar `roi_minimo` antes de que el precio toque el stop.
+
+Hoy un STOP vivo se cancela solo cuando el ROI cae bajo `roi_minimo × histeresis_salida` **o** la
+ganancia bajo `gainInversion × histeresis_salida`. En la banda intermedia el STOP **queda como
+está**: ni se cancela ni se sube (tag de descarte `banda`). `histeresis_salida` se lee de
+`parameters.preservation`, default **0,5**; `1.0` devuelve el comportamiento anterior. Solo aplica
+a símbolos con `order_id` en el estado — sin orden viva no hay nada que conservar.
+
+**Punto de atención — el 0,5 no está calibrado.** Nunca hubo un STOP real cruzando el umbral contra
+el que medirlo (DRY-RUN en los dos vehículos). Se revisa con las primeras órdenes reales.
 
 ### En DRY-RUN no se consulta a Claude (2026-11-14)
 
