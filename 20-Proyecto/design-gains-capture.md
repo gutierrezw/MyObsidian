@@ -548,6 +548,23 @@ colocar su STOP en el medio. El chequeo del loop describe el estado de entonces,
 eso la propuesta persiste `position` en el dict pendiente — la revalidación necesita contra qué
 comparar.
 
+### La venta no toca el STOP de Preservation (2026-11-14)
+
+Los dos conviven: el STOP protege una parte y GainsCapture vende otra. Dos defectos del registro de
+la venta rompían eso, en la puerta automática y en la de aprobación:
+
+| Defecto | Qué pasaba | Hoy |
+|---|---|---|
+| `insert_preservation_order` marcaba `Cancelled` los STOP activos del símbolo | Solo en `order_trader` — al broker no se le cancelaba nada. El STOP seguía vivo y **el gate dejaba de verlo** | GainsCapture lo llama con `cancelar_previas=False`: solo guarda `json_detalle` |
+| Segundo `insert_order_trader` tras el envío | `place_OrderStock` / `place_OrderCrypto` ya escriben la fila con `id_order`, `status` e `intent`. La segunda quedaba sin `id_order` ni `status`: muerta, ni el sync la actualiza | Se eliminó: una fila por orden |
+
+Era latente: al corregirlo no había ninguna fila `intent='GAINS'` en `order_trader` — nunca se envió
+una venta de GainsCapture. Sin probar en vivo.
+
+**Punto de atención — Preservation tiene el mismo doble insert** (`Class_AgentManager.py`, las filas
+724 y 728 de julio sin `id_order`). No se tocó. Tampoco el renombre de `preservation_send_order`,
+que GainsCapture usa con nombre ajeno.
+
 ### Preservation excluye su propio STOP
 
 `excluir_order_id` deja fuera la orden propia: Preservation **modifica** su STOP vigente en vez de
