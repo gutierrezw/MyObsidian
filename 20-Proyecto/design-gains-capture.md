@@ -293,8 +293,21 @@ son favorables para continuar subiendo.
 
 - `escenario` está restringido en el prompt/enum a los valores de `escenarios_disponibles`
   (solo los alcanzables por conteo de lotes, ver arriba) — no siempre las 3 opciones.
-- `accion: "esperar"` → símbolo omitido en este ciclo, re-evalúa en el próximo (sin
-  guardar estado especial).
+- `accion: "esperar"` → símbolo omitido en este ciclo. **Reversión 2026-11-14:** antes se
+  re-evaluaba en el próximo turno "sin guardar estado especial"; hoy el "esperar" se memoriza
+  en `gains_capture_state[symbol]["espera"] = {ts, roi, clases}` y a Claude se le vuelve a
+  preguntar solo cuando cambia lo que tiene para decidir: otras clases disponibles, el ROI de
+  referencia se movió `GC_ESPERA_ROI` (1 punto) o pasaron `GC_ESPERA_TTL` (4 h). Un turno sin
+  evaluación (sin clave o fallo de la API) **no** se memoriza. Un "vender" borra la marca.
+- **No se consulta a Claude fuera de la sesión regular** (`DataHub.mercado_abierto(vehiculo,
+  con_horario=True)`, 09:30–16:00 NY). Crypto es 24x7 y no lo afecta. La guarda va **después**
+  del bloque de pendientes: una propuesta viva se sigue refrescando y venciendo con el mercado
+  cerrado. Motivo medido sobre `agentes_venta.log` (07-09 al 14-11): **425 "esperar" de FIRY,
+  320 con el mercado cerrado**; de los 105 restantes el ROI se mueve 0,5 puntos de mediana entre
+  turnos (p90 2,1), y con 1 punto / 4 h quedan **42 consultas**. Punto de atención: el umbral
+  está calibrado solo con FIRY — Crypto no tiene muestra — y `mercado_abierto` no conoce feriados.
+  Efecto en `symbol_decision_history`: `veces` de la fila `CLAUDE` pasa a contar consultas
+  reales, no turnos del agente.
 - **Claude falla o no responde → el código NO ejecuta con fallback a reglas.** Es
   fail-closed: `if not claude_result or claude_result.get("accion") != "vender": continue`
   (SKIP, se loguea el motivo). Esto es lo opuesto al diseño original ("ejecuta igual
