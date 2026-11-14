@@ -1301,6 +1301,31 @@ Claude — la línea lo dice (`stop de reglas, sin Claude`). El DRY-RUN deja de 
 habría hecho; al pasar a real, el stop puede salir más alto que el simulado (nunca más bajo, y
 siempre capado por `stop_max`). Tampoco se escriben filas `CLAUDE` de Preservation mientras dure.
 
+### Un solo interruptor: `parameters.preservation.modo` (2026-11-14)
+
+Había tres y uno solo mandaba:
+
+| Interruptor | Valor | Qué hacía |
+|---|---|---|
+| `AgentManager._preservation_dry_run` | `True` | El único leído. Fijo en el código y común a los dos vehículos |
+| `DashBot._preservation_dry_run` | `False` | Muerto: nadie lo leía, y decía lo contrario del anterior |
+| `DataHub.preservation_live_enabled` | `True` | Nada lo cambiaba. Su comentario citaba `_preservation_live_symbols`, que nunca existió |
+
+Hoy la simulación la decide **`modo` dentro de `parameters.preservation`, por vehículo**: solo el
+valor `"real"` envía al broker; sin la clave o con cualquier otro valor se simula, así que un
+error de tipeo no habilita órdenes. Las tres guardas (EXIT, consulta a Claude, envío del stop)
+leen ese único valor. La línea `config cargada` del log termina en `modo=SIMULACION` o `modo=REAL`.
+Las menciones a `_preservation_dry_run` de las secciones anteriores describen el código de su fecha.
+
+**Hoy ninguna de las dos sesiones trae la clave → los dos vehículos siguen simulando**, igual que antes.
+
+`preservation_live_enabled` se borró junto con sus dos guardas en `preservation_send_order` /
+`preservation_cancel_order`: GainsCapture envía sus ventas por esas mismas funciones, así que
+aprobar una propuesta suya dependía de un interruptor con nombre de Preservation.
+
+**La lista blanca de símbolos se descartó** (decisión del usuario): sería una lista más para
+mantener a mano en un módulo que ya maneja mucho. La salida de la simulación es por vehículo.
+
 ### Qué gatillaría hoy
 
 Con `roi_minimo 0.18` y `gainInversion 20`, de las 12 posiciones Crypto vivas entra **una sola**:
