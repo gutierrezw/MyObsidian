@@ -1322,6 +1322,7 @@ Las menciones a `_preservation_dry_run` de las secciones anteriores describen el
 `preservation_live_enabled` se borró junto con sus dos guardas en `preservation_send_order` /
 `preservation_cancel_order`: GainsCapture envía sus ventas por esas mismas funciones, así que
 aprobar una propuesta suya dependía de un interruptor con nombre de Preservation.
+(`preservation_send_order` se renombró a `send_order_sell` el 2026-11-14, por ese mismo motivo.)
 
 **La lista blanca de símbolos se descartó** (decisión del usuario): sería una lista más para
 mantener a mano en un módulo que ya maneja mucho. La salida de la simulación es por vehículo.

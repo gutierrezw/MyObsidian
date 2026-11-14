@@ -561,9 +561,24 @@ la venta rompían eso, en la puerta automática y en la de aprobación:
 Era latente: al corregirlo no había ninguna fila `intent='GAINS'` en `order_trader` — nunca se envió
 una venta de GainsCapture. Sin probar en vivo.
 
-**Punto de atención — Preservation tiene el mismo doble insert** (`Class_AgentManager.py`, las filas
-724 y 728 de julio sin `id_order`). No se tocó. Tampoco el renombre de `preservation_send_order`,
-que GainsCapture usa con nombre ajeno.
+**Preservation tenía el mismo doble insert — cerrado el mismo día** (`Class_AgentManager.py`, las
+filas 724 y 728 de julio sin `id_order`). Se eliminó el insert de la rama con `order_id`; la rama
+`SIN_CONFIRMAR` conserva el suyo, porque ahí `place_Order*` no llegó a escribir fila.
+
+`preservation_send_order` pasó a llamarse **`send_order_sell`**: la usan los dos módulos y envía la
+trama de `build_trama_sell`.
+
+**Los STOP de Crypto quedan fuera de la limpieza de `order_trader`.** `place_OrderCrypto` guarda el
+tipo de Binance (`STOP_LOSS_LIMIT`) y la limpieza solo protegía `orderType LIKE 'STP%'`. La fila
+duplicada, que sí decía `STP LMT`, era lo único que sobrevivía a los 7 días; sin ella el STOP vivo
+desaparecía de la tabla y del gate. Hoy `cleanup_order_trader_eod` y `get_stale_pending_orders`
+excluyen también `STOP%`.
+
+**`place_OrderCrypto` no le pasaba `stopPrice` a `get_new_order` — corregido el mismo día.** La
+trama lo traía y el método lo aceptaba, pero la llamada lo omitía: un `STOP_LOSS_LIMIT` sin disparo
+lo rechaza Binance, así que Preservation de Crypto en `modo=real` no habría podido poner su stop.
+El disparo es `stop_final` y el límite `stop_final * (1 - stop_limit_pct)`, con `stop_limit_pct` de
+`parameters.preservation` (default 0,01). Sin probar en vivo.
 
 ### Preservation excluye su propio STOP
 
