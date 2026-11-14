@@ -75,6 +75,7 @@ Sección propia `"gains_capture"`, independiente de `"preservation"`, dentro de 
 
 - Si la clave `gains_capture` no está presente en `parameters` → agente deshabilitado sin error (SKIP, `_gains_capture_run` corta antes de evaluar símbolos).
 - `min_roi`/`min_ganancia` se leen vía `DataHub.gains_config("Stock", "gains_capture")`, con fallback a los globales `MaxRoi`/`MinProfit` de `sesion.userapi` si el bloque existe pero no trae la clave. El bloque en sí sigue siendo obligatorio para que el agente corra.
+- `rsi_violento` (opcional, 2026-11-14): RSI diario mínimo para consultar a Claude. Si no está, vale `GC_RSI_VIOLENTO` de `Class_DashBot.py` — **70 en Stock y en Crypto**. `0` lo apaga. Se lee directo del bloque, no por `gains_config()`, que comparten Oportunidades y `Agente_RoiVentas`. Ver "El movimiento violento es regla fija" abajo.
 - **Ya no hay `modo` propio** (2026-08-22): GainsCapture usa `DataHub.modo_operacion`, el semáforo único del sistema — ver "Modos de operación" abajo. Un `"modo"` dejado en el JSON es ignorado.
 - No hay `niveles` array ni `revisiones_dia`: el intervalo del agente es fijo, `@wait_rate(1800)` (cada 30 min), no configurable desde BD.
 - **Cambio en BD toma efecto sin reiniciar** (2026-08-22): `load_vehiculo_params()` cachea `sesion.parameters` por vehículo con TTL de 60s. Antes quedaba cacheado hasta reiniciar el proceso.
@@ -276,6 +277,66 @@ sigue bloqueado).
 Antes de colocar la orden LMT, Claude evalúa si hay momentum restante o si el activo
 está sobrecomprado. Puede **postergar** la ejecución al próximo ciclo si las condiciones
 son favorables para continuar subiendo.
+
+### El movimiento violento es regla fija, no criterio de Claude (2026-11-14)
+
+**Cambio de enfoque:** hasta hoy la "violencia" del movimiento la juzgaba Claude solo, a partir
+del RSI y las EMAs del prompt. Hoy hay un piso fijo **antes** de consultarlo: si el RSI diario
+(`datos_tecnicos["diaria"]["rsi"]`, el que la app ya calcula) está bajo `rsi_violento`, no se le
+pregunta y el símbolo se cuenta en el `CIERRE` como `sin movimiento violento`. Sobre el piso,
+Claude sigue decidiendo vender/esperar y la clase — **conserva el veto**.
+
+Motivo: el mandato del módulo es el pico, y `min_roi` mide ganancia acumulada desde la compra,
+no un pico. Y Claude se contradecía con el mismo dato: FIRY el 23-09 con RSI 79 recibió
+**29 "esperar" y 2 "vender"**; el 30-10, 02-11 y 03-11 dijo "vender" con RSI 60, 61 y 56.
+
+Medido con `AppTest/diag_gc_violento.py` sobre los **18 símbolos `'N'` de Stock** con historia
+de cartera, cierres diarios del 2026-01-01 al 2026-11-13 (3.735 días-símbolo). Retorno a 20
+ruedas desde el **primer día** de cada tramo que cumple la regla:
+
+| Regla | Tramos | Símbolos | Mediana a 20 r | % abajo | Peor cierre en 20 r (mediana) |
+|---|---|---|---|---|---|
+| un día cualquiera | — | 18 | −3,7% | 59% | −10,4% |
+| RSI ≥ 65 | 80 | 16 | −9,2% | 70% | −13,0% |
+| **RSI ≥ 70** | **49** | **14** | **−14,2%** | **72%** | **−17,2%** |
+| RSI ≥ 75 | 18 | 8 | −10,7% | 71% | −13,8% |
+| RSI ≥ 80 | 3 | 2 | +4,2% | 33% | −0,2% |
+| precio ≥ EMA20 + 2 ATR | 83 | 17 | −6,6% | 71% | −11,6% |
+| subió ≥ 3 ATR en 5 ruedas | 43 | 15 | −4,8% | 65% | −10,4% |
+
+El estiramiento sobre la EMA20 no agrega nada al RSI: 48 de los 49 tramos de RSI ≥ 70 también
+cumplen los 2 ATR. Subir el piso a 75 u 80 no mejora y deja la regla sin muestra.
+
+**Crypto lleva el mismo 70**, medido aparte (`AppTest/diag_gc_violento_crypto.py`): los **25 pares
+`'N'` de `inversion`**, klines diarias de Binance, misma ventana (7.007 días-par), retorno a 20 días:
+
+| Regla | Tramos | Pares | Mediana a 20 d | % abajo | Peor cierre en 20 d (mediana) |
+|---|---|---|---|---|---|
+| un día cualquiera | — | 24 | −2,7% | 61% | −8,0% |
+| RSI ≥ 65 | 142 | 24 | −3,3% | 64% | −10,1% |
+| **RSI ≥ 70** | **70** | **21** | **−8,3%** | **67%** | **−14,6%** |
+| RSI ≥ 75 | 34 | 18 | −9,7% | 62% | −15,7% |
+| RSI ≥ 80 | 23 | 15 | −5,1% | 65% | −8,2% |
+| precio ≥ EMA20 + 2 ATR | 100 | 24 | −8,4% | 67% | −13,5% |
+
+La ventaja es **menor que en Stock y no es pareja entre pares**: tras un RSI ≥ 70 los grandes no
+caen (BTC +3,3%, SOL +3,4%, BNB +0,1%) y VET, VTHO y DOT suben; la caída está en los chicos
+(ICP −16,9%, CGPT −15,8%, PENGU −20,1%). Un solo corte para todos es una simplificación declarada.
+
+**Puntos de atención:**
+
+- **Un solo año y bajista para este universo** — el día cualquiera ya pierde 3,7% a 20 ruedas.
+  La regla separa (−14,2% contra −3,7%), pero no está probada en un año alcista.
+- **La ventaja está en el primer día del tramo.** Contando todos los días con RSI ≥ 70 la
+  mediana baja a −8,7%. El agente no distingue primer día de tercero.
+- **La medición usa el cierre del día; el agente lee el RSI durante la rueda.**
+- **En Crypto hoy no cambia nada en la práctica:** el vehículo viene descartando todo por
+  `min_roi` (30%) antes de llegar a Claude. El piso queda puesto para cuando haya candidatos.
+- **Sin RSI no se consulta** (fail-closed), igual que bajo el piso.
+- La guarda va **después** del bloque de pendientes: una propuesta viva no se retira porque el
+  RSI afloje; vence por su TTL.
+- **Abierto:** si sobre el piso Claude debe seguir pudiendo decir "esperar". La tabla de señales
+  de abajo es la del diseño original y describe ese criterio de Claude, no la regla.
 
 **Señales evaluadas (DataHub tiempo real):**
 
