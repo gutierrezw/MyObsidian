@@ -1264,6 +1264,22 @@ una caida que arranque de madrugada. Si se decide volver al comportamiento anter
 - **`int(qty)` en la auditoría** (`qty_protegida`, `append_order_audit_log`) — 0.0104 BTC se
   registra como `0`. No afecta la orden, sí el histórico.
 
+### En DRY-RUN no se consulta a Claude (2026-11-14)
+
+La consulta quedó detrás de `not self._preservation_dry_run`. Claude solo puede **subir** un stop,
+y en DRY-RUN ese stop no se envía: la respuesta no cambia nada que salga del sistema. Además, sin
+`order_id` persistido la condición `stop_final > stop_anterior or not order_id_prev` es siempre
+verdadera, así que **cada corrida** de cada símbolo que pasaba los gates volvía a consultar.
+
+Medido sobre `symbol_decision_history` desde el 2026-09-01: **259 consultas** (BTCUSDT 97,
+SOLUSDT 93, BNBUSDT 51, PBR 12, CIG 3, SWK 3) y **ninguna orden**. Lo caro no es el token sino
+`_build_preservation_context`.
+
+**Costo declarado:** el stop que muestra la línea `[DRY-RUN]` es el de **reglas**, sin el ajuste de
+Claude — la línea lo dice (`stop de reglas, sin Claude`). El DRY-RUN deja de mostrar lo que Claude
+habría hecho; al pasar a real, el stop puede salir más alto que el simulado (nunca más bajo, y
+siempre capado por `stop_max`). Tampoco se escriben filas `CLAUDE` de Preservation mientras dure.
+
 ### Qué gatillaría hoy
 
 Con `roi_minimo 0.18` y `gainInversion 20`, de las 12 posiciones Crypto vivas entra **una sola**:
