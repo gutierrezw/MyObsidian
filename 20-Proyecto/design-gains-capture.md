@@ -375,6 +375,34 @@ orden, así que ADAUSDT (16 ×) y SOLUSDT (15 ×) quedaron agrupados por encima 
 23/08. Con la regla vigente serían dos filas cada uno. Las filas originales ya no existen; es
 histórico y no se recupera.
 
+### El desenlace de la propuesta (2026-11-14)
+
+Las dos filas nulas de arriba seguían nulas en noviembre: la tabla tenía solo `CLAUDE`. Aprobar,
+diferir o dejar vencer una propuesta **solo escribía una línea en el log**, que se borra cada dos
+días, así que no se podía contar cuántas propuestas se aprobaron ni cuáles se dejaron pasar.
+
+`_gains_capture_registrar_respuesta()` escribe una fila por desenlace, **sin `dedup_key`** — cada
+uno es un hecho único y además cierra la corrida de la recomendación: el `CLAUDE` siguiente abre
+fila nueva.
+
+| Qué pasó | `tag` | `json_contexto.respuesta` |
+|---|---|---|
+| Ejecutar, el broker aceptó | `ENVIADA` | `aprobada` — con `order_trader_id` real |
+| Ejecutar, el broker no devolvió `order_id` | `CANCELLED` | `aprobada_rechazada_broker` |
+| Ejecutar, frenada por el gate H5 | `CANCELLED` | `aprobada_bloqueada` |
+| Diferir | `CANCELLED` | `diferida` |
+| Venció por TTL, o la clase dejó de calificar | `CANCELLED` | `vencida` |
+
+No se agregó ningún valor al enum: `CANCELLED` ya existía y la respuesta se distingue por
+`json_contexto.respuesta`, que es lo que hay que agrupar para medir.
+
+`order_trader_id` sale de `get_order_trader_id(account, clientOrderId)`, que devuelve el `MIN(id)`
+— la fila que escribe el envío es la primera. Es el primer camino que llena la columna.
+
+**Punto de atención — `symbol` es `varchar(10)`.** `AIGENSYNUSDT` tiene 12 caracteres: cualquier
+fila de ese par, incluida la `CLAUDE`, no entra en la columna (sin verificar si MySQL la rechaza
+o la trunca). No se tocó.
+
 ---
 
 ## Tipo de orden — LIMIT fijo
