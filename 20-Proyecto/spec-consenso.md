@@ -373,7 +373,7 @@ alertas a Telegram. Evita que el modelo IA se confirme a sí mismo.
 ### Cómo funciona
 
 ```
-  Señal IA (técnica)          Consenso (6 votos sin Mod)      Acción Telegram
+  Señal IA (técnica)          Consenso (7 votos sin Mod)      Acción Telegram
   ─────────────────────────────────────────────────────────────────────────────
   BUY  (score ≥ umbral)  +  UNANIME / CONSENSO / TENDENCIA  →  ✅ Enviar alerta
   BUY                    +  NEUTRO / ALERTA / SALIDA         →  🔇 Silenciar
@@ -387,14 +387,15 @@ El voto `Mod` (señal IA técnica, voto #5) **NO cuenta** en el cálculo del gat
 Si se incluyera, la señal se confirmaría a sí misma: un BUY +1 ya empuja
 el Consenso hacia TENDENCIA con solo 1 voto más de apoyo → umbral demasiado fácil.
 
-El gate usa los **6 votos fundamentales/institucionales** (Net, Opt, Flujo, Ana, Val, Cob)
+El gate usa los **7 votos independientes del modelo** (Net, Opt, Flujo, Ana, Val, Cob, Sent)
 para verificar si los fundamentos apoyan de forma **independiente** la señal técnica.
 
 ### Implementación
 
 | Componente | Archivo | Detalle |
 |---|---|---|
-| `refresh_consenso_tags(account)` | `Class_Screener.py` | Calcula 6 votos sin Mod, escribe `consenso_tag` + `consenso_suma` en market |
+| `votos_consenso(row, ctx)` | `Class_Screener.py` | **Único dueño de los votos.** `ctx` = `contexto_consenso(account, cartera)` (percentiles, CSV del modelo, sentimiento); `senal_votos(votos)` → (tag, suma, n) sin Mod |
+| `refresh_consenso_tags(account)` | `Class_Screener.py` | Persiste `senal_votos(votos_consenso(...))` en `consenso_tag` + `consenso_suma` de market |
 | `Agente_ConsensoCache` | `Class_DashBot.py` | `@wait_rate(300)` — refresca tags cada 5 min |
 | Gate BUY | `Agente_message_Manager_Buy` | Bloquea si tag ∉ {UNANIME, CONSENSO, TENDENCIA} |
 | Gate SELL | `Agente_message_Manager_sell` | Bloquea si tag ∉ {ALERTA, SALIDA} |
@@ -413,12 +414,20 @@ se veía porque `modo_etiquetado_buy` saltea el gate. Hoy todo consumidor normal
 la preferencia del usuario tiene que valer igual. El Top10 queda exento por construcción —
 `send_top10_telegram()` llama al `_message_sell` directo —, que es lo correcto: se pide a mano.
 
+**TV y Telegram mostraban otra Señal que el Screener — corregido 2026-11-17.** Los votos se armaban en
+tres copias (Desglose, ventana Señales y `refresh_consenso_tags`) y la que persiste en `market` nunca
+recibió `Sent` cuando se activó el voto en las otras dos: FIRY era `+3/5` en TV y `+4/6` en pantalla. Sobre
+las 39 filas de cartera, **38 diferían en suma y 11 cambiaban de etiqueta** (FMC, BABA y CHPT bajan de
+CONSENSO a TENDENCIA; XIFR de NEUTRO a ALERTA). Hoy las tres llaman a `votos_consenso()` y a
+`senal_votos()`; verificado contra la copia de la ventana: **0 diferencias** en los 39 símbolos. Cripto
+queda fuera a propósito (`senal_cripto`, ver `CLAUDE.md`).
+
 ### Columnas BD
 
 | Columna | Tipo | Descripción |
 |---|---|---|
 | `market.consenso_tag` | VARCHAR(15) | Etiqueta **formateada**, con prefijo: `★ UNÁNIME` / `▲ CONSENSO` / `↗ TENDENCIA` / `→ NEUTRO` / `↘ ALERTA` / `▼ SALIDA`. 3 filas viejas la traen pelada — comparar el texto crudo contra un set de claves no coincide, hay que normalizar |
-| `market.consenso_suma` | TINYINT | Suma de los 6 votos sin Mod (-6 a +6) |
+| `market.consenso_suma` | TINYINT | Suma de los 7 votos sin Mod (-7 a +7) |
 
 > `tag=None` → gate abierto (símbolo sin tag calculado aún — no bloquea)
 
