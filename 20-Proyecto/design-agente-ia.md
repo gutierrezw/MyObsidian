@@ -308,11 +308,15 @@ llamaba a un método inexistente (`enviar_mensaje`).
 
 | Característica | Detalle |
 |---|---|
-| Backend | Claude Haiku · sesion ClaudeAPIC |
+| Backend | Claude Opus 5.5 (`claude-opus-5-5`) por SDK `anthropic`, streaming, `effort: medium`, sin thinking · clave de la sesión `ClaudeAPIC` |
 | Memoria | Persiste entre sesiones → `tmp/chatbot_history.json`, se repinta en `area_chat` |
-| Multi-turno | Historial completo enviado a Claude (últimos 40 mensajes). Si la consulta falla, la pregunta sale del historial: dos `user` seguidos los rechaza la API |
-| Contexto | Portfolio actual (símbolo + precio) incluido en system prompt |
-| Archivo | `Class_DashBot.py` → `Chatbot._enviar()` + `_consultar_claude()`; vistas en `_mostrar_vista()` / `_crear_area()` |
+| Multi-turno | A Claude van los últimos 20 mensajes. Si la consulta falla, la pregunta sale del historial: dos `user` seguidos los rechaza la API |
+| Contexto | **Foto de la cartera** en el system prompt, congelada 30 min para que la caché del prompt sirva: un bloque por vehículo con totales, reparto por tipo de activo y una línea por posición con su Consenso; Fear & Greed de CNN y su componente de volatilidad (`kpi_snapshot.fear`/`fear_ts`/`vix` — ese `vix` **no es el VIX**); deuda real (margen IB contra el techo de 7.000, préstamo Binance). El polvo < 1 USD queda fuera |
+| Herramientas | 4, de solo lectura: `posicion_detalle` (lotes y últimas órdenes), `consenso_simbolo` (votos), `traza_decisiones` (historial de decisiones de la app), `oportunidades_vigentes` (CSV de sugerencias BUY/SELL). Hasta 8 vueltas por pregunta |
+| Reglas | Asesor de consulta, no ejecuta órdenes. Antes de sugerir comprar, vender o promediar mira los lotes y lo que sugirió la app. No mezcla vehículos. Conoce el techo de margen y el LTV ~28% |
+| Costo | ~4 a 10 centavos USD por pregunta; se registra con `track_claude_usage("ClaudeAPIC")` |
+| Privacidad | **Cada pregunta manda montos y posiciones de la cartera a Anthropic.** Excepción aprobada por el usuario el 2026-11-19 a la regla "datos financieros propios nunca en terceros" |
+| Archivo | `Class_AsesorIA.py` → `AsesorCartera.consultar()`; `Class_DashBot.py` → `Chatbot._enviar()`; vistas en `_mostrar_vista()` / `_crear_area()` |
 
 ---
 

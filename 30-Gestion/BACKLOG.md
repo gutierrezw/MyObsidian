@@ -50,11 +50,30 @@ Historial de versiones al final del archivo.
 | 103 | **Crypto/Booktrading** | **Quedan dos filas duplicadas en `booktrading` y no se borran con un DELETE** — Son las dos que el guard por `idtrans` del 2026-10-29 **no alcanza hacia atrás**: **ADAUSDT id 984** (duplica el tradeId `488521576` de la id 970) y **ARS-0001/USDT id 5346**. Borrarlas a secas deja la cadena de costo mal: `stock` y `basico` de cada fila son acumulativos desde su propio `sec`, así que hay que correr `recalculate_cost_chain()` sobre cada par **desde el `sec` de la fila borrada** y verificar que `otros_activos.avgcost` quede sellado (el método lo hace, pero conviene mirar el valor resultante contra el panel). Aplica la regla de [[feedback_saneamiento_termina_en_codigo]]: el código ya no las puede crear —el guard por `idtrans` cubre `("Stock", "ETF", "Crypto")` con `symbol`—, así que el saneamiento sí se puede dar por cerrado al correrlo. | Media |
 | 104 | **BD/Retención** | **Cinco tablas `*_bak_*` con 2.919 filas y ninguna política de retención** — `incidencias_bak_20260906` (1.844), `fin_txn_cat_bak_20260913` (813), `fin_rules_cat_bak_20260913` (215), `fin_categories_bak_20260913` (41), `fin_statement_imports_bak_20260926` (6). Son los respaldos previos a las consolidaciones de septiembre, todas ya verificadas en vivo: el agrupamiento de `incidencias` (de 1.794 pendientes a 72) y el remapeo de categorías de Finanzas. **No urge** —no las lee nadie y el espacio es trivial—, pero cada `mysqldump` de `export_hijo.bat` las arrastra si quedan en el schema y la fecha en el nombre deja de significar algo al año. **A decidir:** borrarlas, o fijar la convención de que un `*_bak_*` se borra cuando el cambio que respalda llega a un release taggeado. | Baja |
 | 106 | **Crypto/ConvergIA** | **El histórico global de CMC es la fuente que les falta a dos votos ya especificados, y antes de cablearlos hay que medirlos** — `GET /v1/global-metrics/quotes/historical` devuelve `btc_dominance`, `eth_dominance`, `altcoin_market_cap`, `altcoin_volume_24h`, `total_volume_24h`, `active_cryptocurrencies` (y `total_market_cap` dentro de `quote.USD`) con intervalos desde `5m` hasta `1y`. **No es idea nueva:** `spec-convergia.md` § 5.3 ya define **Dominancia BTC** (`< 45%` altseason → +1 para altcoins) y **Market Cap Trend** (`> +10%` en 30d → +1) como votos, y ninguno tiene fuente. El tercer voto de esa sección, **Fear & Greed**, sí la tiene: `setup_fear_greed()` (`Class_DataFrame.py:1380`, consumido en `DashMain.py:4731`) ya está implementado. **Lo que el endpoint aporta de nuevo al código vivo** es contexto de mercado agregado, que hoy no existe en ninguna parte: `_check_market_regime()` (`Class_BotCryptoUI.py:330`) clasifica BULL/RANGE/BEAR **por par**, con EMA9/EMA21/EMA100 del propio símbolo, así que un BULL de EMAs en un altcoin mientras la dominancia BTC sube es invisible para el bot. **No se cablea nada sin medir primero** — misma regla que dejó al taker ratio en descriptor (Spearman 0,0104 a +1d, § 5.1 de [[plan-market-crypto]]): el paso 1 es **una** llamada `interval=1d` del último año (365 puntos = **4 créditos** sobre los 15.000/mes del plan Basic ya evaluado en § 7 del plan) y el paso 2 es cruzarla contra los retornos a +1d y +7d de los 12 pares con las klines **ya descargadas**, a costo cero. Si no correlaciona, no se escribe una línea. **Pendiente del usuario:** la API key, que va en `sesion.userapi` y nunca en código — el repo es público. | Baja |
+| 107 | **IA/Asistente** | **Resumen por empresa y trimestre para la Consulta IA del Asistente** — Lo que queda del plan de 3 pasos (los pasos 1 y 2 se cerraron el 2026-11-19, ver Historial v6.6). El chat ya conoce la cartera, el Consenso y la traza, pero no lo que dijo cada empresa en su trimestre. Los 10-Q de EDGAR ya se bajan (`Agente_downloads_filings_EDGAR`); las presentaciones no tienen fuente. **Diseño propuesto:** el resumen se genera una vez por filing, se guarda en la BD y `AsesorCartera` lo expone como una quinta tool de solo lectura. Mandar los documentos crudos en cada pregunta no entra en el contexto. **A decidir antes:** con qué modelo se resume (es una tarea batch, candidata a la Batch API a mitad de precio) y qué campos se guardan. | Media |
 
 
 ---
 
 ## Historial
+
+### v6.6 — 2026-11-19
+
+**#107 (pasos 1 y 2) — la Consulta IA del Asistente responde con la cartera real — CERRADO.**
+- ✅ ítem 107, paso 1 — los íconos tienen cada uno su vista: 333 = Sugerencias (oportunidades, Telegram,
+  detalle del teletipo) y 334 = Consulta IA. El reemplazo del "⏳ Analizando..." borra desde la marca
+  `ultimo` de su propia área y ya no puede pisar una tarjeta. La tarjeta de oportunidad muestra una fila por
+  decisión y las cantidades cripto ya no salen 0,0.
+- ✅ ítem 107, paso 2 — `Class_AsesorIA.AsesorCartera` reemplaza al Haiku con 20 precios: Opus 5.5 con una
+  foto de la cartera congelada 30 min (por vehículo, con Consenso, Fear & Greed y deuda real) y 4 tools de
+  solo lectura (lotes, votos del Consenso, traza de decisiones, oportunidades vigentes). `DataHub.deuda_real()`
+  es ahora la fuente única de la deuda que leen el chat y el panel de Finanzas. Costo medido ~4-10 centavos
+  por pregunta. **El usuario aprobó mandar montos a Anthropic** (excepción a "datos financieros propios nunca
+  en terceros"). Probado contra la BD y con la API sobre una cartera ficticia; **la UI real y una pregunta con
+  la cartera real quedan para verificar en vivo**. Detalle en [[design-agente-ia]] § "Asistente de Inversión".
+- Hallazgo del mismo trabajo: en `kpi_snapshot` la clave `fear_date` es vieja (nadie la escribe; la vigente
+  es `fear_ts`), y `vix` es el componente de volatilidad del Fear & Greed de CNN (0-100), **no el VIX**.
+  La foto del chat ya lee las claves correctas.
 
 ### v6.5 — 2026-11-14
 
