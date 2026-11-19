@@ -263,6 +263,21 @@ La columna es nueva en el CSV, así que se lee con `row.get("Objetivo", 0)`: un 
 anterior no la trae y la tarjeta no debe caerse por eso. No entra como feature del modelo —
 `predecir_modelo` selecciona por `feature_names_in_`, cualquier columna extra queda fuera.
 
+### Tabla de la tarjeta — una fila por decisión (2026-11-19)
+
+`message_format_sell()` / `message_format_buy()` en `Class_DashBot.py`. Se quitó lo que no
+cambiaba ninguna decisión:
+
+| Lado | Antes | Ahora |
+|---|---|---|
+| SELL | `CostoAcum`, `Prec. posVenta`, `Pos. posVenta`, `CostoB posVenta` | `Queda: cant @ costo medio` |
+| BUY | `Prec. preBuy`, `Prec. posBuy` | `Costo: antes → después` |
+| Los dos | `Valoracion` (siempre vacía) | — |
+
+Cantidades y precios pasan por `Chatbot._compacto()`: sin ceros sobrantes, y por debajo de 1 con hasta
+8 decimales. Con `:.1f` una venta cripto de 0.001 salía `0.0/0.0`. Ninguna etiqueta se parsea en
+otro lado (grep en `AppOO/` y `server-api/`), así que se pueden renombrar sin romper nada.
+
 ---
 
 ## 8. Camino único de predicción
@@ -349,6 +364,7 @@ el veredicto, el volumen queda acotado por los cambios de estado, no por los cic
 ## Historial
 | Versión | Fecha | Cambio |
 |---------|-------|--------|
+| 2.5 | 2026-11-19 | Tabla de la tarjeta depurada: `Queda` (sell) y `Costo` (buy) reemplazan 6 filas; cantidades cripto sin truncar |
 | 2.4 | 2026-11-04 | `Objetivo` en la tarjeta de venta — `inversion.objetivo` propagado por la cadena del sell |
 | 2.3 | 2026-09-03 | Camino único de predicción (panel = agente) + traza de las 7 capas en `json_detalle.capas` |
 | 2.2 | 2026-08-22 | Gate de calendario en los message handlers — no se notifica vehículo cerrado |
