@@ -292,15 +292,27 @@ Agente_ClaudeIA corre (@wait_rate 86400 — 1 vez/día)
 
 ## Asistente de Inversión (Chat)
 
-Ventana flotante siempre disponible. Claude responde con contexto del portfolio.
+Ventana flotante siempre disponible. La columna izquierda es el teletipo de decisiones autónomas
+(`ia_trace`); la derecha tiene **dos vistas**, una por ícono de la barra (2026-11-19):
+
+| Ícono | Vista | Qué muestra | Área |
+|---|---|---|---|
+| 333 (noticias) | **Sugerencias** | Tarjetas de oportunidad BUY/SELL, mensajes entrantes de Telegram, detalle de una decisión del teletipo (doble clic) | `area_mensaje` |
+| 334 (IA) | **Consulta IA** | Preguntas sobre la cartera y respuestas de Claude, con el input | `area_chat` |
+
+Antes las dos cosas compartían un área: el historial del chat se repintaba entre las oportunidades
+y `_reemplazar_ultimo()` borraba "las últimas 3 líneas", así que una tarjeta llegada durante la
+consulta podía quedar pisada por la respuesta. Ahora cada área marca dónde empieza su último
+mensaje (mark `ultimo`) y el reemplazo borra desde ahí. El ícono 334 no tenía `command` y el 333
+llamaba a un método inexistente (`enviar_mensaje`).
 
 | Característica | Detalle |
 |---|---|
 | Backend | Claude Haiku · sesion ClaudeAPIC |
-| Memoria | Persiste entre sesiones → `tmp/chatbot_history.json` |
-| Multi-turno | Historial completo enviado a Claude (últimos 40 mensajes) |
+| Memoria | Persiste entre sesiones → `tmp/chatbot_history.json`, se repinta en `area_chat` |
+| Multi-turno | Historial completo enviado a Claude (últimos 40 mensajes). Si la consulta falla, la pregunta sale del historial: dos `user` seguidos los rechaza la API |
 | Contexto | Portfolio actual (símbolo + precio) incluido en system prompt |
-| Archivo | `Class_DashBot.py` → `Chatbot._enviar()` + `_consultar_claude()` |
+| Archivo | `Class_DashBot.py` → `Chatbot._enviar()` + `_consultar_claude()`; vistas en `_mostrar_vista()` / `_crear_area()` |
 
 ---
 
