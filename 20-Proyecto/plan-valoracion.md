@@ -5,7 +5,10 @@
 comiteada el 2026-11-23 (`ae1d028`): `valoracion_radar.py` y su diagnóstico, sin tocar la app. La segunda pasada
 corrige unidades y monedas de Yahoo (§ 0.5), cambia la regla de la trampa (§ 2) y separa el P/E forward del
 trailing. Lo que midió está en § 9.1. **Etapa 3 hecha el 2026-11-23, antes que la 2** (§ 9): un solo armado de la
-serie y de la categoría para los cuatro lugares. Lo que midió está en § 9.2.
+serie y de la categoría para los cuatro lugares. Lo que midió está en § 9.2. **Etapa 2 hecha el 2026-11-23**
+(`sync_valoracion_semanal` y `Agente_ValoracionSemanal`): `ALTER` de § 5 aplicado y primera foto tomada, 1.354
+filas. Lo que midió está en § 9.3, con un defecto que la foto destapó: Yahoo devuelve el trailing en 0 para
+empresas que pagan, y con ese 0 se decide "no paga".
 **Qué se decide:** cuatro cosas. (1) Cómo vota `Val` en la Señal para que las cuentas estén bien y sirva para
 cualquier tipo de empresa. (2) Un radar de 5 ejes (Valor, Futuro, Pasado, Salud, Dividendo) para leer la
 cartera sin tablas de números. (3) Una foto semanal que guarde la evolución y permita medir si los ejes
@@ -351,6 +354,30 @@ la etapa 2, antes de la primera foto:
 - **Limitación:** el método `dividendo` necesita la traza, y la foto no la guarda. Ese voto solo se puede
   recalcular con otra banda (por eso `val_media`), no con otra fórmula de la media.
 
+**Resuelto en la etapa 2 (2026-11-23).** Entran las siete columnas, con el tipo literal de `SHOW CREATE TABLE market`
+(verificado el mismo día):
+
+```sql
+ALTER TABLE valoracion_historia
+  ADD COLUMN dividendRate float DEFAULT NULL,
+  ADD COLUMN trailingAnnualDividendRate float DEFAULT NULL,
+  ADD COLUMN currency char(6) DEFAULT NULL,
+  ADD COLUMN financialCurrency char(6) DEFAULT NULL,
+  ADD COLUMN val_motivos varchar(120) DEFAULT NULL,
+  ADD COLUMN val_cobertura float DEFAULT NULL,
+  ADD COLUMN val_media float DEFAULT NULL,
+  MODIFY COLUMN val_metodo varchar(12) DEFAULT NULL COMMENT 'dividendo / pb_industria / pe_forward / pe_trailing';
+```
+
+- **`trailingAnnualDividendRate` va con `DEFAULT NULL`, no con el `'0'` de `market`.** En la foto un 0 tiene que
+  significar "no paga": "sin dato" queda en NULL.
+- **`val_cobertura` infinita se guarda NULL.** Es el caso en que ni la ganancia ni el flujo cubren el dividendo; la
+  trampa queda escrita en `val_motivos`. NULL también cuando no se mide (sector exento o sin dividendo).
+- `val_motivos` son los motivos de `valoracion()` separados por coma; NULL si no hay ninguno. El más largo medido
+  tiene 47 caracteres.
+- **El orden importa.** Sin el `ALTER` el insert falla por columnas desconocidas, y `wait_rate` sella `last_run`
+  igual: el agente no vuelve a intentar hasta dentro de 7 días.
+
 ### Decisión cerrada (2026-11-21) — la Señal solo para cartera y ex-cartera
 
 Se descartó calcular la Señal de todo el universo: es costoso y no tiene consumidor. **Una empresa nueva
@@ -592,7 +619,7 @@ Cada etapa es un commit con su doc, y entre etapas el usuario revisa.
 | Etapa | Qué | Toca la app | Antes de comitear se mide |
 |---|---|---|---|
 | **1** ✅ | `valoracion_radar.py` (funciones puras) + `AppTest/diag_valoracion_radar.py` | No | Sobre el universo y sobre la cartera: método asignado a cada símbolo, `Val` viejo contra nuevo, **cuántos tags de la Señal cambian** (cartera y ex-cartera) y la distribución de cada eje |
-| **2** | Foto semanal: métodos de `MarketScreen`, `sync_valoracion_semanal`, el agente y `export_hijo.bat` | Sí, solo escribe la tabla nueva | Primera foto: filas, ejes `NULL` por sector, y que la Señal guardada coincida con `market.consenso_tag` en cartera y ex-cartera |
+| **2** ✅ | Foto semanal: métodos de `MarketScreen`, `sync_valoracion_semanal`, el agente y `export_hijo.bat` | Sí, solo escribe la tabla nueva | Primera foto: filas, ejes `NULL` por sector, y que la Señal guardada coincida con `market.consenso_tag` en cartera y ex-cartera |
 | **2b** | Marca de no reingreso (§ 5b): el `ALTER` de `market`, `set_reingreso`, el menú del Screener, la Señal de las ex-cartera en `refresh_consenso_tags`, el filtro de `select_candidatos_ia` y el borrado al recomprar | Sí | Que `refresh_consenso_tags` escriba 62 filas. Que `select_candidatos_ia` no devuelva ninguna fila con `encartera` NULL ni con veto |
 | **3** ✅ | Un solo método (§ 2.1): los cinco lugares de § 0.1b pasan a `serie_rendimiento_anual` + `valoracion`, el gráfico dibuja la banda del voto y se borra `dividends_rendimiento.py` | Sí | Cuántos símbolos pasan de `I` a `S` y de `S` a `I`, en cartera y fuera. Que `N` no cambie. Que el gráfico de un símbolo y su voto digan lo mismo |
 | **4** | `Val` nuevo dentro de la Señal (`voto_valuacion` + `contexto_consenso`) | Sí | Los tags que cambian, comparados con lo que anticipó la etapa 1 |
@@ -621,6 +648,16 @@ La foto (etapa 2) no espera: las fotos anteriores a la etapa 3 cargan el sesgo, 
 La regla del proyecto es no duplicar funciones ni datos, así que la etapa 1 no estaba cerrada hasta que esa
 función reemplazara a las otras. Efecto sobre la foto: ya no hay fotos con el sesgo de moneda, porque la primera
 se toma con las trazas nuevas.
+
+**Matizado el 2026-11-23 — las trazas nuevas no están escritas todavía.** La etapa 3 cambió quién arma la traza,
+pero no reescribió las que ya están en `market`: medido ese día, **las 1.296 trazas son anteriores a la etapa 3**.
+Cada camino las reescribe en su corrida siguiente. La cartera lo hace en cada ciclo del panel. La ex-cartera rota
+150 símbolos cada 3 días, unos 27 días para el universo completo. La foto lee la traza de `market` (1.085 filas
+votan con el método `dividendo`), así que antes de la primera conviene una pasada completa de la ex-cartera:
+`sync_dividend_status_screener(account, limit=2000)`, unas 1.300 descargas de Yahoo.
+
+**La pasada se corrió el 2026-11-23, antes de la primera foto:** 1.315 símbolos, 0 errores, 44,9 minutos. Los
+deslistados y los que Yahoo contesta con 404 conservan su traza vieja.
 
 ### 9.1 Lo que midió la etapa 1 (cuenta Stock)
 
@@ -757,6 +794,94 @@ y vota −1 por su `S`. Lo cierra la etapa 4.
 de `categoria_update` (~27 días). Los puntos de atención de § 9.1 sobre las trazas sin fila del año en curso se
 cierran a medida que cada símbolo pasa por su camino.
 
+### 9.3 Lo que midió la etapa 2 (primera foto, 2026-11-23, cuenta Stock)
+
+`sync_valoracion_semanal` devolvió `{'enviadas': 1354, 'errors': 0, 'total': 1354, 'error_bd': False}`: 39 filas en
+cartera (Y), 23 ex-cartera (N) y el resto universo.
+
+**La Señal guardada coincide con `market` en las 62 filas** (Y 39 de 39, N 23 de 23), y ninguna fila del universo
+trae Señal.
+
+**Ejes `NULL` por sector:**
+
+| Sector | Filas | Valor | Futuro | Pasado | Salud | Dividendo |
+|---|---|---|---|---|---|---|
+| Financial Services | 471 | 2 | 34 | 0 | 96 | 0 |
+| Real Estate | 160 | 14 | 18 | 0 | 27 | 0 |
+| Industrials | 130 | 8 | 1 | 0 | 7 | 0 |
+| Consumer Cyclical | 121 | 5 | 0 | 0 | 4 | 0 |
+| sin sector | 72 | 72 | 72 | 72 | 72 | 2 |
+| Basic Materials | 70 | 1 | 0 | 0 | 4 | 0 |
+| Energy | 69 | 2 | 1 | 0 | 21 | 0 |
+| Technology | 67 | 1 | 0 | 0 | 2 | 0 |
+| Consumer Defensive | 58 | 1 | 0 | 0 | 12 | 0 |
+| Utilities | 57 | 1 | 0 | 0 | 5 | 0 |
+| Healthcare | 47 | 2 | 1 | 0 | 3 | 0 |
+| Communication Services | 32 | 1 | 1 | 0 | 12 | 0 |
+
+**Método y voto, contra la simulación previa a la pasada** (mismo código, trazas viejas):
+
+| | Antes de la pasada | Primera foto |
+|---|---|---|
+| Método `dividendo` | 1.085 | 1.135 |
+| `pe_forward` | 92 | 62 |
+| `pe_trailing` | — | 31 |
+| `pb_industria` | 27 | 16 |
+| Se abstiene | 117 | 110 |
+| Votos +1 / 0 / −1 | 495 / 293 / 449 | 401 / 278 / 565 |
+| `eje_dividendo` `NULL` | 64 | 2 |
+
+Con el método `dividendo` votan 341 +1, 263 en 0 y 531 −1.
+
+**Las 72 filas sin sector son todas del universo y explican 72 de las 110 abstenciones.** Ninguna está en cartera ni
+en ex-cartera. 40 no tienen precio ni país en `market`, porque Yahoo no les da perfil: acciones preferidas (ADAMG,
+BPOPM, FITBO, RWTN…), fondos cerrados (GJO, NQP, NXJ…), un warrant (SQFTW) y deslistados por adquisición (AL, SEE,
+TGNA, CSGS, CVGW, BBU, FDP, EXPI…). Las otras 32 tienen precio pero no sector. La foto las guarda sin inventar
+nada, pero un deslistado con precio congelado es ruido para la validación de 13 y 26 semanas: BACKLOG 109.
+
+**Punto de atención para la etapa 4: el voto se corrió hacia −1** (449 → 565). Hay dos causas posibles, sin
+medir por separado. Una: la traza nueva toma el año en curso como el dividendo de 12 meses sobre el último cierre
+y lo compara solo con años completos. Otra: los precios subieron. No es un defecto, pero es lo que la etapa 4 va a
+meter en la Señal: los tags que cambien hay que leerlos contra esta foto, no contra la simulación de la etapa 1.
+
+#### Defecto que destapó la foto: Yahoo devuelve el trailing en 0 para empresas que pagan
+
+**Revierte lo anotado en § 9.2** (la fila "`trailingAnnualDividendRate = 0` → `N`") y la regla de `CLAUDE.md`
+*"`trailing_annual == 0` sí escribe `'N'`: es un hallazgo"*. **El 0 de Yahoo no es un hallazgo.**
+
+Verificado contra Yahoo el 2026-11-23:
+
+- BDX devuelve `trailingAnnualDividendRate` **0.0**, con `dividendRate` 4,24 y rendimiento 1,99%. ERIC devuelve
+  0.0, con `dividendRate` 0,32.
+- El 0 viene escrito, no falta la clave.
+- ASH contestaba 1,67 en la verificación, después de que la pasada de esa mañana le escribiera 0, así que el 0
+  es intermitente.
+
+Dónde pega:
+
+- **El eje Dividendo.** `_eje_dividendo` da 0 ("no paga") cuando el trailing es 0. En la foto hay **194 filas en
+  0**:
+  - 70 son de las que no tienen sector, y ahí el 0 es falta de dato.
+  - De las otras 124, 56 tienen `dividendRate > 0` y 78 una traza con el año en curso positivo.
+
+  La semántica de la columna (0 = no paga, `NULL` = sin dato) sigue siendo la correcta. Lo que falla es el dato
+  con que se decide.
+- **El método.** `valoracion()` exige trailing > 0 para votar por dividendo. BDX cae a P/E aunque paga, y eso
+  explica parte de los 62 `pe_forward`.
+- **La categoría.** `sync_dividend_status_screener` escribe `'N'` con trailing 0. Hoy hay **56 ex-cartera que
+  pagan clasificadas `'N'`**: 55 del universo y 1 con `encartera` N. Ninguna está en cartera.
+
+**Arreglo propuesto, que no entra en esta etapa:** decidir si paga con el dividendo de 12 meses del historial, que
+`valoracion_historial` ya calcula en la moneda de cotización, y usar `dividendRate` como contraste. El trailing
+deja de decidir, igual que ya dejó de entrar a los cocientes por la regla de moneda. Hay que cambiarlo en:
+
+- `valoracion()` y `_eje_dividendo` (`valoracion_radar.py`);
+- `sync_dividend_status_screener`;
+- `rendimiento_dividends`;
+- los usos de `DashMain.py`.
+
+Recomendado como paso siguiente, antes de la 2b y la 4, porque las dos leen la categoría.
+
 ---
 
 ## 10. Lo que NO se hace
@@ -782,8 +907,8 @@ cierran a medida que cada símbolo pasa por su camino.
 |---|---|
 | Etapas 3 y 4 | `20-Proyecto/ref-consenso.md` y `spec-consenso.md`: cómo vota `Val` ahora, la banda, la abstención y la trampa de yield |
 | Etapa 3 ✅ | CLAUDE.md, tabla "Columnas con semántica propia", fila `categoriaActivo`: la comparación usa solo años completos |
-| Etapa 2 | `AppTest/export_hijo.bat`: agregar `valoracion_historia` a la lista `--no-data` del `mysqldump` (línea 37). CLAUDE.md, sección de agentes, si el agente trae algo nuevo |
-| Etapa 2 | CLAUDE.md, "Columnas con semántica propia": `valoracion_historia.consenso_tag` (copia de `market`, NULL fuera de Y/N) y `eje_dividendo = 0` (no paga, no es hueco) |
+| Etapa 2 ✅ | `AppTest/export_hijo.bat`: agregar `valoracion_historia` a la lista `--no-data` del `mysqldump` (línea 37). CLAUDE.md, sección de agentes, si el agente trae algo nuevo |
+| Etapa 2 ✅ | CLAUDE.md, "Columnas con semántica propia": `valoracion_historia.consenso_tag` (copia de `market`, NULL fuera de Y/N) y `eje_dividendo = 0` (no paga, no es hueco) |
 | Etapa 2b | CLAUDE.md, "Columnas con semántica propia": `market.reingreso*`, y matizar `market.consenso_suma`: NULL también en el universo, que no tiene Señal calculada. `ref-consenso.md`: quiénes reciben Señal y qué filtra `select_candidatos_ia` |
 | Al cerrar cada etapa | Este plan: **Estado** y la etapa marcada como hecha |
 
