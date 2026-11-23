@@ -96,6 +96,21 @@ título amarilla hasta que la ventana de 60s se limpiaba. Corregido el 2026-09-2
 el `poll` pasó a 5s (80/min) y toda respuesta con `status !== 200` se ignora en vez de apagar el panel.
 Al tocar este límite o agregar consumidores nuevos, rehacer esta cuenta.
 
+**Los dibujos del panel no se guardan en el layout de TradingView** (`tv_panel.js` 2.9, 2026-11-23).
+TradingView limita el plan Basic a **30 dibujos por layout**, contando los ocultos y los de todos los
+símbolos, y pasado el tope rechaza cualquier dibujo nuevo: el recuadro de la zona de compra dejó de
+verse con cualquier símbolo. El layout tenía **1.497**. Casi todos eran historia de años de uso manual,
+pero el script también sumaba los suyos en cada símbolo abierto: recuadro, costo base, objetivo y una
+línea por orden, entre 3 y 6. `clearTvShapes` solo borra los del símbolo activo, así que los de los
+demás quedaban guardados.
+
+Hoy todos se crean con `disableSave: true`. Además `createShape` y `createMultipointShape` son
+asíncronas: el rechazo llega como promesa y un `try/catch` no lo atrapa. El id se guarda ya resuelto,
+y un rechazo deja `[tv_panel] dibujo no creado` en la consola.
+
+**El tope es del layout, no del script:** si los dibujos propios pasan de 30, ningún arreglo del
+script vuelve a dibujar. Hay que borrarlos desde *Manage drawings*, en sus tres pestañas.
+
 ### PM2 + Control en AppOO
 ```bash
 # Setup único
