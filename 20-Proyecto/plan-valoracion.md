@@ -839,6 +839,22 @@ BPOPM, FITBO, RWTN…), fondos cerrados (GJO, NQP, NXJ…), un warrant (SQFTW) y
 TGNA, CSGS, CVGW, BBU, FDP, EXPI…). Las otras 32 tienen precio pero no sector. La foto las guarda sin inventar
 nada, pero un deslistado con precio congelado es ruido para la validación de 13 y 26 semanas: BACKLOG 109.
 
+**Cerrado en código el 2026-11-23 con `Agente_CleanupMarket`** (7 días, ventana 0–6). El agente aplica a `market`
+la regla del universo: acciones comunes con dividendo maduro, más lo que está en cartera aunque no pague. La
+regla está en `CLAUDE.md` § "Universo de `market`". Las 72 filas sin sector salen por deslistadas o por no tener
+sector. El conteo exacto se sabrá con la primera corrida.
+
+**Punto de atención para la supervivencia de § 8.** Desde ahora un símbolo sale de `market` por dos caminos que
+la validación no puede tratar igual:
+
+- **Deslistado.** Cuenta como pérdida, como dice § 8.
+- **Fuera del universo** (no maduro, fondo cerrado, OTC, sin sector, ETF). La acción sigue cotizando, así que no
+  es una pérdida: se mide con el precio de Yahoo o se saca de la muestra.
+
+El motivo de la segunda salida queda en `tmp/market_excluidos.json`, y un deslistado no figura ahí. Ese archivo
+vive en `tmp/`, no en la BD: si la validación lo necesita, conviene copiar el motivo a `valoracion_historia`
+antes de la lectura de las 13 semanas.
+
 **Punto de atención para la etapa 4: el voto se corrió hacia −1** (449 → 565). Hay dos causas posibles, sin
 medir por separado. Una: la traza nueva toma el año en curso como el dividendo de 12 meses sobre el último cierre
 y lo compara solo con años completos. Otra: los precios subieron. No es un defecto, pero es lo que la etapa 4 va a

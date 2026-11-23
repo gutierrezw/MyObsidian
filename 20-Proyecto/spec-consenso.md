@@ -82,6 +82,22 @@ deuda, floatShares, sharesOutstanding vía `yf.Ticker().info`.
 Valida símbolos vs Yahoo. Elimina delistados.
 Preserva siempre los que tienen `encartera='Y'`.
 
+**Actualizado el 2026-11-23 — la limpieza aplica la regla del universo y tiene agente propio.**
+`Agente_CleanupMarket` la corre cada 7 días entre las 0 y las 6. Antes `cleanup_market` no tenía llamador
+automático. Hoy `market` guarda acciones comunes con dividendo maduro, más lo que está en cartera aunque no
+pague. Sale:
+
+- **Deslistado:** falta en una descarga completa de NASDAQ **y** Yahoo no lo cotiza hace más de 7 días. NASDAQ
+  solo da falsos positivos (CFR, BIPC, UTZ, LXFR y MERC cotizan y no están en su lista).
+- **Sin sector:** las preferentes. El filtro por "-" del símbolo no las atrapa, porque NASDAQ las lista como
+  BPOPM o FITBO.
+- **OTC:** según el padrón `company_tickers_exchange.json` de la SEC.
+- **Fondo cerrado:** presenta N-CSR en EDGAR. Las BDC presentan 10-K, así que se quedan.
+- **ETF** y **no maduro:** menos de 3 años completos de dividendos, o dejó de pagar.
+
+`sync_market` aplica la misma regla en la Phase 1, así que lo que sale no vuelve a entrar. Regla completa:
+`CLAUDE.md` § "Universo de `market`".
+
 ---
 
 ## CATEGORIZACIÓN DE ACTIVOS (categoriaActivo)
