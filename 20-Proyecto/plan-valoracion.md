@@ -1,10 +1,11 @@
 # Plan — Valoración de acciones: voto Val corregido, radar de 5 ejes e historia
 
 **Estado:** diagnóstico cerrado y medido contra BD el 2026-11-21. La tabla `valoracion_historia` **ya existe**
-(la creó el usuario el 2026-11-21: 37 columnas, 0 filas). **Etapa 1 hecha el 2026-11-21 y rehecha el 2026-11-22**
-(sin comitear): `valoracion_radar.py` y su diagnóstico, sin tocar la app. La segunda pasada corrige unidades y
-monedas de Yahoo (§ 0.5), cambia la regla de la trampa (§ 2) y separa el P/E forward del trailing. Lo que midió
-está en § 9.1.
+(la creó el usuario el 2026-11-21: 37 columnas, 0 filas). **Etapa 1 hecha el 2026-11-21 y rehecha el 2026-11-22**,
+comiteada el 2026-11-23 (`ae1d028`): `valoracion_radar.py` y su diagnóstico, sin tocar la app. La segunda pasada
+corrige unidades y monedas de Yahoo (§ 0.5), cambia la regla de la trampa (§ 2) y separa el P/E forward del
+trailing. Lo que midió está en § 9.1. **Etapa 3 hecha el 2026-11-23, antes que la 2** (§ 9): un solo armado de la
+serie y de la categoría para los cuatro lugares. Lo que midió está en § 9.2.
 **Qué se decide:** cuatro cosas. (1) Cómo vota `Val` en la Señal para que las cuentas estén bien y sirva para
 cualquier tipo de empresa. (2) Un radar de 5 ejes (Valor, Futuro, Pasado, Salud, Dividendo) para leer la
 cartera sin tablas de números. (3) Una foto semanal que guarde la evolución y permita medir si los ejes
@@ -236,6 +237,19 @@ Ahora sale todo del historial:
 - Siguen valiendo las reglas ya escritas: una descarga vacía no degrada la categoría, la fecha se sella
   siempre, y los ETF son `X`.
 - `dividends_rendimiento.py` se borra: es la copia muerta (#5).
+
+**Implementado el 2026-11-23 con un paso más: `valoracion_historial(info, datos)`.** Llamar por separado a
+`serie_rendimiento_anual` y a `valoracion` en cada lugar dejaba repetido el armado (el precio, la serie, el `dict`
+de entrada). `valoracion_historial` hace las dos cosas y devuelve `(serie, valoracion)`. Los cuatro lugares la
+llaman: `sync_dividend_status_screener` (#1), `rendimiento_dividends` (#2), el `_fetch` del Screener (#3) y el
+gráfico (#4), que recibe el resultado en `asset["valoracion"]`.
+
+- **El precio es el último cierre del historial**, no el `lastPrice` de la fila: la serie y el año en curso salen
+  de la misma descarga.
+- **`categoria` `None` conserva la vigente**, igual que una descarga vacía. Pasa con traza corta (menos de 3 años
+  completos) o dividendo incoherente. Solo un símbolo sin categoría toma la de default.
+- **`trailingAnnualDividendRate` solo decide si paga.** Con 0, la ex-cartera escribe `N` y la cartera devuelve `X`,
+  como antes.
 
 ---
 
@@ -580,7 +594,7 @@ Cada etapa es un commit con su doc, y entre etapas el usuario revisa.
 | **1** ✅ | `valoracion_radar.py` (funciones puras) + `AppTest/diag_valoracion_radar.py` | No | Sobre el universo y sobre la cartera: método asignado a cada símbolo, `Val` viejo contra nuevo, **cuántos tags de la Señal cambian** (cartera y ex-cartera) y la distribución de cada eje |
 | **2** | Foto semanal: métodos de `MarketScreen`, `sync_valoracion_semanal`, el agente y `export_hijo.bat` | Sí, solo escribe la tabla nueva | Primera foto: filas, ejes `NULL` por sector, y que la Señal guardada coincida con `market.consenso_tag` en cartera y ex-cartera |
 | **2b** | Marca de no reingreso (§ 5b): el `ALTER` de `market`, `set_reingreso`, el menú del Screener, la Señal de las ex-cartera en `refresh_consenso_tags`, el filtro de `select_candidatos_ia` y el borrado al recomprar | Sí | Que `refresh_consenso_tags` escriba 62 filas. Que `select_candidatos_ia` no devuelva ninguna fila con `encartera` NULL ni con veto |
-| **3** | Un solo método (§ 2.1): los cinco lugares de § 0.1b pasan a `serie_rendimiento_anual` + `valoracion`, el gráfico dibuja la banda del voto y se borra `dividends_rendimiento.py` | Sí | Cuántos símbolos pasan de `I` a `S` y de `S` a `I`, en cartera y fuera. Que `N` no cambie. Que el gráfico de un símbolo y su voto digan lo mismo |
+| **3** ✅ | Un solo método (§ 2.1): los cinco lugares de § 0.1b pasan a `serie_rendimiento_anual` + `valoracion`, el gráfico dibuja la banda del voto y se borra `dividends_rendimiento.py` | Sí | Cuántos símbolos pasan de `I` a `S` y de `S` a `I`, en cartera y fuera. Que `N` no cambie. Que el gráfico de un símbolo y su voto digan lo mismo |
 | **4** | `Val` nuevo dentro de la Señal (`voto_valuacion` + `contexto_consenso`) | Sí | Los tags que cambian, comparados con lo que anticipó la etapa 1 |
 | **5** | Ventana del radar (§ 7) y el radar dentro de "Análisis {symbol}", junto a Rentabilidad (§ 7b) | Sí, solo UI | Que Rentabilidad dibuje igual que antes de partir la figura |
 | **6** | Validación a las 13 y 26 semanas, y decisión sobre las reglas | No | § 8 |
@@ -601,6 +615,12 @@ primera etapa donde la valoración sugiere algo (la marca de § 5b), así que ti
 
 La foto (etapa 2) no espera: las fotos anteriores a la etapa 3 cargan el sesgo, y se reconocen por
 `financialCurrency != currency` si la etapa 2 agrega esas columnas (§ 5).
+
+**Cambiado el 2026-11-23 — la etapa 3 va también antes que la 2.** La etapa 1 se comiteó con
+`serie_rendimiento_anual` sin llamadores: era una cuarta copia de la serie, junto a las tres que debía reemplazar.
+La regla del proyecto es no duplicar funciones ni datos, así que la etapa 1 no estaba cerrada hasta que esa
+función reemplazara a las otras. Efecto sobre la foto: ya no hay fotos con el sesgo de moneda, porque la primera
+se toma con las trazas nuevas.
 
 ### 9.1 Lo que midió la etapa 1 (cuenta Stock)
 
@@ -704,6 +724,39 @@ Detalles de diseño que fijó la implementación:
   no traen la cantidad de pagos, así que el diagnóstico las recorta con una regla aproximada (primer año con
   menos del 60% de la mediana de dividendos).
 
+### 9.2 Lo que midió la etapa 3 (2026-11-23, cuenta Stock)
+
+Script de solo lectura sobre los 62 símbolos con `encartera` Y o N, sin `X` ni `C`. Compara la categoría vigente
+en BD, el algoritmo viejo y `valoracion_historial`.
+
+| Vigente → nueva | Filas |
+|---|---|
+| `I` → `I` | 11 |
+| `S` → `S` | 21 |
+| `I` → `S` | 6 |
+| `S` → `I` | 3 |
+| Conserva la vigente (`categoria` `None`) | 4 (3 `I`, 1 `N`) |
+| `trailingAnnualDividendRate = 0` → `N` | 17 |
+
+- **De `I` a `S`:** BABA, CCI, CIG, O, SWK y VALE. **De `S` a `I`:** B, GOLD y RELX. Seis están en cartera (BABA,
+  CCI, CIG, RELX, SWK y VALE), así que cambia su `Val`.
+- **CIG** rinde 7,6% contra una media de 17%. El 70% de antes era el trailing en BRL.
+- **Conservan la vigente:** ABEV y TIMB por dividendo incoherente; NOMD y ABX por traza corta.
+- **`N` no cambia** en cartera, y ningún símbolo con trailing 0 lleva `I` o `S`.
+- **ENB** queda `S`, igual que en BD, pero el algoritmo viejo hoy le daría `I` por el trailing en CAD.
+- **El gráfico:** O dibuja la banda (media 6,06%, año en curso 5,6%); NOMD se dibuja sin banda y sin error.
+
+**El universo no se midió acá:** son ~1.354 descargas. Queda el comando para correrlo aparte.
+
+**Punto de atención — hasta la etapa 4 el gráfico y el voto todavía pueden no coincidir.** El gráfico dibuja la
+banda de ±10% del voto nuevo, pero `voto_valuacion` sigue traduciendo la letra, y la letra es el signo sin banda.
+Un símbolo dentro de la banda se ve neutral en el gráfico y vota ±1. Caso testigo: O (desvío −0,08) se ve neutral
+y vota −1 por su `S`. Lo cierra la etapa 4.
+
+**Las trazas guardadas se reescriben solas:** la cartera en cada ciclo del panel, la ex-cartera por la rotación
+de `categoria_update` (~27 días). Los puntos de atención de § 9.1 sobre las trazas sin fila del año en curso se
+cierran a medida que cada símbolo pasa por su camino.
+
 ---
 
 ## 10. Lo que NO se hace
@@ -728,7 +781,7 @@ Detalles de diseño que fijó la implementación:
 | Cuándo | Qué actualizar |
 |---|---|
 | Etapas 3 y 4 | `20-Proyecto/ref-consenso.md` y `spec-consenso.md`: cómo vota `Val` ahora, la banda, la abstención y la trampa de yield |
-| Etapa 3 | CLAUDE.md, tabla "Columnas con semántica propia", fila `categoriaActivo`: la comparación usa solo años completos |
+| Etapa 3 ✅ | CLAUDE.md, tabla "Columnas con semántica propia", fila `categoriaActivo`: la comparación usa solo años completos |
 | Etapa 2 | `AppTest/export_hijo.bat`: agregar `valoracion_historia` a la lista `--no-data` del `mysqldump` (línea 37). CLAUDE.md, sección de agentes, si el agente trae algo nuevo |
 | Etapa 2 | CLAUDE.md, "Columnas con semántica propia": `valoracion_historia.consenso_tag` (copia de `market`, NULL fuera de Y/N) y `eje_dividendo = 0` (no paga, no es hueco) |
 | Etapa 2b | CLAUDE.md, "Columnas con semántica propia": `market.reingreso*`, y matizar `market.consenso_suma`: NULL también en el universo, que no tiene Señal calculada. `ref-consenso.md`: quiénes reciben Señal y qué filtra `select_candidatos_ia` |

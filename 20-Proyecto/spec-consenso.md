@@ -96,6 +96,8 @@ Preserva siempre los que tienen `encartera='Y'`.
   T  Descubierto    Detectado vía 13F            None  (pendiente clasificar)
 ```
 
+`I`/`S` sale de `valoracion_historial` desde el 2026-11-23 (detalle en `ref-consenso.md`, voto `Val`).
+
 ---
 
 ## PIPELINE 13F — DETALLE
