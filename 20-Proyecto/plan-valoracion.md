@@ -932,8 +932,21 @@ El detalle está en `CLAUDE.md` § "Columnas con semántica propia", fila `categ
 - **El efecto aparece en la corrida siguiente de cada camino:** la cartera en el ciclo del panel, la ex-cartera y el
   universo con la rotación de `categoria_update` (unos 27 días). Hasta entonces, 63 filas del universo sin traza y
   con trailing 0 pasan del eje 0 a `NULL`.
-- **Falta la medición en seco** de qué categorías cambian, empezando por las 56 `N` que pagan. Se comiteó antes de
-  medir, por pedido del usuario.
+- **Medido en seco el mismo día**, después del commit, por pedido del usuario. Se corrió
+  `sync_dividend_status_screener` con la escritura interceptada sobre las `N`, la cartera y las filas con eje 0 de la
+  foto:
+  - **60 `N` pasan a `I` o `S`** porque pagan. Entre ellas CRESY (`I`), BDX, ERIC y ASH.
+  - **61 se deciden `N`** porque no pagan.
+  - En cartera no cambia ninguna `I`/`S`, y las 15 `N` de cartera quedan decididas `N`.
+  - Eje Dividendo de las 194 filas en 0 de la foto: 126 pasan a tener nota, 60 siguen en 0 y 8 pasan a `NULL`.
+  - **78 no deciden y conservan la `N`.** Unos 40 son deslistados o no tienen perfil en Yahoo, y otros son
+    preferentes sin sector (ADAM\*, RWT\*, SOHO\*, MITN, MITP): los saca `CleanupMarket`. También hay pagadores que
+    suspendieron o espaciaron el pago, como JACK, BLMN, CNMD y SKM: pagaron en 2025 y nada en los últimos 12 meses,
+    así que "siguen pagando" pero no tienen rendimiento que comparar. Conservar la `N` es lo correcto para ellos.
+  - **BKH y WBS pagan y quedan en `N` por el dato de Yahoo:** la traza de BKH trae solo 2026 y la descarga de WBS
+    termina el 2026-08-19. Anotado en BACKLOG 111.
+  - Las 12 con `dividendRate` vacío que pasan a `I`/`S` son preferentes, fondos y productos estructurados que
+    `CleanupMarket` saca del universo.
 - **Quedan los montos de `DashMain.py`**: el panel calcula dividendos con el trailing en cuatro lugares. Va en un
   commit aparte, después de medir cuántas posiciones de cartera tienen trailing 0 con `dividendRate > 0`.
 
