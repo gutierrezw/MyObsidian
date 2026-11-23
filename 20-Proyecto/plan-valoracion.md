@@ -8,7 +8,8 @@ trailing. Lo que midió está en § 9.1. **Etapa 3 hecha el 2026-11-23, antes qu
 serie y de la categoría para los cuatro lugares. Lo que midió está en § 9.2. **Etapa 2 hecha el 2026-11-23**
 (`sync_valoracion_semanal` y `Agente_ValoracionSemanal`): `ALTER` de § 5 aplicado y primera foto tomada, 1.354
 filas. Lo que midió está en § 9.3, con un defecto que la foto destapó: Yahoo devuelve el trailing en 0 para
-empresas que pagan, y con ese 0 se decide "no paga". **Etapa 2b hecha el 2026-11-23** (§ 5b): `set_reingreso`, el
+empresas que pagan, y con ese 0 se decidía "no paga". **Cerrado el 2026-11-23** (`0e13a6a`): si paga lo decide el
+historial (§ 9.3). Quedan los montos de `DashMain.py`. **Etapa 2b hecha el 2026-11-23** (§ 5b): `set_reingreso`, el
 menú del Screener, la Señal de las ex-cartera y el filtro de `select_candidatos_ia`. Lo que midió está en § 9.4.
 **Qué se decide:** cuatro cosas. (1) Cómo vota `Val` en la Señal para que las cuentas estén bien y sirva para
 cualquier tipo de empresa. (2) Un radar de 5 ejes (Valor, Futuro, Pasado, Salud, Dividendo) para leer la
@@ -907,6 +908,35 @@ Recomendado como paso siguiente, antes de la 2b y la 4, porque las dos leen la c
 **La 2b se hizo antes, y lo que hereda es un solo símbolo:** CRESY (ver § 9.4). La etapa 4 sigue necesitando el
 arreglo primero.
 
+**Cerrado el 2026-11-23 (`0e13a6a`), antes de la etapa 4.** `_paga_dividendo(traza, dividendRate)`
+(`valoracion_radar.py`) es el único criterio de "paga". Lo usan `valoracion()`, para la categoría, y
+`_eje_dividendo`:
+
+| Historial | `dividendRate` | Resultado |
+|---|---|---|
+| Sigue pagando: 12 meses, este año o el anterior | cualquiera | paga |
+| Sin pagos recientes | vacío o 0 | `N` y eje 0 |
+| Sin pagos recientes | > 0 | no decide: se conserva la categoría vigente y el eje queda `NULL` |
+| Sin traza | — | no decide |
+
+El trailing ya no decide en ningún camino. `sync_dividend_status_screener` y `rendimiento_dividends` perdieron la
+rama del trailing en 0. El método ya no lo exigía desde la etapa 3: vota por dividendo con el dividendo de 12 meses
+del historial. Para que el criterio funcionara cambiaron tres cosas más:
+
+- `serie_rendimiento_anual` rellena con 0 los años sin pago del final de la traza.
+- La traza vacía se guarda cuando decide `N`, así la foto semanal lee el eje 0 sin descargar.
+- El lazo de cartera de `DashMain` exige `quoteType` en vez de `dividendYield`.
+
+El detalle está en `CLAUDE.md` § "Columnas con semántica propia", fila `categoriaActivo`.
+
+- **El efecto aparece en la corrida siguiente de cada camino:** la cartera en el ciclo del panel, la ex-cartera y el
+  universo con la rotación de `categoria_update` (unos 27 días). Hasta entonces, 63 filas del universo sin traza y
+  con trailing 0 pasan del eje 0 a `NULL`.
+- **Falta la medición en seco** de qué categorías cambian, empezando por las 56 `N` que pagan. Se comiteó antes de
+  medir, por pedido del usuario.
+- **Quedan los montos de `DashMain.py`**: el panel calcula dividendos con el trailing en cuatro lugares. Va en un
+  commit aparte, después de medir cuántas posiciones de cartera tienen trailing 0 con `dividendRate > 0`.
+
 ### 9.4 Lo que midió la etapa 2b (2026-11-23, cuenta Stock)
 
 Corrida en seco, sin escribir: la Señal se recalculó con `votos_consenso` y el contexto de la cartera.
@@ -937,7 +967,10 @@ BACKLOG 113.
 
 **CRESY vota con una categoría equivocada.** Es la ex-cartera que nombra § 9.3: Yahoo le devuelve el trailing en
 0 con `dividendRate` 0,75, así que tiene categoría `N`. Su Señal en seco es `TENDENCIA` 2. Se corrige con el
-arreglo del trailing, no en la 2b.
+arreglo del trailing, no en la 2b. **El arreglo se comiteó el 2026-11-23** (`0e13a6a`, § 9.3). Desde ahí el
+trailing ya no la lleva a `N`. Si su historial trae pagos recientes, recibe `I` o `S` en la próxima pasada de la
+rotación. Si no los trae, conserva la `N` vigente, porque su `dividendRate` es mayor que 0. Lo confirma la medición
+en seco.
 
 ---
 
@@ -978,9 +1011,10 @@ arreglo del trailing, no en la 2b.
 1b. ~~Marca de no reingreso~~. **Cerrada el 2026-11-21:** las tres columnas aprobadas, HASI marcada, y
    recomprar a mano borra la marca (§ 5b). **Matizada el 2026-11-22:** la marca de HASI se revirtió; las
    columnas quedan en BD sin ninguna ex-cartera marcada.
-2. **Financieras que pagan dividendo:** el método 1 (dividendo) va antes que el 2 (P/B de la industria).
+2. ~~**Financieras que pagan dividendo:** el método 1 (dividendo) va antes que el 2 (P/B de la industria).
    Recomendado: sí, porque es el menor cambio respecto de la Señal de hoy. El P/B queda para los bancos que no
-   pagan o tienen menos de 3 años de traza.
+   pagan o tienen menos de 3 años de traza.~~ **Cerrada el 2026-11-23:** confirmada por el usuario. Ya estaba
+   implementada así desde la etapa 1: `valoracion()` prueba el dividendo antes que `pb_industria`.
 3. **Orden de las etapas:** la foto (etapa 2) antes de corregir el voto (etapas 3 y 4). Recomendado: sí (§ 9).
    **Matizada el 2026-11-22:** la etapa 3 pasa antes que la 2b por el sesgo de moneda (§ 9).
 4. **`forwardEps` sospechoso.** En 9 de los 96 valuados por `pe_forward`, el forward está fuera de [0,2 ; 5]

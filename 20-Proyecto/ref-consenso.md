@@ -52,7 +52,8 @@ Cada voto emite **+1** favorable · **0** neutral · **−1** desfavorable · `�
 
 **`Val` — de dónde sale la letra (2026-11-23).** `I`/`S` la escribe `valoracion_historial`
 (`AppValuations/valoracion_radar.py`): el dividendo de 12 meses del historial sobre el último cierre, contra la
-media de los años completos. Si la traza es corta o el dividendo incoherente, se conserva la letra vigente. `Val`
+media de los años completos. Si la traza es corta o el dividendo incoherente, se conserva la letra vigente. La `N`
+(no paga) la decide `_paga_dividendo` con el historial y `dividendRate`, no el trailing de Yahoo. `Val`
 sigue traduciendo la letra sin banda; la banda de ±10% entra en la etapa 4 de `plan-valoracion.md`.
 
 ⚠ **Mod no cuenta en el gate Telegram** — si se incluyera, la señal IA se confirmaría sola empujando el tag hacia TENDENCIA con solo 1 voto extra.
