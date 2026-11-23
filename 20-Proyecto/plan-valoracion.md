@@ -8,7 +8,8 @@ trailing. Lo que midió está en § 9.1. **Etapa 3 hecha el 2026-11-23, antes qu
 serie y de la categoría para los cuatro lugares. Lo que midió está en § 9.2. **Etapa 2 hecha el 2026-11-23**
 (`sync_valoracion_semanal` y `Agente_ValoracionSemanal`): `ALTER` de § 5 aplicado y primera foto tomada, 1.354
 filas. Lo que midió está en § 9.3, con un defecto que la foto destapó: Yahoo devuelve el trailing en 0 para
-empresas que pagan, y con ese 0 se decide "no paga".
+empresas que pagan, y con ese 0 se decide "no paga". **Etapa 2b hecha el 2026-11-23** (§ 5b): `set_reingreso`, el
+menú del Screener, la Señal de las ex-cartera y el filtro de `select_candidatos_ia`. Lo que midió está en § 9.4.
 **Qué se decide:** cuatro cosas. (1) Cómo vota `Val` en la Señal para que las cuentas estén bien y sirva para
 cualquier tipo de empresa. (2) Un radar de 5 ejes (Valor, Futuro, Pasado, Salud, Dividendo) para leer la
 cartera sin tablas de números. (3) Una foto semanal que guarde la evolución y permita medir si los ejes
@@ -465,6 +466,11 @@ las columnas quedan listas para la etapa 2b, sin primera marca.
 - **Dónde se marca:** un menú de clic derecho en la grilla del Screener (hoy no tiene ninguno): "No
   recomprar…", que pide el motivo, y "Permitir recompra". La escritura vive en
   `MarketScreen.set_reingreso(account, symbol, motivo)`, lista para exponerla en server-api (API-first).
+  **Cambiado en la implementación (2026-11-23):** no es un menú de clic derecho nuevo. Las dos opciones van al
+  pie del menú que ya abre el **clic izquierdo sobre la columna Symbol** (`bind_tv_web_menu`, el de TradingView
+  y Análisis), con un parámetro `extras`. "No recomprar…" solo aparece en una ex-cartera sin marca, y "Permitir
+  recompra" solo en una marcada. `set_reingreso` marca solo filas con `encartera = 'N'`, así que la regla no
+  depende de la UI.
 - **Quién la respeta:** `select_candidatos_ia` pasa a `encartera = 'N' AND reingreso IS NULL`. Solo
   ex-cartera y sin veto.
 - **Recomprar a mano borra la marca.** Si una persona vuelve a comprar, ya decidió de nuevo. El `UPDATE` de
@@ -533,9 +539,9 @@ Agente_ValoracionSemanal  (Class_AgentManager — solo coordina y loguea)
 | `contexto_consenso` | `Class_Screener.py:3205` | Suma las medianas por sector/industria. Se calculan **una vez por pasada**, como ya pasa con los percentiles de Net y Flujo |
 | `load_universo_valoracion`, `insert_valoracion_historia`, `load_radar` | `MarketScreen` (`Modulos_Mysql.py`) | Lectura del universo; upsert con `executemany … ON DUPLICATE KEY UPDATE`; lectura de la última foto y de la historia para la ventana |
 | `sync_valoracion_semanal` | `Class_Screener.py` | Orquesta, igual que `sync_dividend_status_screener` |
-| `refresh_consenso_tags` + `load_cartera_inst` | `Class_Screener.py:3258`, `Modulos_Mysql.py:2249` | `load_cartera_inst` suma un parámetro opcional `encartera=("Y",)`, así que sus otros 4 llamadores no cambian. `refresh_consenso_tags` lo llama con `("Y", "N")` |
+| `refresh_consenso_tags` + `load_cartera_inst` | `Class_Screener.py:3258`, `Modulos_Mysql.py:2249` | `load_cartera_inst` suma un parámetro opcional `encartera="Y"`, así que sus otros 4 llamadores no cambian. `refresh_consenso_tags` lo llama dos veces: la cartera arma el contexto de percentiles y la ex-cartera (`encartera="N"`) se suma después. **Cambiado en la implementación:** el plan decía una tupla `("Y", "N")` en una sola llamada, pero entonces el contexto se armaría también con la ex-cartera |
 | `select_candidatos_ia` | `Modulos_Mysql.py:9411` | `encartera = 'N' AND reingreso IS NULL` (§ 5b) |
-| `set_reingreso` | `MarketScreen` (`Modulos_Mysql.py`) | Pone o quita la marca con motivo y fecha. La llama el menú del Screener |
+| `set_reingreso` | `MarketScreen` (`Modulos_Mysql.py`) | Pone o quita la marca con motivo y fecha. Acepta un símbolo o una lista. La llaman el menú del Screener y `dividends_en_market_stock` (`DashMain.py`), que borra la marca de lo que está en cartera en cada ciclo |
 | `Agente_ValoracionSemanal` | `Class_AgentManager.py` + `register_threads()` | `@wait_rate(604800, persist=True, desc="Foto semanal de valoración (7d)", nivel=2)`, con log en uno de los 7 `Agente.*`, que ya van a `agentes.log` |
 
 **Lo que informa el agente:** `len(filas)` enviadas, no el `rowcount`, porque en un upsert el `rowcount` cuenta
@@ -620,7 +626,7 @@ Cada etapa es un commit con su doc, y entre etapas el usuario revisa.
 |---|---|---|---|
 | **1** ✅ | `valoracion_radar.py` (funciones puras) + `AppTest/diag_valoracion_radar.py` | No | Sobre el universo y sobre la cartera: método asignado a cada símbolo, `Val` viejo contra nuevo, **cuántos tags de la Señal cambian** (cartera y ex-cartera) y la distribución de cada eje |
 | **2** ✅ | Foto semanal: métodos de `MarketScreen`, `sync_valoracion_semanal`, el agente y `export_hijo.bat` | Sí, solo escribe la tabla nueva | Primera foto: filas, ejes `NULL` por sector, y que la Señal guardada coincida con `market.consenso_tag` en cartera y ex-cartera |
-| **2b** | Marca de no reingreso (§ 5b): el `ALTER` de `market`, `set_reingreso`, el menú del Screener, la Señal de las ex-cartera en `refresh_consenso_tags`, el filtro de `select_candidatos_ia` y el borrado al recomprar | Sí | Que `refresh_consenso_tags` escriba 62 filas. Que `select_candidatos_ia` no devuelva ninguna fila con `encartera` NULL ni con veto |
+| **2b** ✅ | Marca de no reingreso (§ 5b): el `ALTER` de `market`, `set_reingreso`, el menú del Screener, la Señal de las ex-cartera en `refresh_consenso_tags`, el filtro de `select_candidatos_ia` y el borrado al recomprar | Sí | Que `refresh_consenso_tags` escriba 62 filas. Que `select_candidatos_ia` no devuelva ninguna fila con `encartera` NULL ni con veto |
 | **3** ✅ | Un solo método (§ 2.1): los cinco lugares de § 0.1b pasan a `serie_rendimiento_anual` + `valoracion`, el gráfico dibuja la banda del voto y se borra `dividends_rendimiento.py` | Sí | Cuántos símbolos pasan de `I` a `S` y de `S` a `I`, en cartera y fuera. Que `N` no cambie. Que el gráfico de un símbolo y su voto digan lo mismo |
 | **4** | `Val` nuevo dentro de la Señal (`voto_valuacion` + `contexto_consenso`) | Sí | Los tags que cambian, comparados con lo que anticipó la etapa 1 |
 | **5** | Ventana del radar (§ 7) y el radar dentro de "Análisis {symbol}", junto a Rentabilidad (§ 7b) | Sí, solo UI | Que Rentabilidad dibuje igual que antes de partir la figura |
@@ -898,6 +904,41 @@ deja de decidir, igual que ya dejó de entrar a los cocientes por la regla de mo
 
 Recomendado como paso siguiente, antes de la 2b y la 4, porque las dos leen la categoría.
 
+**La 2b se hizo antes, y lo que hereda es un solo símbolo:** CRESY (ver § 9.4). La etapa 4 sigue necesitando el
+arreglo primero.
+
+### 9.4 Lo que midió la etapa 2b (2026-11-23, cuenta Stock)
+
+Corrida en seco, sin escribir: la Señal se recalculó con `votos_consenso` y el contexto de la cartera.
+
+- **`refresh_consenso_tags` recorre 62 filas:** 39 en cartera y 23 ex-cartera.
+- **Señal de las 23 ex-cartera:** 15 `NEUTRO`, 7 `TENDENCIA` y 1 `CONSENSO` (GOLD, suma 4).
+- **`select_candidatos_ia` con el gate por defecto (4) devuelve 0 filas.** Con 3 y con 2, también 0. Con 1
+  devuelve PFE, HASI y BTI: todas `encartera = 'N'` y sin marca. Ninguna fila del universo.
+- **Marcas puestas: 0.**
+
+**Antes de la 2b, 6 de las 23 ex-cartera tenían Señal en BD, y era vieja.** ABX, CVS y HASI tenían `NEUTRO`
+sin glifo; PFE, BP y BTI tenían `→ NEUTRO`. Son los residuos de `spec-consenso.md` § "41 tags persistidos": nadie
+los reescribía porque el refresco solo recorría la cartera. Desde la 2b se reescriben en cada pasada.
+
+**GOLD no es una ex-cartera: es un ticker reciclado.** La fila `GOLD` de `market` es *Gold.com, Inc.* (cusip
+38149E101) y no tiene ninguna fila en `booktrading`. La Barrick que tuvo la cuenta figura como `B`, con 32
+operaciones entre 2020-07-23 y 2025-12-19. De las 23 ex-cartera, GOLD es la única sin historia en el libro. Con
+la 2b toma `▲ CONSENSO` con suma 4 y entraría como candidato con el gate por defecto. Arreglo de dato (lo corre
+el usuario antes de reiniciar la app):
+
+```sql
+UPDATE market SET encartera = NULL WHERE account = (SELECT idcuenta FROM sesion WHERE vehiculo = 'Stock') AND symbol = 'GOLD';
+```
+
+El arreglo es estable: `baja()` solo baja `encartera` cuando una fila de `inversion` pasa de activa a inactiva,
+y GOLD no tiene fila activa. La causa de fondo es que un cambio de ticker no limpia la fila vieja de `market`:
+BACKLOG 113.
+
+**CRESY vota con una categoría equivocada.** Es la ex-cartera que nombra § 9.3: Yahoo le devuelve el trailing en
+0 con `dividendRate` 0,75, así que tiene categoría `N`. Su Señal en seco es `TENDENCIA` 2. Se corrige con el
+arreglo del trailing, no en la 2b.
+
 ---
 
 ## 10. Lo que NO se hace
@@ -925,7 +966,7 @@ Recomendado como paso siguiente, antes de la 2b y la 4, porque las dos leen la c
 | Etapa 3 ✅ | CLAUDE.md, tabla "Columnas con semántica propia", fila `categoriaActivo`: la comparación usa solo años completos |
 | Etapa 2 ✅ | `AppTest/export_hijo.bat`: agregar `valoracion_historia` a la lista `--no-data` del `mysqldump` (línea 37). CLAUDE.md, sección de agentes, si el agente trae algo nuevo |
 | Etapa 2 ✅ | CLAUDE.md, "Columnas con semántica propia": `valoracion_historia.consenso_tag` (copia de `market`, NULL fuera de Y/N) y `eje_dividendo = 0` (no paga, no es hueco) |
-| Etapa 2b | CLAUDE.md, "Columnas con semántica propia": `market.reingreso*`, y matizar `market.consenso_suma`: NULL también en el universo, que no tiene Señal calculada. `ref-consenso.md`: quiénes reciben Señal y qué filtra `select_candidatos_ia` |
+| Etapa 2b ✅ | CLAUDE.md, "Columnas con semántica propia": `market.reingreso*`, y matizar `market.consenso_suma`: NULL también en el universo, que no tiene Señal calculada. `ref-consenso.md`: quiénes reciben Señal y qué filtra `select_candidatos_ia` |
 | Al cerrar cada etapa | Este plan: **Estado** y la etapa marcada como hecha |
 
 ---

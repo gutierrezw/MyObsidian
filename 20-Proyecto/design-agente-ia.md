@@ -116,7 +116,8 @@ Cuando eso esté, tenés un sistema donde:
 ║  ┌──────────────────────────────────────────────────────────────────┐ ║
 ║  │  CANDIDATOS EXTERNOS (IaTrace.select_candidatos_ia)              │ ║
 ║  │                                                                  │ ║
-║  │  Activos del Screener NO en cartera con consenso ≥ gate_min:    │ ║
+║  │  Ex-cartera (encartera = 'N') sin marca de no reingreso,        │ ║
+║  │  con consenso ≥ gate_min (el universo nunca entra):             │ ║
 ║  │  · consenso_suma · inst_score · dividendYield                   │ ║
 ║  │  · monto_sugerido = max(monto_base, lastPrice)                  │ ║
 ║  └──────────────────────────────────────────────────────────────────┘ ║
@@ -350,7 +351,7 @@ Sub-tab en `System` → `IA Trace`.
 | 6 | Ranking rebalanceo (top 5) | `DataHub.rebalanceo["Stock"]["ranking"]` | `_ranking_txt()` |
 | 7 | Oportunidades BUY del sistema | `DataHub.info[symbol]` | `_oport_buy_txt()` |
 | 8 | Oportunidades SELL del sistema | `DataHub.info[symbol]` | `_oport_sell_txt()` |
-| 9 | Candidatos externos (consenso ≥ gate) | `IaTrace.select_candidatos_ia()` | `_candidatos_txt()` |
+| 9 | Candidatos externos: ex-cartera sin marca de no reingreso, consenso ≥ gate (desde 2026-11-23, `plan-valoracion.md` § 5b) | `IaTrace.select_candidatos_ia()` | `_candidatos_txt()` |
 | 10 | Contexto FCI (cartera BBVA/Santander) | `DiariaCNV()` | `_fci_contexto_txt()` |
 | 11 | Rotación FCI sugerida (RV→RF misma entidad) | `DiariaCNV()` | `_fci_rotacion_txt()` |
 | 12 | Límites (monto_base, leverage_max, inst_score_min) | `ctx["pinvertir"]` + `ia_config` | inline |

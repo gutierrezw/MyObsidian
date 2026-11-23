@@ -157,6 +157,18 @@ Cuando existan votos nativos de cripto (Dominancia BTC, Market Cap Trend, Fear &
 
 Medición del 2026-11-09 y el punto de atención de las stablecoins: `CLAUDE.md` § "Señal — dos ventanas".
 
+### Quién recibe Señal y quién puede ser candidato (2026-11-23)
+
+| Grupo | `encartera` | Señal persistida | Candidato de compra para el agente IA |
+|---|---|---|---|
+| Cartera | `Y` | Sí, y arma los percentiles del contexto | No: ya está |
+| Ex-cartera | `N` | Sí, contra el contexto de la cartera | Sí, si `consenso_suma >= gate_consenso_min` (4) y no tiene la marca `reingreso = 'N'` |
+| Universo | NULL | No | No: una empresa nueva entra a cartera solo por criterio humano |
+
+`select_candidatos_ia` filtra `encartera = 'N' AND reingreso IS NULL`. La marca la pone una persona desde el
+menú de la columna Symbol del Screener, y recomprar la borra. Diseño y medición en `plan-valoracion.md` § 5b y
+§ 9.4.
+
 ---
 
 ## 8. Archivos clave

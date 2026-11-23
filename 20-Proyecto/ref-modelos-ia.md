@@ -521,6 +521,10 @@ así que el modelo recibiría una Señal neutral **medida** donde hay dato. Test
 (`inst_score` 2,1593 / `buy_ratio` 0,5086 / 4.874 fondos), APH (2,1245 / 0,7393), MA, UNH, DLR.
 Hoy el filtro es `OR` de las tres y el método devuelve **1.296** símbolos en vez de 44.
 
+**Matizado el 2026-11-23 (etapa 2b de `plan-valoracion.md`):** `refresh_consenso_tags` recorre ahora
+`encartera` Y y N, así que `consenso_suma` también está poblada en la ex-cartera (62 filas). El universo
+(`encartera` NULL) sigue sin ella, y el filtro `OR` sigue siendo necesario por eso.
+
 **Precisión — el arreglo no cambia ninguna predicción de hoy.** Medido el 2026-11-08 sobre
 `oportunidadesbuysell` (`tipo='buy'`, 165 filas / **50 símbolos distintos**): 40 tienen fila en
 `market` y **las 40 traen las tres features**; los 10 sin fila son **6 pares cripto**

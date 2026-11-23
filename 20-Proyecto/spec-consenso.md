@@ -358,6 +358,13 @@ es la etapa 2 de [[plan-market-crypto]].
 `refresh_consenso_tags` solo escribe `encartera = 'Y'`, así que nada los limpia y `Class_DashBot.py`
 tiene que comparar el texto pelado contra un set para que los gates no los lean mal.
 
+**Cambiado el 2026-11-23 (etapa 2b de `plan-valoracion.md`) — `refresh_consenso_tags` recorre la cartera y la
+ex-cartera** (`encartera` Y y N, 62 filas). Los percentiles del contexto se siguen midiendo solo contra la
+cartera, así que la Señal de las posiciones no se mueve. La ex-cartera necesita Señal propia porque es lo único
+que `select_candidatos_ia` propone al agente IA. Con esto se reescriben los residuos que quedaban en ex-cartera
+(ABX, CVS y HASI con `NEUTRO` sin glifo). **El universo (`encartera` NULL) sigue sin Señal:** hoy 0 de 1.298 filas
+tienen `consenso_tag` o `consenso_suma`.
+
 ---
 
 ## POPUP INSTITUCIONAL — ALIGNMENT CHECK
