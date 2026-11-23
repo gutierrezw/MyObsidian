@@ -1,0 +1,779 @@
+# Plan — Valoración de acciones: voto Val corregido, radar de 5 ejes e historia
+
+**Estado:** diagnóstico cerrado y medido contra BD el 2026-11-21. La tabla `valoracion_historia` **ya existe**
+(la creó el usuario el 2026-11-21: 37 columnas, 0 filas). **Etapa 1 hecha el 2026-11-21 y rehecha el 2026-11-22**
+(sin comitear): `valoracion_radar.py` y su diagnóstico, sin tocar la app. La segunda pasada corrige unidades y
+monedas de Yahoo (§ 0.5), cambia la regla de la trampa (§ 2) y separa el P/E forward del trailing. Lo que midió
+está en § 9.1.
+**Qué se decide:** cuatro cosas. (1) Cómo vota `Val` en la Señal para que las cuentas estén bien y sirva para
+cualquier tipo de empresa. (2) Un radar de 5 ejes (Valor, Futuro, Pasado, Salud, Dividendo) para leer la
+cartera sin tablas de números. (3) Una foto semanal que guarde la evolución y permita medir si los ejes
+predicen algo. (4) Una marca para las ex-cartera que **no queremos de vuelta** (§ 5b).
+**Fuera de alcance:** cripto (tiene su propia ventana de Señal), FCI y BotCrypto.
+
+Relacionado: [[spec-consenso]] · [[ref-consenso]] · [[ref-modelos-ia]] · [[plan-market-crypto]]
+
+---
+
+## 0. Diagnóstico — lo que hay hoy
+
+### 0.1 El voto `Val` es una copia de `categoriaActivo`
+
+`voto_valuacion(categoriaActivo)` (`AppValuations/consenso_score.py:160`) devuelve `I → +1`, `S → −1`,
+`N → 0` y cualquier otro valor → `None`. Lo llama `votos_consenso(row, ctx)` (`Class_Screener.py:3222`), que
+es **la única fuente de votos**. La consumen el Desglose del Screener (`:1697`, `:2023`),
+`refresh_consenso_tags` (`:3254`) y `Class_AsesorIA` (`:382`). **Ventaja:** cambiar `Val` es un cambio en un
+solo lugar y las tres pantallas quedan coherentes.
+
+La fórmula de `categoriaActivo` es esta:
+
+1. Yield anual = suma de `dividendo / cierre` de cada pago, agrupada por año.
+2. El último año se reemplaza por el forward: `trailingAnnualDividendRate / precio`.
+3. Se calcula la media de **todos** los años, el actual incluido.
+4. Forward > media → `I` (barata). Forward < media → `S` (cara). `trailing_annual == 0` → `N`.
+
+### 0.1b "Barata o cara" se decide en cinco lugares, y no todos con el mismo criterio
+
+| # | Dónde | Qué hace | Criterio |
+|---|---|---|---|
+| 1 | `sync_dividend_status_screener` (`Class_Screener.py:3332`) | Arma la serie anual y escribe `categoriaActivo` de los que están fuera de cartera | forward contra media |
+| 2 | `rendimiento_dividends` (`Class_customer.py:2930`) | Arma la serie anual y escribe `categoriaActivo` de la cartera (vía `DashMain.py:1970`) y del popup | forward contra media |
+| 3 | `_fetch` del gráfico del Screener (`Class_Screener.py:~1250`) | Vuelve a armar la serie anual, solo para dibujarla | — |
+| 4 | `chart_rendimiento_dividendos` (`Class_DataFrame.py:2293`) | Dibuja "Infravalorado el activo" y "Sobrevalorado el activo" | **media ± 1 desvío estándar** |
+| 5 | `dividends_rendimiento.py` | Tercera copia de la decisión. **Nadie lo importa**: código muerto desde el 2026-08-03 | forward contra media |
+
+`voto_valuacion` (`consenso_score.py:160`) no calcula nada: traduce la letra. El DDM de `AppValuations` tampoco
+cuenta, porque no está conectado a la app.
+
+**Lo grave es el #4.** El gráfico pone las líneas de infravalorado y sobrevalorado a un desvío estándar de la
+media, mientras que la categoría y el voto usan la media sola. Un símbolo con su yield entre las dos líneas se
+ve "neutral" en el gráfico y vota +1 o −1 en la Señal. **El gráfico y la Señal pueden contradecirse hoy.**
+
+### 0.2 Defectos medidos (cuenta Stock)
+
+| # | Defecto | Medida | Efecto |
+|---|---|---|---|
+| 1 | El **primer año es parcial**, pero entra en la media como si fuera completo | 892 de 1.133 trazas | Baja la media, así que favorece `I` |
+| 2 | El **año en curso entra en la media** contra la que se compara | todas | Se compara en parte contra sí mismo |
+| 3 | **Sin banda**: una diferencia mínima con la media ya vota | 23% está a ±10% de su media y vota ±1 | Ruido convertido en voto |
+| 4 | Los **no pagadores votan 0** en vez de abstenerse | 221 símbolos (15 en cartera) | Un 0 cuenta como voto neutral **medido** y diluye el `pct` de `senal_consenso` |
+| 5 | **Trampa de yield**: un yield alto porque el dividendo no se sostiene sigue leyéndose como "barata" | 72 `I` con payout > 100% fuera de Real Estate y Asset Management. En cartera: **VALE (5,27), TU (2,83), FMC (2,23)** | Se vota "barata" algo cuyo dividendo está en riesgo |
+| 6 | **No se adapta al tipo de empresa**: el yield es el único criterio | 221 no pagadores sin método | Una empresa que no paga dividendo nunca se valora |
+
+Reparto actual: `I` 506 (15 en cartera) · `S` 627 (9) · `N` 221 (15).
+
+**PFLT (2,37) y PSEC (8,67) no son trampa.** Son BDC: Yahoo las clasifica en `Asset Management`, donde
+**97 de 207** filas tienen payout > 100%. El payout de Yahoo se calcula sobre el beneficio contable, que en una
+BDC incluye las pérdidas no realizadas de la cartera. Su base correcta sería el NII, y ese dato no lo tenemos.
+En `Asset Management` y Real Estate el payout **no sirve como test**.
+
+**Matizado el 2026-11-22 — PSEC sí es trampa, y la exención la tapa.** La regla nueva (§ 2) deja exentas
+`Asset Management`, Real Estate y `Oil & Gas Midstream`, y PSEC cae adentro. Sacar `Asset Management` de la
+exención la destapa, pero expone también a **~93 fondos cerrados** que Yahoo clasifica en la misma industria, que
+no se separan sin mirar el nombre y que ensucian las medianas de `Financial Services`. Queda como decisión abierta
+5. HASI también es `Asset Management` para Yahoo, así que tampoco entra a la prueba.
+
+### 0.3 Lo que no conviene usar
+
+- **Precio objetivo de analistas:** queda más de +10% por encima del precio en ~78% de los `S` **y** de los
+  `I`, así que no distingue barata de cara. Además ya es el voto `Ana`: meterlo en `Val` lo contaría dos veces.
+- **`AppValuations` (DDM, `valuation_arelle_engine`, `valuation_alerts`):** no está conectado a la app, solo lo
+  usan los `AppTest/test_*.py`. Depende de descargar el XBRL de EDGAR ticker por ticker. Ver § 9.
+
+### 0.4 Datos que ya están en `market` (filas con dato, de 1.354 acciones)
+
+| Uso | Columnas (cobertura) |
+|---|---|
+| Valor | `trailingPE` 1070 · `forwardPE` 1019 · `priceToBook` 1265 · `dividendYield` 1199 · `fiveYearAvgDividendYield` 1244 |
+| Futuro | `forwardEps` 1012 · `trailingEps` 1275 · `revenueGrowth` 1228 · `earningsGrowth` 915 |
+| Pasado | `returnOnEquity` 1218 · `returnOnAssets` 1256 · `operatingMargins` 1259 · `grossMargins` 1049 |
+| Salud | `totalDebt` 1142 · `freeCashflow` 928 · `marketCap` 1240 |
+| Dividendo | `payoutRatio` 1198 · `trazaDividends` |
+
+**No están:** `bookValue`, `enterpriseToEbitda`, `debtToEquity`, `priceToSalesTrailing12Months`. El plan no
+los necesita, así que no hay descarga nueva.
+
+### 0.5 Unidades y monedas de Yahoo (medido 2026-11-22)
+
+Un campo de Yahoo no siempre está en la moneda ni en la unidad del precio. Medido sobre `market`:
+
+| Campo | En qué viene |
+|---|---|
+| `lastPrice`, `marketCap`, `dividendRate` | Moneda de cotización (`currency`). `dividendRate` es la tasa vigente por ADR |
+| `trailingAnnualDividendRate` | **Moneda del balance** (`financialCurrency`) en emisores extranjeros, y **por acción ordinaria** en algunos ADR (BP, DEO, HSBC, BHP). Medido el 2026-11-23: el cociente contra `dividendRate` reproduce el tipo de cambio (CAD 1,43 contra 1,43; CNY 6,90 contra 6,66; GBP 0,76 contra 0,76) |
+| `freeCashflow`, `totalDebt` | Moneda del balance |
+| `sharesOutstanding` | Inconsistente en 165 filas: no sirve para pasar de total a por acción. Se usa `marketCap` |
+| `dividendYield` | ~100 veces corrido en EA, LXP, NATH, NFBK, TWO y WBS |
+| `forwardEps` contra `trailingEps` | **No siempre en la misma unidad.** 44 filas tienen el cociente fuera de [0,2 ; 5]. 9 de ellas usan `pe_forward`, 8 con moneda de balance extranjera: CIG 0,10 · CRESY 0,12 · CX 5,59 · **ENIC 539,17** · FEDU 0,16 · GHG 49,0 · SAMG 6,71 · TAK 7,57 · VALE 11,31 |
+
+Consecuencias en el diseño:
+
+- **El dividendo de 12 meses sale del historial de precios**, no del trailing (§ 2.1).
+- **El yield actual del radar es `dividendRate / lastPrice`**, las dos en la moneda de cotización.
+- **Deuda y FCF contra `marketCap` solo se comparan si `financialCurrency == currency`** (o si falta alguna de
+  las dos). Si no coinciden, el componente no entra. Convertirlos es la Decisión abierta 7.
+- **`categoriaActivo` ya carga el sesgo hoy (medido 2026-11-23).** Sus dos escritores
+  (`sync_dividend_status_screener` y `rendimiento_dividends`) ponen `trailingAnnualDividendRate / precio` en la
+  última fila de la serie. De los 53 emisores con balance en otra moneda que pagan, **45** tienen el trailing
+  fuera de [0,8 ; 1,25] veces el `dividendRate`: 30 están en `I` y 15 en `S`. En cartera ABEV, CIG, PBR, VALE,
+  ENB, TU, BABA y RELX; en ex-cartera BTI. CIG figura con un yield de 70% (8,5% real) y BABA con 8,9% (1,3%
+  real): el `+1` del `Val` viejo de CIG sale de ahí. Lo cierra la etapa 3, que arma la serie con
+  `serie_rendimiento_anual` en la moneda de cotización. La regla general vive en `AppOO/CLAUDE.md` § "Moneda
+  de los datos de Yahoo".
+- **El forward EPS se usa igual, con un riesgo anotado.** ENIC (539×) es un error de unidad seguro y le da un
+  `+1` falso. CIG (forward 0,03 contra trailing 0,31; `forwardPE` 58,67 contra `trailingPE` 5,68) y CRESY
+  (0,186 contra 1,55) votan `−1` y marcan trampa por un único número de analista. VALE (1,809 contra 0,16) es
+  plausible: el trailing está deprimido. Decisión abierta 4.
+
+---
+
+## 1. Decisiones ya cerradas
+
+- **`categoriaActivo` mantiene su significado** (`I`/`S`/`N`/`X`/`C`) y sus consumidores. GainsCapture lee solo
+  `'N'` (`Class_DashBot.py:1101`), y `'N'` sale de `trailing_annual == 0`, no de la comparación contra la media.
+  Corregir esa comparación no mueve el universo de GainsCapture.
+- **`Val` deja de leer `categoriaActivo`** y pasa a leer la función de valoración de § 2. Para una empresa que
+  paga dividendo los dos salen de la misma comparación ya corregida. La diferencia es que `Val` tiene banda y
+  puede quedar en 0 o abstenerse; `categoriaActivo` sigue siendo binaria `I`/`S`.
+- **El precio objetivo no entra a `Val`** (ya es `Ana`).
+- **Solo Stock.**
+- **El radar es diseño propio.** La idea de mirar cinco dimensiones en una figura es común. El nombre
+  "Snowflake" y su estética son de Simply Wall St y no se copian.
+- **No se calcula un "precio justo" en dólares.** El radar es **relativo** (contra la propia historia y contra
+  pares del sector). Un DCF con 1.354 supuestos de crecimiento da una precisión falsa.
+
+---
+
+## 2. El voto `Val` corregido — un método por tipo de empresa
+
+Una sola función, `valoracion(row, pares)`, devuelve entre otras cosas `metodo` y `desvio` (el dict completo en
+§ 2.1). `desvio` es la fracción de "más barata" (+) o "más cara" (−) contra su referencia. Se aplica el primer
+método que corresponde:
+
+| Orden | Cuándo aplica | `val_metodo` | Referencia | `desvio` |
+|---|---|---|---|---|
+| 1 | Paga dividendo, tiene **≥ 3 años completos** de traza y el dividendo de 12 meses es coherente | `dividendo` | Media del yield de los **años completos**, sin el primero parcial ni el año en curso | `(yield_12m − media) / media` |
+| 2 | No aplica 1 y es banco o aseguradora (`Financial Services`, industria `Banks*` / `Insurance*`) | `pb_industria` | Mediana de `priceToBook` de su **industria** | `(mediana − P/B) / mediana` |
+| 3 | No aplica 1 ni 2 y `forwardPE > 0` | `pe_forward` | Mediana de `forwardPE` de su **sector** | `(mediana − P/E) / mediana` |
+| 4 | No aplica 1 ni 2, no hay `forwardPE` y `trailingPE > 0` | `pe_trailing` | Mediana de `trailingPE` de su **sector** | `(mediana − P/E) / mediana` |
+| — | Nada de lo anterior, o `forwardPE ≤ 0` (pérdida esperada) | `NULL` | — | `NULL` → **se abstiene** |
+
+**Reemplazado el 2026-11-22 — `pe_sector` se partió en dos.** Comparaba el `trailingPE` contra la mediana del
+sector y no miraba el forward. Ahora cada base se compara **contra la mediana de su misma base**, nunca mezcladas:
+en una empresa que crece el P/E forward es menor que el trailing, así que medirlo contra una mediana trailing lo
+haría ver barato siempre. El forward va primero porque es lo que el mercado está pagando hoy.
+
+**Un `forwardPE ≤ 0` se abstiene y no cae al trailing.** Los analistas esperan pérdida: un P/E trailing bajo sobre
+la ganancia del año pasado no dice que esté barata. Queda el motivo `pérdida esperada` (§ 2.1).
+
+**El dividendo incoherente salta el método 1.** Si el dividendo de 12 meses no se parece ni a `dividendRate` ni
+al del año anterior de la traza (cociente fuera de [0,5 ; 2] contra los dos), el método se salta, queda el
+motivo `dividendo incoherente` y `categoria` queda `None`, o sea que el llamador conserva la vigente. Hace falta
+porque las trazas que ya están en BD guardan en la última fila el trailing de Yahoo, que puede venir en la moneda
+del balance o por acción ordinaria (§ 0.5). CIG, PBR y VALE votaban `+1` por eso.
+
+**Voto:** `desvio > +0,10 → +1`, `desvio < −0,10 → −1`, en el medio `0`, y `NULL → None`. `senal_votos` ya
+descarta los `None`, así que una empresa sin método no diluye la Señal.
+
+**Reglas que cierran los defectos de § 0.2:**
+
+- **Pares mínimos:** una mediana se calcula con **≥ 10 valores válidos**. Si la industria no los tiene, se usa
+  el sector. Si el sector tampoco, el método no aplica y se pasa al siguiente.
+- **Trampa de yield:** si el dividendo vigente no lo cubre ni la ganancia esperada ni el flujo de caja, el voto
+  **no puede ser +1** (queda en 0). El dato se sigue mostrando, lo único que cambia es que no vota "barata". Se
+  mide así:
+  - `div` = `dividendRate`. Si falta, `trailingAnnualDividendRate`, pero solo si la moneda del balance es la de
+    cotización.
+  - Prueba 1, ganancia esperada: `div / forwardEps`.
+  - Prueba 2, flujo de caja: `div / precio × marketCap / freeCashflow` (el yield contra el FCF yield). Solo si
+    `financialCurrency == currency`.
+  - Un denominador ≤ 0 cuenta como infinito: no cubre nada.
+  - `cobertura` = la **menor** de las pruebas que hay. Alcanza con que una cubra el dividendo.
+    `trampa = cobertura > 1`.
+  - Exentos: Real Estate, `Asset Management` y `Oil & Gas Midstream`. Pagan del FFO, del NII o del flujo
+    distribuible, no del EPS.
+
+  **Reemplazada el 2026-11-22 — antes era `payoutRatio > 1` fuera de Real Estate y Asset Management.** El payout de
+  Yahoo divide por el EPS contable del último año. Una partida no recurrente lo dispara sin que el dividendo esté
+  en riesgo: FMC, VALE, PFE y ACI tienen payout > 1 y los cubre la ganancia esperada o el FCF. Esos casos quedan con
+  el motivo `payout cubierto`, que se ve pero no limita el voto. ENB pasó a exenta por `Midstream`.
+- **No pagador:** pasa al método 2 o 3. Ya no vota 0 por no pagar.
+- **Los múltiplos negativos no se comparan:** un P/E negativo no es "barato".
+
+### 2.1 Un solo método decide "barata o cara"
+
+`valoracion(row, pares=None)` (`AppValuations/valoracion_radar.py`) es **el único lugar del código** que decide
+si algo está barato o caro. Devuelve todo en un dict, y cada consumidor toma lo suyo:
+
+| Clave | Qué es | Quién la usa |
+|---|---|---|
+| `metodo`, `desvio` | El método de § 2 y el desvío contra su referencia | El eje Valor del radar y la foto semanal |
+| `voto` | +1 / 0 / −1 / `None` | `voto_valuacion` → la Señal |
+| `categoria` | `I` / `S` / `N` (el signo del método `dividendo`, sin banda) | `categoriaActivo` en los caminos #1 y #2 |
+| `media`, `banda_alta`, `banda_baja` | La referencia del yield y la banda de ±10% | El gráfico #4, que **deja de calcular su propia banda** de ±1σ y dibuja la del voto |
+| `trampa`, `cobertura` | Si el dividendo vigente no está cubierto, y la parte del dividendo que se lleva la mejor prueba (§ 2) | El eje Dividendo y la sugerencia de § 5b |
+| `motivos` | Lista de por qué se abstuvo o quedó limitada: `dividendo incoherente`, `pérdida esperada`, `trampa`, `payout cubierto` | La ventana del radar y la foto semanal |
+
+**La serie anual también se arma en un solo lugar:** `serie_rendimiento_anual(m_datos, precio)`, en el mismo
+módulo. Reemplaza a los tres armados de hoy (#1, #2, #3) y **ya sale sin el primer año parcial**, porque es el
+único punto que todavía ve los datos mensuales. Esa serie es la que se guarda en `trazaDividends`, así que **la
+Señal no necesita descargar nada**: `valoracion` la relee de `market.trazaDividends`, que ya escriben los caminos
+#1 y #2.
+
+**Corregido el 2026-11-22 — la firma perdió `trailing`.** La última fila (el año en curso) llevaba
+`trailingAnnualDividendRate / precio`, y ese trailing puede venir en otra moneda o por acción ordinaria (§ 0.5).
+Ahora sale todo del historial:
+
+- **Dividendo de 12 meses** = suma de los pagos de los **350 días** anteriores al último pago. Se ancla al último
+  pago, y no a hoy, para no contar 13 pagos mensuales ni 5 trimestrales.
+- **Dividendo vigente:** si el último pago tiene más de **400 días**, el dividendo de 12 meses es 0.
+- **La fila del año en curso se agrega siempre**, aunque el año todavía no haya pagado. Antes, en ese caso, la
+  última fila era el año anterior y quedaba fuera de la media.
+
+**Lo que no cambia:**
+
+- La descarga sigue en cada llamador, con la misma caché (`get_yfinance` → `CacheHut`).
+- Siguen valiendo las reglas ya escritas: una descarga vacía no degrada la categoría, la fecha se sella
+  siempre, y los ETF son `X`.
+- `dividends_rendimiento.py` se borra: es la copia muerta (#5).
+
+---
+
+## 3. Los 5 ejes del radar
+
+Cada eje va de 0 a 1. La forma del radar es la empresa; el color de relleno es su Señal.
+
+| Eje | Qué responde | Insumos | Cálculo |
+|---|---|---|---|
+| **Valor** | ¿Está barata contra su referencia? | el `desvio` de § 2 | `clip(0,5 + desvio, 0, 1)`. La banda de ±10% del voto cae en 0,4–0,6, así que **radar y Señal no pueden contradecirse** |
+| **Futuro** | ¿Se espera que crezca más que sus pares? | `revenueGrowth` | percentil en su sector |
+| **Pasado** | ¿Fue rentable? | `returnOnEquity`, `returnOnAssets`, `operatingMargins` | promedio de percentiles en su sector |
+| **Salud** | ¿Aguanta un mal año? | `totalDebt / marketCap` (invertido: menos es mejor), `freeCashflow / marketCap`. Solo si `financialCurrency == currency` | promedio de percentiles en su sector |
+| **Dividendo** | ¿Paga, y lo puede sostener? | `dividendRate / lastPrice`, la `cobertura` de § 2, años pagando (`trazaDividends`) | ⅓ nivel (percentil del yield entre los pagadores) + ⅓ sostenibilidad (cobertura ≤ 0,6 → 1; entre 0,6 y 1 baja lineal; > 1 → 0; sin cobertura, o exenta por sector, no entra) + ⅓ continuidad (años completos pagando / 5, con techo en 1). **No paga → 0**: es un dato, no un hueco |
+
+**Corregido el 2026-11-22 — tres insumos cambiaron por las unidades de Yahoo (§ 0.5):**
+
+- **Futuro perdió `forwardEps / trailingEps − 1`.** En 44 filas el cociente cae fuera de [0,2 ; 5], y ENIC da
+  539: un error de unidades, no un crecimiento. Con `revenueGrowth` solo, el eje queda en 1.226 filas del
+  universo, contra 1.228 que tienen el dato.
+- **El yield del eje Dividendo es `dividendRate / lastPrice`**, los dos en la moneda de cotización. El
+  `dividendYield` de Yahoo viene 100 veces corrido en 6 filas.
+- **La sostenibilidad usa la cobertura de § 2, no el payout**, por el mismo motivo que la trampa.
+- **Salud no se calcula con monedas distintas.** `totalDebt` y `freeCashflow` vienen en la moneda del balance y
+  `marketCap` en la de cotización.
+
+**Reglas comunes:**
+
+- **Percentil dentro del sector.** En `Financial Services` se usa la **industria**, porque un banco y una BDC no
+  se comparan entre sí: la deuda de un banco son los depósitos. Vale la misma regla de ≥ 10 pares que en § 2.
+- **Componente sin dato → no entra.** El eje se calcula con lo que hay. Sin ningún componente el eje queda
+  `NULL` y en el radar se dibuja punteado, nunca como 0.
+- **Valor y Dividendo no son percentiles.** Valor sale de la misma función que el voto. Dividendo combina
+  nivel, sostenibilidad y continuidad, porque "no paga" tiene que dar 0 y no "el peor de su sector".
+- **Futuro usa lo que hay.** `revenueGrowth` de Yahoo es interanual del último trimestre, o sea pasado reciente.
+  Es la mejor aproximación disponible sin agregar descargas, y se anota como limitación. El `forwardEps` sí mira
+  hacia adelante, pero hasta resolver la Decisión abierta 4 no es confiable como insumo.
+
+---
+
+## 4. Lo que se toma de Jim Simons
+
+Las fórmulas de Renaissance no son públicas. Lo que sí se conoce es el método, y se aplican cuatro principios:
+
+1. **Ranking antes que valor absoluto.** Un P/E de 15 no dice nada; estar en el percentil 20 de su sector sí.
+   Por eso los ejes son percentiles contra pares.
+2. **Muchas señales débiles, ninguna decide sola.** Ya es el diseño de la Señal (7 votos con mínimo de 3). El
+   radar suma 5 dimensiones con el mismo criterio: **ningún eje dispara nada por sí solo**.
+3. **Medir antes de creer.** La foto semanal guarda **los ejes de todo el universo**, no solo de la cartera:
+   medir solo lo que ya se compró es sesgo de supervivencia. Los ejes salen de columnas que ya están en
+   `market`, sin descargas, así que el universo cuesta segundos. La **Señal**, en cambio, se guarda solo para
+   cartera y ex-cartera (§ 5). A los 3 y 6 meses se mide qué ejes predicen el retorno posterior,
+   y el que no predice se quita (§ 7).
+4. **Reglas escritas, no intuición del día.** Hay dos candidatas, y se activan solo si la validación las
+   respalda:
+   - *No comprar con Salud < 0,3.*
+   - *Revisar la venta si 3 ejes caen dos fotos seguidas.*
+
+   Mientras tanto se muestran como avisos en la ventana, nunca como órdenes.
+
+**Lo que no se toma:** alta frecuencia, apalancamiento fuerte y arbitraje estadístico de corto plazo. Ninguno
+es compatible con una cartera de largo plazo ni con IB operando desde local.
+
+---
+
+## 5. La tabla `valoracion_historia` (ya creada)
+
+La estructura vigente se ve con `SHOW CREATE TABLE valoracion_historia`. Tiene una fila por
+`(account, symbol, fecha)` (clave `uq_valoracion_historia`) más el índice `idx_valoracion_fecha`. En cada fila
+van:
+
+- los **5 ejes**;
+- el voto: `val_metodo`, `val_desvio`, `val_voto`;
+- la Señal del día: `consenso_tag`, `consenso_suma`;
+- los **insumos crudos** (P/E, P/B, EPS, yield, payout, ROE, ROA, márgenes, deuda, FCF, marketCap, target,
+  `inst_score`, `fh_count`) y el `precio`.
+
+**Por qué los insumos crudos:** si mañana cambia una fórmula, la historia se recalcula sin volver a descargar
+nada. Y el `precio` es la base para medir el retorno posterior.
+
+**Volumen:** ~1.354 filas por semana, ~70.000 por año. No hace falta ninguna precaución.
+
+**Punto de atención (2026-11-22) — con la etapa 1 rehecha, los insumos crudos ya no alcanzan.** La valoración
+nueva lee campos que la tabla no guarda, así que hoy la foto **no** se podría recalcular. Hay que agregarlos en
+la etapa 2, antes de la primera foto:
+
+| Columna | Por qué hace falta |
+|---|---|
+| `dividendRate` | La trampa, el yield del eje Dividendo y el control de coherencia |
+| `trailingAnnualDividendRate` | Reemplazo de `dividendRate` cuando falta, y la regla "no paga → 0" del eje |
+| `currency`, `financialCurrency` | La prueba del FCF y el eje Salud solo valen con la misma moneda. Además marcan las fotos que cargan el sesgo de moneda de § 9 |
+| `val_motivos` | Por qué se abstuvo o quedó limitada (§ 2.1) |
+| `val_cobertura` | La cobertura del dividendo (§ 2) |
+| `val_media` (a decidir) | La referencia del voto. Con ella se recalcula el voto con otra banda sin rehacer nada |
+
+- Los tipos se copian de `SHOW CREATE TABLE market`, nunca se infieren.
+- El comentario de `val_metodo` dice `'dividendo / pe_sector / pb_industria'` y tiene que pasar a
+  `'dividendo / pb_industria / pe_forward / pe_trailing'`.
+- **Limitación:** el método `dividendo` necesita la traza, y la foto no la guarda. Ese voto solo se puede
+  recalcular con otra banda (por eso `val_media`), no con otra fórmula de la media.
+
+### Decisión cerrada (2026-11-21) — la Señal solo para cartera y ex-cartera
+
+Se descartó calcular la Señal de todo el universo: es costoso y no tiene consumidor. **Una empresa nueva
+entra a cartera siempre por criterio humano**, así que la Señal de las 1.298 filas que nunca estuvieron en
+cartera no alimenta ninguna decisión automática. Lo único que un camino autónomo puede recomprar es una
+**ex-cartera** (`encartera = 'N'`).
+
+Medido hoy en la cuenta Stock:
+
+| `encartera` | Filas | Con `consenso_suma` | `consenso_suma >= 4` |
+|---|---|---|---|
+| `Y` | 39 | 39 | 8 |
+| `N` | 23 | 6 (viejas, sin refrescar) | 0 |
+| `NULL` | 1.298 | 0 | — |
+
+Hay 139 símbolos con historia en `booktrading`: 39 en cartera, 22 ex-cartera con fila en `market` y **78 sin
+fila en `market`** (deslistados, renombrados o ETF que `audit_portfolio` borra). Esos 78 no pueden volver
+solos: los candidatos salen de `market`. Si una fila reaparece por el pipeline del Screener, nace con
+`encartera` NULL, o sea como empresa nueva. `GOLD` figura con `encartera = 'N'` sin ninguna operación en el
+libro, así que no es una ex-cartera real.
+
+Por eso:
+
+- `refresh_consenso_tags` pasa a recorrer **`encartera IN ('Y','N')`** (62 filas en vez de 39). El contexto de
+  percentiles (`contexto_consenso`) sigue armado contra la cartera, igual que hoy.
+- La foto **copia** `market.consenso_tag` / `consenso_suma` y no calcula nada. Queda NULL en el resto del
+  universo. Hace falta corregir el comentario de la columna. El tipo es el literal de `SHOW CREATE TABLE`,
+  verificado el 2026-11-21:
+
+```sql
+ALTER TABLE valoracion_historia
+  MODIFY COLUMN consenso_tag varchar(15) DEFAULT NULL
+  COMMENT 'Copia de market.consenso_tag del dia. Existe para encartera Y y N; NULL en el resto del universo, que no tiene Senal calculada';
+```
+
+### 5b. La marca "no la queremos de vuelta"
+
+**Qué hay hoy:** nada. No existe columna ni filtro que impida recomprar una ex-cartera. Y el único camino que
+propone compras solo, `select_candidatos_ia` (`Modulos_Mysql.py:9411`, contexto de `Agente_ClaudeIA` en
+`Class_DashBot.py:774`), filtra `encartera IS NULL OR encartera != 'Y'`: **incluye el universo entero**, lo
+que contradice la regla del criterio humano. Hoy devuelve 0 filas solo porque el universo no tiene
+`consenso_suma`, no porque lo filtre. Oportunidades BUY no compra: manda el TOP 5 a Telegram y decide una
+persona.
+
+**Diseño — aprobado por el usuario el 2026-11-21:** tres columnas en `market`. Son por `account`, como toda
+la tabla (`uq_market_account_symbol`):
+
+| Columna | Qué significa |
+|---|---|
+| `reingreso` | `'N'` = no la queremos de vuelta. **NULL = puede volver** (default) |
+| `reingreso_motivo` | Por qué, en una línea. Se escribe junto con la marca |
+| `reingreso_update` | Cuándo se decidió. Sirve para revisar vetos viejos |
+
+```sql
+ALTER TABLE market
+  ADD COLUMN reingreso char(1) DEFAULT NULL
+    COMMENT 'N = ex-cartera que no queremos de vuelta: ningun camino autonomo la recompra. NULL = puede volver. La pone siempre una persona; el sistema solo sugiere',
+  ADD COLUMN reingreso_motivo varchar(120) DEFAULT NULL
+    COMMENT 'Motivo de la marca reingreso, escrito por quien la puso',
+  ADD COLUMN reingreso_update datetime DEFAULT NULL
+    COMMENT 'Cuando se puso o se quito la marca reingreso';
+```
+
+Las columnas se agregan **al final** (hoy la última es `consenso_suma`, posición 86). Los dos lectores con
+`SELECT *` (`select()` y `select_all()`) devuelven los nombres de columna y sus consumidores leen por nombre,
+así que agregarlas al final no corre ninguna posición.
+
+**Primera marca, decidida por el usuario el 2026-11-21: HASI.** Es una de las tres sugeridas (payout 1,56 en
+Financial Services, fuera de REIT). PFE y ACI quedan sin marca.
+
+**Aplicado en BD el 2026-11-22:** las tres columnas quedaron en las posiciones 87 a 89. El comentario de
+`valoracion_historia.consenso_tag` de § 5 también quedó aplicado.
+
+**Revertido el 2026-11-22 — HASI no se marca.** El usuario quiere que HASI pueda volver a la cartera si cumple
+las demás condiciones; la marca se había aplicado por una lectura equivocada de esa decisión y se quita (las tres
+`reingreso` y `reingreso_motivo` a NULL, `reingreso_update` sellado con la fecha en que se quitó). **Hoy no hay ninguna ex-cartera marcada:**
+las columnas quedan listas para la etapa 2b, sin primera marca.
+
+**Reglas:**
+
+- **La pone una persona, siempre.** El sistema solo **sugiere**, con criterios de la valoración:
+  - trampa de yield (cobertura > 1, § 2; hasta el 2026-11-22 era payout > 1);
+  - Señal `SALIDA` o `ALERTA`;
+  - Salud < 0,3, pero solo si la validación de § 8 respalda el eje.
+- **Dónde se marca:** un menú de clic derecho en la grilla del Screener (hoy no tiene ninguno): "No
+  recomprar…", que pide el motivo, y "Permitir recompra". La escritura vive en
+  `MarketScreen.set_reingreso(account, symbol, motivo)`, lista para exponerla en server-api (API-first).
+- **Quién la respeta:** `select_candidatos_ia` pasa a `encartera = 'N' AND reingreso IS NULL`. Solo
+  ex-cartera y sin veto.
+- **Recomprar a mano borra la marca.** Si una persona vuelve a comprar, ya decidió de nuevo. El `UPDATE` de
+  `dividends_en_market_stock` que sube `encartera` a `'Y'` también pone `reingreso` en NULL. Sin eso, un veto
+  de 2022 volvería a aplicarse en silencio a la próxima venta. **Confirmado por el usuario el 2026-11-21:**
+  después de esa venta vuelve a ser una ex-cartera común, y entra solo si cumple el resto del filtro (Señal
+  `consenso_suma >= gate_consenso_min`, que por defecto es 4, y no ser ETF).
+
+**Las 22 ex-cartera de hoy**, para la primera marca. Las tres con trampa de yield serían las sugerencias:
+
+| Símbolo | Última operación | Sugerencia |
+|---|---|---|
+| BTI | 2026-11-16 | |
+| PFE | 2026-10-21 | trampa de yield (payout 2,46) |
+| BP | 2026-09-28 | |
+| CVS | 2026-06-24 | |
+| ABX | 2026-05-29 | |
+| HASI | 2026-05-27 | trampa de yield (payout 1,56, Financial Services) |
+| O | 2026-03-31 | |
+| B | 2025-12-19 | |
+| INTC | 2025-09-08 | |
+| CNH | 2025-07-02 | |
+| ACI | 2025-06-04 | trampa de yield (payout 3,65) |
+| SO | 2025-04-04 | |
+| OHI | 2023-10-03 | |
+| PAAS | 2023-08-18 | |
+| GILD | 2023-04-26 | |
+| CAG | 2022-04-20 | |
+| BVN | 2022-03-03 | |
+| F | 2021-11-22 | |
+| CRESY | 2021-02-08 | |
+| STAG | 2021-01-20 | |
+| PG | 2020-10-19 | |
+| C | 2020-09-01 | |
+
+O, OHI y STAG también tienen payout > 1, pero son REIT: ahí es normal y no se sugieren.
+
+**Superada el 2026-11-22 — con la regla nueva de § 2 la columna "Sugerencia" cambia entera.** La tabla de
+arriba queda como estaba, porque fue la base de la decisión sobre HASI. Con la cobertura:
+
+- **La única trampa en ex-cartera es CRESY** (cobertura 4,03). Y descansa en un solo número: su `forwardEps`
+  es 0,12 veces el trailing, así que depende de la Decisión abierta 4.
+- **PFE y ACI dejan de ser trampa:** su dividendo lo cubre la ganancia esperada o el FCF. Quedan con el motivo
+  `payout cubierto`, que se ve pero no se sugiere.
+- **HASI queda exenta** por ser `Asset Management`. No es que esté cubierta: no se mide (ver el matiz de
+  PSEC en § 0.2).
+
+---
+
+## 6. Arquitectura
+
+```
+Agente_ValoracionSemanal  (Class_AgentManager — solo coordina y loguea)
+  └── sync_valoracion_semanal(account)        Class_Screener.py, función de módulo
+        ├── MarketScreen.load_universo_valoracion(account)   lee market (Stock)
+        ├── contexto_consenso / votos_consenso               la Señal (ya existe)
+        ├── valoracion_radar.pares_por_grupo / valoracion / ejes_radar   funciones puras, sin BD
+        └── MarketScreen.insert_valoracion_historia(filas)   upsert
+```
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| `valoracion_radar.py` (nuevo) | `AppValuations/` | Funciones puras: `valoracion` (**el único que decide barata/cara**, § 2.1), `serie_rendimiento_anual`, `ejes_radar`, `pares_por_grupo` (las listas ordenadas por sector e industria: de ahí salen las medianas de § 2 y los percentiles de los ejes). Constantes `BANDA_VAL = 0.10` y `MIN_PARES = 10`; las del dividendo (`COHERENCIA_DIVIDENDO`, `VENTANA_DIVIDENDO_DIAS`, `DIVIDENDO_VIGENTE_DIAS`) y las exenciones de la trampa (`SECTORES_SIN_PAYOUT`, `INDUSTRIAS_SIN_PAYOUT`). Sin BD, se prueban con un DataFrame |
+| `voto_valuacion` | `consenso_score.py` | Devuelve `valoracion(row, pares)["voto"]` en vez de traducir `categoriaActivo` |
+| Los tres armados de la serie y el gráfico | `Class_Screener.py:3332` y `:~1250`, `Class_customer.py:2930`, `Class_DataFrame.py:2293` | Llaman a `serie_rendimiento_anual` y a `valoracion`. El gráfico dibuja la banda que recibe |
+| `contexto_consenso` | `Class_Screener.py:3205` | Suma las medianas por sector/industria. Se calculan **una vez por pasada**, como ya pasa con los percentiles de Net y Flujo |
+| `load_universo_valoracion`, `insert_valoracion_historia`, `load_radar` | `MarketScreen` (`Modulos_Mysql.py`) | Lectura del universo; upsert con `executemany … ON DUPLICATE KEY UPDATE`; lectura de la última foto y de la historia para la ventana |
+| `sync_valoracion_semanal` | `Class_Screener.py` | Orquesta, igual que `sync_dividend_status_screener` |
+| `refresh_consenso_tags` + `load_cartera_inst` | `Class_Screener.py:3258`, `Modulos_Mysql.py:2249` | `load_cartera_inst` suma un parámetro opcional `encartera=("Y",)`, así que sus otros 4 llamadores no cambian. `refresh_consenso_tags` lo llama con `("Y", "N")` |
+| `select_candidatos_ia` | `Modulos_Mysql.py:9411` | `encartera = 'N' AND reingreso IS NULL` (§ 5b) |
+| `set_reingreso` | `MarketScreen` (`Modulos_Mysql.py`) | Pone o quita la marca con motivo y fecha. La llama el menú del Screener |
+| `Agente_ValoracionSemanal` | `Class_AgentManager.py` + `register_threads()` | `@wait_rate(604800, persist=True, desc="Foto semanal de valoración (7d)", nivel=2)`, con log en uno de los 7 `Agente.*`, que ya van a `agentes.log` |
+
+**Lo que informa el agente:** `len(filas)` enviadas, no el `rowcount`, porque en un upsert el `rowcount` cuenta
+2 por cada update (ver CLAUDE.md § "Patrón para agregar un nuevo agente"). Un retorno 0 con filas no vacías es
+un **error de BD**.
+
+**API-first:** la lectura (`load_radar`) queda lista para exponerla después como tool de server-api
+(`get_valoracion`). No entra en este plan.
+
+---
+
+## 7. La ventana del radar
+
+- **Botón "Radar"** en el Screener, junto a "Señal Cripto" (`Class_Screener.py:830`). Muestra la cartera de
+  Stock (`encartera = 'Y'`).
+- **Una grilla de radares chicos**, uno por posición. La forma son los 5 ejes y el relleno tiene el color del
+  tag de la Señal (la misma paleta del Screener). Se ordenan por Señal y, dentro de cada Señal, por área.
+  Matplotlib polar con `FigureCanvasTkAgg`, que ya se usa en `Class_Analisis.py`.
+- **Sin números en la grilla.** El valor de cada eje aparece solo en el tooltip.
+- **Clic en un radar → detalle:**
+  - el radar grande, con la mediana de su sector superpuesta en punteado;
+  - la evolución de los 5 ejes en las últimas 12 fotos, junto al precio;
+  - una línea de "qué cambió": los ejes que se movieron más de 0,15 desde la foto anterior.
+- **Avisos** de las reglas de § 4 como insignias. Son solo avisos, no generan órdenes.
+- Hasta que haya dos fotos, el detalle muestra el radar sin historia.
+
+### 7b. El radar del símbolo, junto al gráfico de Rentabilidad (pedido del usuario, 2026-11-21)
+
+La ventana **"Análisis {symbol}"** (`window_analisis`, `Class_customer.py:5158`) tiene tres figuras en fila:
+
+| Figura | Qué muestra |
+|---|---|
+| `fg1` | Rentabilidad por períodos (`graph_returns_periodos`) |
+| `fg2` | Rendimiento del dividendo |
+| `fg3` | Performance del símbolo |
+
+Cada figura mide 5,78 × 2,0 pulgadas a 110 dpi, así que entre las tres ya ocupan el ancho de la pantalla. Una
+cuarta figura no entra.
+
+**El radar entra dentro de `fg1`.** La figura se parte en dos ejes: a la izquierda las barras de rentabilidad
+(~60%) y a la derecha el radar polar (~40%). No se agrega ningún frame y la ventana no cambia de tamaño.
+
+- El radar sigue la misma regla que la grilla: **sin números**. La forma son los 5 ejes y el relleno tiene el
+  color del tag de la Señal.
+- Lee la última foto de `valoracion_historia` con `load_radar`, sin calcular nada al abrir la ventana. Si el
+  símbolo no tiene foto, el lado derecho queda vacío con la leyenda "sin foto".
+- **Un solo dibujante:** `draw_radar(ax, ejes, color)` en `Class_DataFrame.py`. Lo usan esta ventana, la
+  grilla de § 7 y el detalle de un radar.
+- **Punto de atención — Rentabilidad tiene dos dibujantes.** `graph_returns_periodos` (`Class_customer.py:6708`)
+  y `draw_rentabilidad` (`Class_DataFrame.py:3054`, que usa el popup del Screener) dibujan el mismo gráfico.
+  Partir la figura obliga a tocar uno, así que se usa `draw_rentabilidad` en los dos lugares y se borra el
+  gemelo, que es la regla de reutilizar antes que duplicar. Antes de borrarlo se compara que dibujen lo mismo.
+
+---
+
+## 8. Validación — a los 3 y a los 6 meses
+
+Usa solo `valoracion_historia`, porque el `precio` de las fotos siguientes da el retorno.
+
+- **Retorno posterior a 13 y a 26 semanas**, contado **contra la mediana de su sector** en el mismo período.
+  Así se le quita el viento del sector y queda lo que aporta el eje.
+- **Por eje:** se reparte el universo de cada foto en quintiles y se mide la diferencia de retorno entre el
+  quintil alto y el bajo, más la correlación de rangos (Spearman).
+- **Criterio:**
+  - Un eje **se queda** si el quintil alto le gana al bajo en la mayoría de las fotos, con signo estable.
+  - Si no, el eje se marca "no predice" en la ventana. Si a los 6 meses sigue igual, se quita.
+- **Lo mismo para el voto `Val`**, el nuevo contra el viejo. El viejo se puede recalcular desde los insumos
+  crudos de cada foto.
+- **Primera lectura a las 13 semanas, decisión a las 26.** Se mide sobre la ventana vigente, no sobre años de
+  historia (ver `feedback_medir_ventana_vigente`).
+- **Punto de atención — supervivencia.** Un símbolo que sale de `market` (deslistado) deja de tener precio en
+  las fotos siguientes. Se cuenta como pérdida en la validación, no se descarta: descartarlo infla el
+  resultado.
+
+---
+
+## 9. Plan de ejecución — un cambio a la vez
+
+Cada etapa es un commit con su doc, y entre etapas el usuario revisa.
+
+| Etapa | Qué | Toca la app | Antes de comitear se mide |
+|---|---|---|---|
+| **1** ✅ | `valoracion_radar.py` (funciones puras) + `AppTest/diag_valoracion_radar.py` | No | Sobre el universo y sobre la cartera: método asignado a cada símbolo, `Val` viejo contra nuevo, **cuántos tags de la Señal cambian** (cartera y ex-cartera) y la distribución de cada eje |
+| **2** | Foto semanal: métodos de `MarketScreen`, `sync_valoracion_semanal`, el agente y `export_hijo.bat` | Sí, solo escribe la tabla nueva | Primera foto: filas, ejes `NULL` por sector, y que la Señal guardada coincida con `market.consenso_tag` en cartera y ex-cartera |
+| **2b** | Marca de no reingreso (§ 5b): el `ALTER` de `market`, `set_reingreso`, el menú del Screener, la Señal de las ex-cartera en `refresh_consenso_tags`, el filtro de `select_candidatos_ia` y el borrado al recomprar | Sí | Que `refresh_consenso_tags` escriba 62 filas. Que `select_candidatos_ia` no devuelva ninguna fila con `encartera` NULL ni con veto |
+| **3** | Un solo método (§ 2.1): los cinco lugares de § 0.1b pasan a `serie_rendimiento_anual` + `valoracion`, el gráfico dibuja la banda del voto y se borra `dividends_rendimiento.py` | Sí | Cuántos símbolos pasan de `I` a `S` y de `S` a `I`, en cartera y fuera. Que `N` no cambie. Que el gráfico de un símbolo y su voto digan lo mismo |
+| **4** | `Val` nuevo dentro de la Señal (`voto_valuacion` + `contexto_consenso`) | Sí | Los tags que cambian, comparados con lo que anticipó la etapa 1 |
+| **5** | Ventana del radar (§ 7) y el radar dentro de "Análisis {symbol}", junto a Rentabilidad (§ 7b) | Sí, solo UI | Que Rentabilidad dibuje igual que antes de partir la figura |
+| **6** | Validación a las 13 y 26 semanas, y decisión sobre las reglas | No | § 8 |
+
+**La foto va antes de corregir el voto a propósito.** El reloj de la validación arranca con la primera foto,
+y cada semana de atraso es una semana menos de muestra. Los insumos crudos permiten recalcular la historia con
+la fórmula definitiva, así que no hace falta esperar a tenerla cerrada.
+
+**Lo que no espera a la validación son los defectos 1 a 4 de § 0.2.** Son errores de cuenta, no hipótesis,
+así que se corrigen en las etapas 3 y 4. Lo que se valida es si los ejes y las reglas **predicen**.
+
+**Cambiado el 2026-11-22 — la etapa 3 va antes que la 2b.** El control de coherencia de § 2 atrapa los
+dividendos 100 veces corridos o en otra moneda muy distinta, pero no los de CAD (~1,4×) ni EUR (~0,86×), que
+caen dentro de [0,5 ; 2]. Hay **31 filas** con método `dividendo` y balance en otra moneda (CAD 18, EUR 6, BRL 2,
+MXN 2, GBP 2, CNY 1); en cartera ABEV, ENB, RELX, TIMB y UL, en ex-cartera BTI. El sesgo vive en la última fila
+de las trazas guardadas y solo se va cuando la etapa 3 las reescribe con `serie_rendimiento_anual`. La 2b es la
+primera etapa donde la valoración sugiere algo (la marca de § 5b), así que tiene que leer trazas limpias.
+
+La foto (etapa 2) no espera: las fotos anteriores a la etapa 3 cargan el sesgo, y se reconocen por
+`financialCurrency != currency` si la etapa 2 agrega esas columnas (§ 5).
+
+### 9.1 Lo que midió la etapa 1 (cuenta Stock)
+
+`AppTest/diag_valoracion_radar.py`, solo lectura. 1.354 acciones: 39 en cartera (Y), 23 ex-cartera (N).
+
+#### Medición del 2026-11-22 (vigente)
+
+Con el dividendo de 12 meses del historial, la trampa por cobertura y el P/E forward separado del trailing.
+
+| | dividendo | pb_industria | pe_forward | pe_trailing | sin método |
+|---|---|---|---|---|---|
+| Universo | 1.082 | 27 | 96 | 32 | 117 |
+| Cartera Y | 18 | 0 | 11 | 1 | 9 |
+| Ex-cartera N | 19 | 1 | 3 | 0 | 0 |
+
+**`Val` viejo (filas) contra nuevo (columnas), universo:**
+
+| viejo \ nuevo | +1 | 0 | −1 | — |
+|---|---|---|---|---|
+| +1 | 327 | 161 | 18 | 2 |
+| 0 | 53 | 21 | 37 | 106 |
+| −1 | 21 | 89 | 510 | 9 |
+
+- **Control:** el tag recalculado coincide con `market.consenso_tag` en **39 de 39**.
+- **Tags que cambian: 6 de 39 en Y, 3 de 23 en N.**
+
+| Grupo | Símbolo | Tag | `Val` | Método | Desvío |
+|---|---|---|---|---|---|
+| Y | CCI | TENDENCIA → NEUTRO | +1 → 0 | dividendo | −0,01 |
+| Y | CIG | TENDENCIA → NEUTRO | +1 → −1 | pe_forward | −2,23 |
+| Y | CTRM | CONSENSO → UNÁNIME | 0 → +1 | pe_trailing | 0,97 |
+| Y | FIRY | TENDENCIA → CONSENSO | 0 → — | — | — |
+| Y | PBR | TENDENCIA → CONSENSO | −1 → +1 | pe_forward | 0,62 |
+| Y | SNDL | NEUTRO → ALERTA | 0 → −1 | pe_forward | −1,68 |
+| N | BP | TENDENCIA → CONSENSO | −1 → +1 | pe_forward | 0,32 |
+| N | CRESY | CONSENSO → TENDENCIA | 0 → −1 | pe_forward | −1,50 |
+| N | O | TENDENCIA → NEUTRO | +1 → 0 | dividendo | −0,08 |
+
+- **Trampas:** 38 en el universo, 20 de ellas votarían `+1` y quedan en 0. En cartera **CIG** (cobertura 5,00) y
+  **TU** (1,04); en ex-cartera **CRESY** (4,03). FMC y VALE, que eran trampa con el payout, quedan como
+  `payout cubierto`.
+
+| Motivo | Universo | Y | N |
+|---|---|---|---|
+| `dividendo incoherente` | 61 | 4 (CIG, PBR, TU, VALE) | 1 (BP) |
+| `pérdida esperada` | 30 | 8 (BBAI, CFRXQ, CHPT, LUNR, PLUG, SMR, WKHS, XIFR) | 0 |
+| `trampa` | 38 | 2 | 1 |
+| `payout cubierto` | 84 | 2 (FMC, VALE) | 2 (ACI, PFE) |
+
+- **Pagan y quedan sin categoría nueva** (conservan la vigente): 74 en el universo, 6 en Y, 2 en N. Son los
+  `dividendo incoherente` más los que tienen menos de 3 años de traza.
+- **Testigos:** BVN, PAAS, ALLE, JCI, FLO y EMBC no quedan marcados como incoherentes. HASI, PFLT, PSEC y ENB
+  quedan con cobertura `None` (exentos).
+- **Ejes, universo (n · p25 / p50 / p75):** valor 1.237 · 0,24 / 0,43 / 0,75; futuro 1.226 · 0,24 / 0,50 /
+  0,75; pasado 1.282 · 0,33 / 0,51 / 0,69; salud 1.088 · 0,37 / 0,51 / 0,62; dividendo 1.294 · 0,65 / 0,76 /
+  0,86. En cartera, ejes con dato: valor 30, futuro 38, pasado 39, salud 27, dividendo 39.
+- **PBR y BP pasan de `−1` a `+1`** porque su dividendo es incoherente (§ 0.5: BP lo informa por acción
+  ordinaria), así que saltan el método 1 y los valúa el P/E forward. Su `forwardEps` está dentro de rango.
+- **Punto de atención — CIG y CRESY pasan a `−1` sobre un solo número de los analistas:** su `forwardEps` es
+  0,10 y 0,12 veces el trailing. Decisión abierta 4.
+- **118 trazas no tienen fila del año en curso** (eran 123): el mismo punto de atención de abajo, que se corrige
+  en la etapa 3.
+
+#### Medición del 2026-11-21 — superada
+
+**Superada el 2026-11-22.** Se midió con el `trailingAnnualDividendRate` en la última fila de la traza, la trampa
+por `payoutRatio` y un solo `pe_sector` trailing. Los tres resultaron mal por las unidades de Yahoo (§ 0.5): CIG,
+PBR y VALE votaban `+1` por un dividendo en otra moneda, y FMC, VALE, PFE y ACI eran trampa sin serlo. Se deja
+para comparar.
+
+| | dividendo | pb_industria | pe_sector | sin método |
+|---|---|---|---|---|
+| Universo | 1.141 | 16 | 68 | 129 |
+| Cartera Y | 22 | 0 | 4 | 13 |
+| Ex-cartera N | 20 | 1 | 1 | 1 |
+
+- **Control:** el tag recalculado con los votos de hoy coincide con `market.consenso_tag` en **39 de 39**. El
+  diagnóstico reproduce la Señal real, así que los cambios de abajo son del `Val` nuevo y de nada más.
+- **Tags que cambian: 5 de 39 en Y, 2 de 23 en N.** **4 de los 7 no vienen de la valuación nueva, vienen de la
+  abstención:** LUNR, SNDL, UUUU e INTC votaban `Val 0` por no pagar y ahora no votan, y eso solo mueve el tag
+  (LUNR CONSENSO → UNÁNIME, SNDL y UUUU NEUTRO → ALERTA, INTC NEUTRO → TENDENCIA). Es lo que pide § 2 —un
+  no pagador no diluye la Señal—, pero el efecto se ve más que el del voto mismo. Los otros tres: CTRM y XIFR
+  pasan a `+1` por `pe_sector`; O pierde su `+1` por la banda (desvío −0,08).
+- **Trampa de yield:** en cartera ENB, FMC, TU y VALE; FMC, TU y VALE votarían `+1` y quedan en 0. En
+  ex-cartera ACI y PFE.
+- **Categoría (anticipa la etapa 3):** en cartera, 3 pasan de `I` a `S` y 1 de `S` a `I`; `N` no cambia. **En el
+  universo el criterio "que `N` no cambie" no se cumple: 31 filas con `N` vigente pagan dividendo y 15 con `I`/`S`
+  vigente tienen `trailingAnnualDividendRate = 0`.** Se explica antes de la etapa 3, no se asume.
+- **Punto de atención — el eje Valor satura.** `clip(0,5 + desvío)` llega a 1,00 con desvío ≥ 0,5: **10 de los
+  26** de cartera con método están en el techo (VALE con desvío 3,27 se ve igual que NOMD con 0,50). Se revisa en
+  la etapa 5, con el radar dibujado.
+- **Punto de atención — 123 trazas no tienen fila del año en curso.** En ellas `valoracion` toma la última fila
+  como año en curso y deja el último año completo fuera de la media. Se corrige solo cuando la etapa 3 reescriba
+  las trazas con `serie_rendimiento_anual`, que agrega esa fila aunque el año no haya pagado.
+
+Detalles de diseño que fijó la implementación:
+
+- **El empate de la categoría va a `S`** (`yfwd > media → I`, si no `S`).
+- **El primer año parcial se decide por cantidad de pagos**, no por monto: se descarta si tiene menos pagos que la
+  mediana de los años completos que le siguen, y solo con más de 3 años completos. Las trazas que ya están en BD
+  no traen la cantidad de pagos, así que el diagnóstico las recorta con una regla aproximada (primer año con
+  menos del 60% de la mediana de dividendos).
+
+---
+
+## 10. Lo que NO se hace
+
+- **No se conecta `AppValuations` (DDM, `valuation_arelle_engine`, `valuation_alerts`).** Exige descargar el
+  XBRL de EDGAR por ticker (1.354 descargas), un DDM es muy sensible al crecimiento supuesto, y no cubre bancos
+  ni empresas sin dividendo. Queda donde está. Si la validación muestra un hueco que solo el XBRL cubre, se
+  reabre con ese motivo.
+- **No hay precio justo en dólares ni DCF** (§ 1).
+- **El precio objetivo no entra a `Val`** (§ 0.3).
+- **`categoriaActivo` no cambia de significado**, ni sus filtros (`'N'` de GainsCapture, `get_etfs_pendientes`,
+  las listas negras de `select_screener_ex_cartera` y compañía).
+- **Las reglas del radar no generan órdenes**: son avisos, y solo si la validación las respalda.
+- **La Señal no se calcula para el universo** (§ 5). Y **la marca de no reingreso nunca la pone el sistema**:
+  solo la sugiere (§ 5b).
+- **Ni cripto ni FCI.**
+
+---
+
+## 11. Docs y release — checklist por commit
+
+| Cuándo | Qué actualizar |
+|---|---|
+| Etapas 3 y 4 | `20-Proyecto/ref-consenso.md` y `spec-consenso.md`: cómo vota `Val` ahora, la banda, la abstención y la trampa de yield |
+| Etapa 3 | CLAUDE.md, tabla "Columnas con semántica propia", fila `categoriaActivo`: la comparación usa solo años completos |
+| Etapa 2 | `AppTest/export_hijo.bat`: agregar `valoracion_historia` a la lista `--no-data` del `mysqldump` (línea 37). CLAUDE.md, sección de agentes, si el agente trae algo nuevo |
+| Etapa 2 | CLAUDE.md, "Columnas con semántica propia": `valoracion_historia.consenso_tag` (copia de `market`, NULL fuera de Y/N) y `eje_dividendo = 0` (no paga, no es hueco) |
+| Etapa 2b | CLAUDE.md, "Columnas con semántica propia": `market.reingreso*`, y matizar `market.consenso_suma`: NULL también en el universo, que no tiene Señal calculada. `ref-consenso.md`: quiénes reciben Señal y qué filtra `select_candidatos_ia` |
+| Al cerrar cada etapa | Este plan: **Estado** y la etapa marcada como hecha |
+
+---
+
+## Decisiones abiertas
+
+1. ~~Señal de todo el universo en la foto~~. **Cerrada el 2026-11-21:** solo cartera y ex-cartera (§ 5).
+   Queda pendiente el `ALTER` del comentario. **El `ALTER` se aplicó el 2026-11-22.**
+1b. ~~Marca de no reingreso~~. **Cerrada el 2026-11-21:** las tres columnas aprobadas, HASI marcada, y
+   recomprar a mano borra la marca (§ 5b). **Matizada el 2026-11-22:** la marca de HASI se revirtió; las
+   columnas quedan en BD sin ninguna ex-cartera marcada.
+2. **Financieras que pagan dividendo:** el método 1 (dividendo) va antes que el 2 (P/B de la industria).
+   Recomendado: sí, porque es el menor cambio respecto de la Señal de hoy. El P/B queda para los bancos que no
+   pagan o tienen menos de 3 años de traza.
+3. **Orden de las etapas:** la foto (etapa 2) antes de corregir el voto (etapas 3 y 4). Recomendado: sí (§ 9).
+   **Matizada el 2026-11-22:** la etapa 3 pasa antes que la 2b por el sesgo de moneda (§ 9).
+4. **`forwardEps` sospechoso.** En 9 de los 96 valuados por `pe_forward`, el forward está fuera de [0,2 ; 5]
+   veces el trailing: CIG 0,10, CRESY 0,12, CX 5,59, ENIC 539, FEDU 0,16, GHG 49, SAMG 6,71, TAK 7,57, VALE
+   11,31. ENIC es un error de unidades y recibe un `+1` falso; CIG y CRESY votan `−1` y son trampa por ese
+   solo número; VALE es plausible (el trailing está deprimido). Opciones: (a) con el cociente fuera de rango,
+   caer a `pe_trailing`; (b) abstenerse con un motivo nuevo; (c) dejarlo así y anotarlo. Recomendado: (a), porque
+   no pierde el voto y el trailing sale de la contabilidad publicada.
+   **Matizada el 2026-11-23 — (a) solo con `trailingEps > 0`.** Con el trailing en pérdida no hay a qué caer:
+   TU (forward 0,51, trailing −0,96) pasaría de cobertura 1,04 a infinito y quedaría trampa sin remedio, cuando
+   su FCF cubre el dividendo (Decisión 7). Con el trailing negativo se queda el forward. Y (a) vale también para
+   la prueba 1 de la trampa: un forward que no sirve para valuar tampoco sirve para medir cobertura. Con eso CIG
+   pasa a cobertura 0,48 por el trailing y deja de ser trampa.
+5. **El hueco de las BDC y fondos cerrados.** La exención de `Asset Management` tapa a PSEC, que sí es trampa
+   (§ 0.2). Quitarla expone a ~93 fondos cerrados que no se separan de las BDC sin usar el nombre, y el nombre
+   no es criterio. Queda abierta hasta encontrar un campo de Yahoo que las distinga.
+6. **El yield del método 1 (opcional).** El yield actual del voto sale del dividendo de 12 meses del historial.
+   `dividendRate / lastPrice` mira hacia adelante y no tiene el problema de moneda, pero no coincide con la
+   serie histórica que se usa de referencia. Se decide con la etapa 3, viendo los dos.
+7. **Convertir el FCF y la deuda a la moneda de cotización (2026-11-23).** Hoy la prueba del FCF y el eje Salud
+   se apagan cuando `financialCurrency != currency`: **70 filas del universo en 15 monedas, 12 en cartera**
+   (CAD: ENB, SNDL, TU · BRL: ABEV, CIG, PBR, TIMB, VALE · EUR: NOMD, UL · CNY: BABA · GBP: RELX). En esas la
+   trampa la decide solo el forward EPS. Convertir el total con `{moneda}USD=X` —el ticker que ya usa
+   `Class_customer.py:2888`— cuesta una consulta por moneda y corrida. Recomendado: sí, en la etapa 3.
+   - **TU** queda cubierta: FCF 2.027 M CAD ≈ 1.416 M USD contra un dividendo de ~843 M USD, cobertura 0,60.
+   - **CIG** no cambia: su FCF es negativo (−2.713 M BRL), así que esa prueba falla con o sin tipo de cambio.
+     Con la Decisión 4 (a) la cubre el trailing (0,48). **Punto de atención:** el flujo negativo queda sin
+     señal propia — con `cobertura = min(pruebas)` alcanza con que la ganancia cubra.
+   - Los campos **por acción** no se convierten así: además de la moneda cargan la relación ADR/acción, que
+     Yahoo no informa. Para eso se usa el total contra `marketCap`.
+   - Las **84 filas sin `financialCurrency`** siguen tratándose como misma moneda; ninguna está en cartera.
