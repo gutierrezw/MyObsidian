@@ -11,6 +11,9 @@ filas. Lo que midió está en § 9.3, con un defecto que la foto destapó: Yahoo
 empresas que pagan, y con ese 0 se decidía "no paga". **Cerrado el 2026-11-23** (`0e13a6a`): si paga lo decide el
 historial (§ 9.3). Quedan los montos de `DashMain.py`. **Etapa 2b hecha el 2026-11-23** (§ 5b): `set_reingreso`, el
 menú del Screener, la Señal de las ex-cartera y el filtro de `select_candidatos_ia`. Lo que midió está en § 9.4.
+**Decisiones 3, 4, 6 y 7 cerradas el 2026-11-25.** El FCF y la deuda de un emisor extranjero se convierten a la
+moneda de cotización en vez de apagarse (Decisión 7, § 9.5). La 4 se descartó después de medirla, y la 6 se deja
+como está. Queda abierta la 5.
 **Qué se decide:** cuatro cosas. (1) Cómo vota `Val` en la Señal para que las cuentas estén bien y sirva para
 cualquier tipo de empresa. (2) Un radar de 5 ejes (Valor, Futuro, Pasado, Salud, Dividendo) para leer la
 cartera sin tablas de números. (3) Una foto semanal que guarde la evolución y permita medir si los ejes
@@ -116,8 +119,10 @@ Consecuencias en el diseño:
 
 - **El dividendo de 12 meses sale del historial de precios**, no del trailing (§ 2.1).
 - **El yield actual del radar es `dividendRate / lastPrice`**, las dos en la moneda de cotización.
-- **Deuda y FCF contra `marketCap` solo se comparan si `financialCurrency == currency`** (o si falta alguna de
-  las dos). Si no coinciden, el componente no entra. Convertirlos es la Decisión abierta 7.
+- **Deuda y FCF se llevan a la moneda de cotización antes de compararse contra `marketCap`**, con el último
+  cierre de `{moneda}USD=X` (Decisión 7, cerrada el 2026-11-25). Si la tasa no baja, el componente no entra: un
+  tipo de cambio faltante nunca se trata como 1. Si falta alguna de las dos monedas, se tratan como iguales.
+  Hasta el 2026-11-25 el componente se apagaba siempre que las monedas no coincidían.
 - **`categoriaActivo` ya carga el sesgo hoy (medido 2026-11-23).** Sus dos escritores
   (`sync_dividend_status_screener` y `rendimiento_dividends`) ponen `trailingAnnualDividendRate / precio` en la
   última fila de la serie. De los 53 emisores con balance en otra moneda que pagan, **45** tienen el trailing
@@ -129,7 +134,8 @@ Consecuencias en el diseño:
 - **El forward EPS se usa igual, con un riesgo anotado.** ENIC (539×) es un error de unidad seguro y le da un
   `+1` falso. CIG (forward 0,03 contra trailing 0,31; `forwardPE` 58,67 contra `trailingPE` 5,68) y CRESY
   (0,186 contra 1,55) votan `−1` y marcan trampa por un único número de analista. VALE (1,809 contra 0,16) es
-  plausible: el trailing está deprimido. Decisión abierta 4.
+  plausible: el trailing está deprimido. **Decisión 4, cerrada el 2026-11-25: se deja así.** Medido, el rango
+  [0,2 ; 5] atrapa sobre todo trailings distorsionados por partidas únicas, no forwards mal cargados.
 
 ---
 
@@ -191,8 +197,9 @@ descarta los `None`, así que una empresa sin método no diluye la Señal.
   - `div` = `dividendRate`. Si falta, `trailingAnnualDividendRate`, pero solo si la moneda del balance es la de
     cotización.
   - Prueba 1, ganancia esperada: `div / forwardEps`.
-  - Prueba 2, flujo de caja: `div / precio × marketCap / freeCashflow` (el yield contra el FCF yield). Solo si
-    `financialCurrency == currency`.
+  - Prueba 2, flujo de caja: `div / precio × marketCap / freeCashflow` (el yield contra el FCF yield). El FCF
+    está en la moneda del balance y se convierte a la de cotización (§ 0.5). Sin tipo de cambio, la prueba no
+    entra.
   - Un denominador ≤ 0 cuenta como infinito: no cubre nada.
   - `cobertura` = la **menor** de las pruebas que hay. Alcanza con que una cubra el dividendo.
     `trampa = cobertura > 1`.
@@ -267,7 +274,7 @@ Cada eje va de 0 a 1. La forma del radar es la empresa; el color de relleno es s
 | **Valor** | ¿Está barata contra su referencia? | el `desvio` de § 2 | `clip(0,5 + desvio, 0, 1)`. La banda de ±10% del voto cae en 0,4–0,6, así que **radar y Señal no pueden contradecirse** |
 | **Futuro** | ¿Se espera que crezca más que sus pares? | `revenueGrowth` | percentil en su sector |
 | **Pasado** | ¿Fue rentable? | `returnOnEquity`, `returnOnAssets`, `operatingMargins` | promedio de percentiles en su sector |
-| **Salud** | ¿Aguanta un mal año? | `totalDebt / marketCap` (invertido: menos es mejor), `freeCashflow / marketCap`. Solo si `financialCurrency == currency` | promedio de percentiles en su sector |
+| **Salud** | ¿Aguanta un mal año? | `totalDebt / marketCap` (invertido: menos es mejor), `freeCashflow / marketCap`, con deuda y FCF en la moneda de cotización (§ 0.5) | promedio de percentiles en su sector |
 | **Dividendo** | ¿Paga, y lo puede sostener? | `dividendRate / lastPrice`, la `cobertura` de § 2, años pagando (`trazaDividends`) | ⅓ nivel (percentil del yield entre los pagadores) + ⅓ sostenibilidad (cobertura ≤ 0,6 → 1; entre 0,6 y 1 baja lineal; > 1 → 0; sin cobertura, o exenta por sector, no entra) + ⅓ continuidad (años completos pagando / 5, con techo en 1). **No paga → 0**: es un dato, no un hueco |
 
 **Corregido el 2026-11-22 — tres insumos cambiaron por las unidades de Yahoo (§ 0.5):**
@@ -305,7 +312,8 @@ Las fórmulas de Renaissance no son públicas. Lo que sí se conoce es el métod
    radar suma 5 dimensiones con el mismo criterio: **ningún eje dispara nada por sí solo**.
 3. **Medir antes de creer.** La foto semanal guarda **los ejes de todo el universo**, no solo de la cartera:
    medir solo lo que ya se compró es sesgo de supervivencia. Los ejes salen de columnas que ya están en
-   `market`, sin descargas, así que el universo cuesta segundos. La **Señal**, en cambio, se guarda solo para
+   `market`, y lo único que se baja son los tipos de cambio del balance, en una sola descarga por foto. El
+   universo cuesta segundos. La **Señal**, en cambio, se guarda solo para
    cartera y ex-cartera (§ 5). A los 3 y 6 meses se mide qué ejes predicen el retorno posterior,
    y el que no predice se quita (§ 7).
 4. **Reglas escritas, no intuición del día.** Hay dos candidatas, y se activan solo si la validación las
@@ -345,7 +353,7 @@ la etapa 2, antes de la primera foto:
 |---|---|
 | `dividendRate` | La trampa, el yield del eje Dividendo y el control de coherencia |
 | `trailingAnnualDividendRate` | Reemplazo de `dividendRate` cuando falta, y la regla "no paga → 0" del eje |
-| `currency`, `financialCurrency` | La prueba del FCF y el eje Salud solo valen con la misma moneda. Además marcan las fotos que cargan el sesgo de moneda de § 9 |
+| `currency`, `financialCurrency` | Con monedas distintas, la prueba del FCF y el eje Salud convierten con el tipo de cambio (§ 0.5). Además marcan las fotos que cargan el sesgo de moneda de § 9 |
 | `val_motivos` | Por qué se abstuvo o quedó limitada (§ 2.1) |
 | `val_cobertura` | La cobertura del dividendo (§ 2) |
 | `val_media` (a decidir) | La referencia del voto. Con ella se recalcula el voto con otra banda sin rehacer nada |
@@ -985,6 +993,42 @@ trailing ya no la lleva a `N`. Si su historial trae pagos recientes, recibe `I` 
 rotación. Si no los trae, conserva la `N` vigente, porque su `dividendRate` es mayor que 0. Lo confirma la medición
 en seco.
 
+### 9.5 Lo que midieron las Decisiones 4 y 7 (2026-11-25, cuenta Stock)
+
+Las dos se midieron sobre las 1.354 filas de la foto, con `valoracion()` y `ejes_radar()` antes y después del
+cambio, sin escribir en la BD.
+
+**Decisión 7 — convertir el FCF y la deuda.** `tipos_de_cambio` (`Class_Screener.py`) baja en una sola llamada el
+último cierre de `{moneda}USD=X` para los pares que pide `monedas_de_balance`. **Bajaron las 15 tasas** que necesita
+el universo.
+
+- **12 posiciones de cartera reciben eje Salud**, que antes quedaba NULL: ABEV, BABA, CIG, ENB, NOMD, PBR, RELX,
+  SNDL, TIMB, TU, UL y VALE.
+- **Cambia un voto de cartera: TU, de 0 a +1.** Antes era trampa porque la única prueba era la ganancia esperada
+  (dividendo 0,53 contra `forwardEps` 0,51, cobertura 1,04). Ahora entra el flujo de caja: 2.027 M CAD × 0,7003 =
+  1.419 M USD, un FCF yield de 8,3% contra un dividendo de 4,9%. Cobertura 0,59.
+- Fuera de cartera, **TAK** (1,17 → 0,46) y **TLK** (1,09 → 0,68) dejan de ser trampa. **LND** pasa a serlo: no
+  tiene `forwardEps` y su FCF es negativo.
+- **El eje Salud se mueve unas centésimas en 920 filas en moneda local.** Es un percentil contra los pares, y
+  ahora las 70 extranjeras entran en la comparación. Ejemplo: T 0,432 → 0,385, RIO 0,331 → 0,312.
+- **CIG sigue siendo trampa:** `forwardEps` 0,03 y FCF negativo (−2.713 M BRL), así que fallan las dos pruebas.
+
+**La tasa todavía no se guarda en la foto.** Sin ella, una foto vieja no se puede recalcular igual, porque el
+tipo de cambio se mueve. Hace falta la columna `valoracion_historia.fx_balance`.
+
+**Decisión 4 — caer al trailing cuando el forward está fuera de [0,2 ; 5]. Se implementó, se midió y se
+revirtió.** Las filas fuera de rango son 42, y en la gran mayoría el número malo es el trailing, no el forward.
+El trailing es contable (GAAP) y carga partidas únicas:
+
+- **Deprimido por un cargo:** MRK 0,99 contra un forward de 8,97, APD, GPN, GPC, SJM, TFX, SWKS, SCL, NFBK y
+  VALE (0,16 contra 1,81).
+- **Inflado por la venta de un activo:** CPT, LTC, ATNI, JOE y PEO.
+
+Con (a), **aparecían 6 trampas falsas**: APD, GGAL, NFBK, SCL, TAC y VALE, que está en cartera. También aparecían
+`+1` dudosos en CRESY y FEDU. El único error de unidad seguro es **ENIC**: forward 221,06 con un precio de 3,94, o
+sea un P/E de 0,02. No está en cartera. Una variante mínima (ignorar el forward solo si el P/E forward es < 1)
+atraparía solo a ENIC sin mover ningún voto. No se aplica.
+
 ---
 
 ## 10. Lo que NO se hace
@@ -1028,9 +1072,13 @@ en seco.
    Recomendado: sí, porque es el menor cambio respecto de la Señal de hoy. El P/B queda para los bancos que no
    pagan o tienen menos de 3 años de traza.~~ **Cerrada el 2026-11-23:** confirmada por el usuario. Ya estaba
    implementada así desde la etapa 1: `valoracion()` prueba el dividendo antes que `pb_industria`.
-3. **Orden de las etapas:** la foto (etapa 2) antes de corregir el voto (etapas 3 y 4). Recomendado: sí (§ 9).
-   **Matizada el 2026-11-22:** la etapa 3 pasa antes que la 2b por el sesgo de moneda (§ 9).
-4. **`forwardEps` sospechoso.** En 9 de los 96 valuados por `pe_forward`, el forward está fuera de [0,2 ; 5]
+3. ~~**Orden de las etapas:** la foto (etapa 2) antes de corregir el voto (etapas 3 y 4). Recomendado: sí (§ 9).
+   **Matizada el 2026-11-22:** la etapa 3 pasa antes que la 2b por el sesgo de moneda (§ 9).~~ **Cerrada el
+   2026-11-25:** el orden ejecutado fue 1 → 3 → 2 → 2b, por los motivos de § 9. Siguen la 4, la 5 y la 6.
+4. ~~**`forwardEps` sospechoso.**~~ **Cerrada el 2026-11-25: se deja así, opción (c).** Revierte la recomendación
+   (a): se implementó, se midió y se deshizo. El rango atrapa trailings distorsionados por partidas únicas, no
+   forwards mal cargados, y (a) creaba 6 trampas falsas, entre ellas VALE (§ 9.5). El texto original queda abajo.
+   **`forwardEps` sospechoso.** En 9 de los 96 valuados por `pe_forward`, el forward está fuera de [0,2 ; 5]
    veces el trailing: CIG 0,10, CRESY 0,12, CX 5,59, ENIC 539, FEDU 0,16, GHG 49, SAMG 6,71, TAK 7,57, VALE
    11,31. ENIC es un error de unidades y recibe un `+1` falso; CIG y CRESY votan `−1` y son trampa por ese
    solo número; VALE es plausible (el trailing está deprimido). Opciones: (a) con el cociente fuera de rango,
@@ -1044,10 +1092,19 @@ en seco.
 5. **El hueco de las BDC y fondos cerrados.** La exención de `Asset Management` tapa a PSEC, que sí es trampa
    (§ 0.2). Quitarla expone a ~93 fondos cerrados que no se separan de las BDC sin usar el nombre, y el nombre
    no es criterio. Queda abierta hasta encontrar un campo de Yahoo que las distinga.
-6. **El yield del método 1 (opcional).** El yield actual del voto sale del dividendo de 12 meses del historial.
+   **Matizada el 2026-11-25 — el criterio ya existe, y sale de EDGAR, no de Yahoo.** `cleanup_market` saca de
+   `market` a quien presenta N-CSR, que son los fondos cerrados. Las BDC presentan 10-K y se quedan (CLAUDE.md
+   § "Universo de `market`"). Cuando se confirme que la limpieza corrió (línea `CleanupMarket:` en `agentes.log`),
+   se mide qué queda en `Asset Management` y se decide si la exención sigue haciendo falta.
+6. ~~**El yield del método 1 (opcional).** El yield actual del voto sale del dividendo de 12 meses del historial.
    `dividendRate / lastPrice` mira hacia adelante y no tiene el problema de moneda, pero no coincide con la
-   serie histórica que se usa de referencia. Se decide con la etapa 3, viendo los dos.
-7. **Convertir el FCF y la deuda a la moneda de cotización (2026-11-23).** Hoy la prueba del FCF y el eje Salud
+   serie histórica que se usa de referencia. Se decide con la etapa 3, viendo los dos.~~ **Cerrada el
+   2026-11-25: se deja así, por decisión del usuario.** El yield del voto sigue saliendo del dividendo de 12 meses
+   del historial, la misma serie que la referencia.
+7. ~~**Convertir el FCF y la deuda a la moneda de cotización (2026-11-23).**~~ **Cerrada el 2026-11-25:
+   implementada** (`_en_cotizacion` en `valoracion_radar.py`, `tipos_de_cambio` en `Class_Screener.py`). Lo que
+   midió está en § 9.5. CIG sigue siendo trampa porque la 4 se descartó. El texto original queda abajo.
+   **Convertir el FCF y la deuda a la moneda de cotización (2026-11-23).** Hoy la prueba del FCF y el eje Salud
    se apagan cuando `financialCurrency != currency`: **70 filas del universo en 15 monedas, 12 en cartera**
    (CAD: ENB, SNDL, TU · BRL: ABEV, CIG, PBR, TIMB, VALE · EUR: NOMD, UL · CNY: BABA · GBP: RELX). En esas la
    trampa la decide solo el forward EPS. Convertir el total con `{moneda}USD=X` —el ticker que ya usa
