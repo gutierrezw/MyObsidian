@@ -354,6 +354,7 @@ la etapa 2, antes de la primera foto:
 | `dividendRate` | La trampa, el yield del eje Dividendo y el control de coherencia |
 | `trailingAnnualDividendRate` | Reemplazo de `dividendRate` cuando falta, y la regla "no paga → 0" del eje |
 | `currency`, `financialCurrency` | Con monedas distintas, la prueba del FCF y el eje Salud convierten con el tipo de cambio (§ 0.5). Además marcan las fotos que cargan el sesgo de moneda de § 9 |
+| `fx_balance` | El tipo de cambio `financialCurrency → currency` con que la foto convirtió el FCF y la deuda. Sin él una foto vieja no se recalcula igual, porque la tasa se mueve. **NULL = misma moneda o sin tasa** (creada 2026-11-25) |
 | `val_motivos` | Por qué se abstuvo o quedó limitada (§ 2.1) |
 | `val_cobertura` | La cobertura del dividendo (§ 2) |
 | `val_media` (a decidir) | La referencia del voto. Con ella se recalcula el voto con otra banda sin rehacer nada |
@@ -1013,8 +1014,9 @@ el universo.
   ahora las 70 extranjeras entran en la comparación. Ejemplo: T 0,432 → 0,385, RIO 0,331 → 0,312.
 - **CIG sigue siendo trampa:** `forwardEps` 0,03 y FCF negativo (−2.713 M BRL), así que fallan las dos pruebas.
 
-**La tasa todavía no se guarda en la foto.** Sin ella, una foto vieja no se puede recalcular igual, porque el
-tipo de cambio se mueve. Hace falta la columna `valoracion_historia.fx_balance`.
+**La tasa se guarda en la foto desde el 2026-11-25,** en `valoracion_historia.fx_balance` (§ 5). Sin ella una foto
+vieja no se podría recalcular igual, porque el tipo de cambio se mueve. Las fotos anteriores a esa fecha no la
+traen, pero tampoco la usaron: con monedas distintas apagaban el componente.
 
 **Decisión 4 — caer al trailing cuando el forward está fuera de [0,2 ; 5]. Se implementó, se midió y se
 revirtió.** Las filas fuera de rango son 42, y en la gran mayoría el número malo es el trailing, no el forward.
