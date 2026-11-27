@@ -16,6 +16,8 @@ moneda de cotización en vez de apagarse (Decisión 7, § 9.5). La 4 se descart�
 como está. Queda abierta la 5.
 **Etapa 4 hecha el 2026-11-27** (§ 9.6): el `Val` de la Señal es el voto de `valoracion()` y la letra de
 `categoriaActivo` ya no vota. Cambian 5 tags de 61.
+**Etapa 5a hecha el 2026-11-27** (§ 7b, § 9.7): el radar del símbolo entra en "Análisis {symbol}", junto a
+Rentabilidad, y Rentabilidad queda con un solo dibujante. Falta la 5b, la ventana del radar del Screener (§ 7).
 **Qué se decide:** cuatro cosas. (1) Cómo vota `Val` en la Señal para que las cuentas estén bien y sirva para
 cualquier tipo de empresa. (2) Un radar de 5 ejes (Valor, Futuro, Pasado, Salud, Dividendo) para leer la
 cartera sin tablas de números. (3) Una foto semanal que guarde la evolución y permita medir si los ejes
@@ -610,6 +612,36 @@ cuarta figura no entra.
   Partir la figura obliga a tocar uno, así que se usa `draw_rentabilidad` en los dos lugares y se borra el
   gemelo, que es la regla de reutilizar antes que duplicar. Antes de borrarlo se compara que dibujen lo mismo.
 
+**Corregido el 2026-11-27, al hacerlo: los dos dibujantes no dibujaban igual.** Calculaban las mismas barras y
+los mismos números, pero el gemelo fijaba el ancho del eje en el mínimo y el máximo × 1,25. Con todas las barras
+negativas el límite derecho quedaba por debajo de cero, y con todas positivas el izquierdo por encima: en 11 de
+las 39 posiciones de cartera había barras cortadas o el cero quedaba fuera. En XIFR la barra de 1 semana (−10,8%)
+no se veía. `draw_rentabilidad` deja que matplotlib calcule el ancho, así que no tenía ese defecto. Se quedó
+`draw_rentabilidad` y se borró `graph_returns_periodos`. La medición está en § 9.7.
+
+Cómo quedó:
+
+- **`draw_rentabilidad(..., ax=None)`** (`Class_DataFrame.py:3058`). Sin `ax` limpia la figura y dibuja en ella
+  entera, como antes. Con `ax` dibuja en ese eje y no llama a `cv.draw()`: lo hace quien arma la figura. Las
+  barras viven en `_barras_rentabilidad`.
+- **`window_analisis`** (`Class_customer.py:5148`) parte `fg1` con un `gridspec` de 3 a 2: Rentabilidad a la
+  izquierda y el radar polar a la derecha, con el título "Valoración dd/mm" de la foto.
+- **`load_radar(account, symbol=None, fotos=1)`** (`MarketScreen`, `Modulos_Mysql.py:4006`). Lee las últimas
+  `fotos` fechas de `valoracion_historia`: sin `symbol` trae la cartera (`encartera = 'Y'`) y con `symbol` solo
+  ese. Lo usará también la ventana de § 7.
+- **`draw_radar(ax, ejes, color)`** y **`color_senal(tag)`** (`Class_DataFrame.py:3170`). Un eje sin dato se
+  dibuja punteado y con la etiqueta en gris, nunca como 0. La paleta de la Señal vive acá y no en
+  `Class_Screener`, porque `Class_customer` no puede importar el Screener sin armar un ciclo.
+
+**Lo que cambia también en el Screener y en el panel.** `draw_rentabilidad` lo usan el popup del Screener
+(`Class_Screener.py:1340`) y el del panel (`DashMain.py:4072`), y se corrigieron dos defectos que se veían en
+la imagen:
+
+- La etiqueta de una barra negativa chica iba a la izquierda del cero y pisaba el nombre del período. Hoy va a
+  la derecha.
+- Las etiquetas que van afuera de la barra salían del borde del eje. Hoy el eje deja un 12% de margen a la
+  derecha.
+
 ---
 
 ## 8. Validación — a los 3 y a los 6 meses
@@ -644,7 +676,7 @@ Cada etapa es un commit con su doc, y entre etapas el usuario revisa.
 | **2b** ✅ | Marca de no reingreso (§ 5b): el `ALTER` de `market`, `set_reingreso`, el menú del Screener, la Señal de las ex-cartera en `refresh_consenso_tags`, el filtro de `select_candidatos_ia` y el borrado al recomprar | Sí | Que `refresh_consenso_tags` escriba 62 filas. Que `select_candidatos_ia` no devuelva ninguna fila con `encartera` NULL ni con veto |
 | **3** ✅ | Un solo método (§ 2.1): los cinco lugares de § 0.1b pasan a `serie_rendimiento_anual` + `valoracion`, el gráfico dibuja la banda del voto y se borra `dividends_rendimiento.py` | Sí | Cuántos símbolos pasan de `I` a `S` y de `S` a `I`, en cartera y fuera. Que `N` no cambie. Que el gráfico de un símbolo y su voto digan lo mismo |
 | **4** ✅ | `Val` nuevo dentro de la Señal (`voto_valuacion` + `contexto_consenso`) | Sí | Los tags que cambian, comparados con lo que anticipó la etapa 1 |
-| **5** | Ventana del radar (§ 7) y el radar dentro de "Análisis {symbol}", junto a Rentabilidad (§ 7b) | Sí, solo UI | Que Rentabilidad dibuje igual que antes de partir la figura |
+| **5** | Ventana del radar (§ 7) y el radar dentro de "Análisis {symbol}", junto a Rentabilidad (§ 7b). **5a ✅** (§ 7b), 5b pendiente (§ 7) | Sí, solo UI | Que Rentabilidad dibuje igual que antes de partir la figura |
 | **6** | Validación a las 13 y 26 semanas, y decisión sobre las reglas | No | § 8 |
 
 **La foto va antes de corregir el voto a propósito.** El reloj de la validación arranca con la primera foto,
@@ -1081,6 +1113,30 @@ pérdida, así que ningún método aplica. Antes la `N` le ponía un 0, que impe
 foto, y la del 11-23 se tomó antes de que existiera `fx_balance`. Sin tasa, el FCF en CAD no entra, la única
 prueba de la trampa es la ganancia esperada y TU queda como trampa. Con la tasa de la foto siguiente vota +1
 (§ 9.5). Su tag no cambia en ninguno de los dos casos.
+
+### 9.7 Lo que midió la etapa 5a (2026-11-27, cuenta Stock)
+
+Se dibujó Rentabilidad con los dos dibujantes sobre las 39 posiciones de cartera, al tamaño real de `fg1`
+(5,78 × 2,0 pulgadas a 110 dpi). El viejo es `graph_returns_periodos` tomado de `HEAD` y dibujando en la figura
+entera; el nuevo es `draw_rentabilidad` en el eje del 60%.
+
+- **Mismas barras y mismas etiquetas en los 39.** El cálculo no cambió.
+- **El viejo tenía 14 con problemas.** En 11 había barras cortadas o el cero fuera del eje: BBAI, CTRM, FIRY,
+  FMC, PLUG, TLRY, UL, UUUU, VALE y XIFR. Los otros tenían etiquetas fuera del borde.
+- **El nuevo, 0.** La primera versión tenía 7 con etiquetas fuera del borde; se corrigió con el margen del 12%.
+
+Lo que cambia a la vista en "Análisis {symbol}":
+
+| Antes | Ahora |
+|---|---|
+| Rentabilidad ocupa toda la figura | Ocupa el 60%; el radar, el 40% |
+| Etiquetas con letra 7 | Letra 5, para que entren en el ancho menor |
+| Barras cortadas en 11 posiciones | Ninguna |
+| Sin historia, el eje vacío | "Sin datos históricos disponibles" |
+
+**`load_radar` y `draw_radar`, probados con la foto del 11-23:** 39 filas de cartera, y con `fotos=12` también
+39, porque hay una sola foto. `draw_radar` se probó con un eje sin dato (punteado), sin fila ("sin foto") y con
+los cinco ejes vacíos ("sin dato").
 
 ---
 
