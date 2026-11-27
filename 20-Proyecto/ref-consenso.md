@@ -46,15 +46,33 @@ Cada voto emite **+1** favorable · **0** neutral · **−1** desfavorable · `�
 | 3 | **Flujo** | Fondos que entraron vs salieron este trimestre | top 33% flujo neto | bot 33% | sin datos 13F |
 | 4 | **Ana** | Recomendación de analistas Wall Street | buy / strong_buy | sell / strong_sell | sin analistas |
 | 5 | **Mod** ⚠ | Señal del modelo IA propio | señal BUY | señal SELL | sin señal |
-| 6 | **Val** | Valuación del activo | I — infravalorado | S — sobrevalorado | ETF / fondo (X, T) |
+| 6 | **Val** | Barata o cara contra su referencia | desvío > +10% (barata) | desvío < −10% (cara) | sin método, ETF / fondo, par cripto |
 | 7 | **Cob** | Cuántos fondos cubren el activo | ≥ 20 fondos | < 5 fondos | — |
 | 8 | **Sent** | Patrón de noticias últimos 7 días | acumulacion / inflexion+ | distribucion | sin datos |
 
-**`Val` — de dónde sale la letra (2026-11-23).** `I`/`S` la escribe `valoracion_historial`
-(`AppValuations/valoracion_radar.py`): el dividendo de 12 meses del historial sobre el último cierre, contra la
-media de los años completos. Si la traza es corta o el dividendo incoherente, se conserva la letra vigente. La `N`
-(no paga) la decide `_paga_dividendo` con el historial y `dividendRate`, no el trailing de Yahoo. `Val`
-sigue traduciendo la letra sin banda; la banda de ±10% entra en la etapa 4 de `plan-valoracion.md`.
+**`Val` — el voto de `valoracion()` (2026-11-27).** `voto_valuacion(fila, pares)` (`consenso_score.py`)
+devuelve `valoracion(fila, pares)["voto"]` (`AppValuations/valoracion_radar.py`). Hay un método por tipo de
+empresa, y se usa el primero que aplica:
+
+1. `dividendo`: el yield de 12 meses contra su propia media.
+2. `pb_industria`: el P/B contra la mediana de su industria.
+3. `pe_forward` o `pe_trailing`: el P/E contra la mediana de su sector.
+
+Un desvío positivo es barata. **+1 si pasa de +10%, −1 si pasa de −10%, 0 dentro de la banda.** Con trampa de
+yield (el dividendo no se cubre ni con la ganancia esperada ni con el flujo de caja) el voto queda en 0 como
+máximo. **Se abstiene** si ningún método aplica (no paga y da pérdida, como LUNR) y si el símbolo no está en el
+universo de valoración (ETF, fondo, par cripto). El FCF y la deuda de un emisor extranjero se convierten con el
+tipo de cambio de la última foto semanal. `contexto_consenso` arma el universo y las medianas una vez por pasada.
+Detalle y medición en `plan-valoracion.md` § 2 y § 9.6.
+
+**Reversión: hasta el 2026-11-26 `Val` traducía la letra `categoriaActivo`** (`I` +1, `S` −1, `N` 0), sin banda.
+El gráfico de dividendos dibujaba la banda de ±10% y el voto no la usaba, así que podían contradecirse. Además,
+la `N` votaba 0 sin medir el precio. La letra se sigue escribiendo igual y la siguen leyendo GainsCapture y los
+filtros por categoría, pero ya no vota:
+
+- `I`/`S` la escribe `valoracion_historial`: el dividendo de 12 meses del historial sobre el último cierre,
+  contra la media de los años completos. Si la traza es corta o el dividendo incoherente, se conserva la vigente.
+- La `N` (no paga) la decide `_paga_dividendo` con el historial y `dividendRate`, no el trailing de Yahoo.
 
 ⚠ **Mod no cuenta en el gate Telegram** — si se incluyera, la señal IA se confirmaría sola empujando el tag hacia TENDENCIA con solo 1 voto extra.
 
@@ -137,8 +155,9 @@ Detalle completo del pipeline de sentimiento → [[design-sentimiento]]
 ## 7b. Cripto — el Consenso no aplica, y por eso la Señal son dos ventanas
 
 Los 8 votos salen de 13F, analistas y dividendos. Para un par cripto **los 8 se abstienen**: `Net`, `Opt`,
-`Flujo` y `Cob` dependen de los `fh_*` del 13F, `Ana` de `analyst_rec`, `Val` ve `categoriaActivo = 'C'` y
-devuelve `None`, `Mod` lee los CSV del modelo de Stock y `Sent` el sentimiento de Stock. Con
+`Flujo` y `Cob` dependen de los `fh_*` del 13F, `Ana` de `analyst_rec`, `Val` no encuentra el par en el
+universo de valoración, que excluye `categoriaActivo` `X` y `C` (hasta el 2026-11-26 veía la `C` y devolvía
+`None`; el resultado es el mismo), `Mod` lee los CSV del modelo de Stock y `Sent` el sentimiento de Stock. Con
 `MIN_VOTOS_SENAL = 3` el resultado es `— S/D`, y en la BD los 19 pares tienen `consenso_suma` y
 `consenso_tag` **NULL**.
 

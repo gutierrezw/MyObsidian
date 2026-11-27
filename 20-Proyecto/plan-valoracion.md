@@ -14,6 +14,8 @@ menú del Screener, la Señal de las ex-cartera y el filtro de `select_candidato
 **Decisiones 3, 4, 6 y 7 cerradas el 2026-11-25.** El FCF y la deuda de un emisor extranjero se convierten a la
 moneda de cotización en vez de apagarse (Decisión 7, § 9.5). La 4 se descartó después de medirla, y la 6 se deja
 como está. Queda abierta la 5.
+**Etapa 4 hecha el 2026-11-27** (§ 9.6): el `Val` de la Señal es el voto de `valoracion()` y la letra de
+`categoriaActivo` ya no vota. Cambian 5 tags de 61.
 **Qué se decide:** cuatro cosas. (1) Cómo vota `Val` en la Señal para que las cuentas estén bien y sirva para
 cualquier tipo de empresa. (2) Un radar de 5 ejes (Valor, Futuro, Pasado, Salud, Dividendo) para leer la
 cartera sin tablas de números. (3) Una foto semanal que guarde la evolución y permita medir si los ejes
@@ -40,6 +42,9 @@ La fórmula de `categoriaActivo` es esta:
 2. El último año se reemplaza por el forward: `trailingAnnualDividendRate / precio`.
 3. Se calcula la media de **todos** los años, el actual incluido.
 4. Forward > media → `I` (barata). Forward < media → `S` (cara). `trailing_annual == 0` → `N`.
+
+**Cerrado el 2026-11-27 (etapa 4, § 9.6):** `voto_valuacion(fila, pares)` devuelve el voto de `valoracion()`. La
+letra sigue existiendo y la siguen leyendo GainsCapture y los filtros por categoría, pero ya no vota.
 
 ### 0.1b "Barata o cara" se decide en cinco lugares, y no todos con el mismo criterio
 
@@ -544,10 +549,10 @@ Agente_ValoracionSemanal  (Class_AgentManager — solo coordina y loguea)
 | Pieza | Dónde | Qué hace |
 |---|---|---|
 | `valoracion_radar.py` (nuevo) | `AppValuations/` | Funciones puras: `valoracion` (**el único que decide barata/cara**, § 2.1), `serie_rendimiento_anual`, `ejes_radar`, `pares_por_grupo` (las listas ordenadas por sector e industria: de ahí salen las medianas de § 2 y los percentiles de los ejes). Constantes `BANDA_VAL = 0.10` y `MIN_PARES = 10`; las del dividendo (`COHERENCIA_DIVIDENDO`, `VENTANA_DIVIDENDO_DIAS`, `DIVIDENDO_VIGENTE_DIAS`) y las exenciones de la trampa (`SECTORES_SIN_PAYOUT`, `INDUSTRIAS_SIN_PAYOUT`). Sin BD, se prueban con un DataFrame |
-| `voto_valuacion` | `consenso_score.py` | Devuelve `valoracion(row, pares)["voto"]` en vez de traducir `categoriaActivo` |
+| `voto_valuacion` | `consenso_score.py` | `voto_valuacion(fila, pares)` devuelve `valoracion(fila, pares)["voto"]` en vez de traducir `categoriaActivo`. `fila` es la del universo de valoración, no la de la cartera: sin fila (ETF, par cripto) se abstiene |
 | Los tres armados de la serie y el gráfico | `Class_Screener.py:3332` y `:~1250`, `Class_customer.py:2930`, `Class_DataFrame.py:2293` | Llaman a `serie_rendimiento_anual` y a `valoracion`. El gráfico dibuja la banda que recibe |
-| `contexto_consenso` | `Class_Screener.py:3205` | Suma las medianas por sector/industria. Se calculan **una vez por pasada**, como ya pasa con los percentiles de Net y Flujo |
-| `load_universo_valoracion`, `insert_valoracion_historia`, `load_radar` | `MarketScreen` (`Modulos_Mysql.py`) | Lectura del universo; upsert con `executemany … ON DUPLICATE KEY UPDATE`; lectura de la última foto y de la historia para la ventana |
+| `contexto_consenso` | `Class_Screener.py:3205` | Suma `valoracion` (el universo, por símbolo) y `pares` (`pares_por_grupo`, de donde salen las medianas por sector e industria). Se arman **una vez por pasada**, como ya pasa con los percentiles de Net y Flujo. La firma no cambió. Medido: 0,15 s |
+| `load_universo_valoracion`, `insert_valoracion_historia`, `load_radar` | `MarketScreen` (`Modulos_Mysql.py`) | Lectura del universo, con el `fx_balance` de la **última foto** (`LEFT JOIN valoracion_historia`): el voto corre cada 5 min y no baja tipos de cambio. `sync_valoracion_semanal` lo pisa con la tasa del día. Upsert con `executemany … ON DUPLICATE KEY UPDATE`; lectura de la última foto y de la historia para la ventana |
 | `sync_valoracion_semanal` | `Class_Screener.py` | Orquesta, igual que `sync_dividend_status_screener` |
 | `refresh_consenso_tags` + `load_cartera_inst` | `Class_Screener.py:3258`, `Modulos_Mysql.py:2249` | `load_cartera_inst` suma un parámetro opcional `encartera="Y"`, así que sus otros 4 llamadores no cambian. `refresh_consenso_tags` lo llama dos veces: la cartera arma el contexto de percentiles y la ex-cartera (`encartera="N"`) se suma después. **Cambiado en la implementación:** el plan decía una tupla `("Y", "N")` en una sola llamada, pero entonces el contexto se armaría también con la ex-cartera |
 | `select_candidatos_ia` | `Modulos_Mysql.py:9411` | `encartera = 'N' AND reingreso IS NULL` (§ 5b) |
@@ -638,7 +643,7 @@ Cada etapa es un commit con su doc, y entre etapas el usuario revisa.
 | **2** ✅ | Foto semanal: métodos de `MarketScreen`, `sync_valoracion_semanal`, el agente y `export_hijo.bat` | Sí, solo escribe la tabla nueva | Primera foto: filas, ejes `NULL` por sector, y que la Señal guardada coincida con `market.consenso_tag` en cartera y ex-cartera |
 | **2b** ✅ | Marca de no reingreso (§ 5b): el `ALTER` de `market`, `set_reingreso`, el menú del Screener, la Señal de las ex-cartera en `refresh_consenso_tags`, el filtro de `select_candidatos_ia` y el borrado al recomprar | Sí | Que `refresh_consenso_tags` escriba 62 filas. Que `select_candidatos_ia` no devuelva ninguna fila con `encartera` NULL ni con veto |
 | **3** ✅ | Un solo método (§ 2.1): los cinco lugares de § 0.1b pasan a `serie_rendimiento_anual` + `valoracion`, el gráfico dibuja la banda del voto y se borra `dividends_rendimiento.py` | Sí | Cuántos símbolos pasan de `I` a `S` y de `S` a `I`, en cartera y fuera. Que `N` no cambie. Que el gráfico de un símbolo y su voto digan lo mismo |
-| **4** | `Val` nuevo dentro de la Señal (`voto_valuacion` + `contexto_consenso`) | Sí | Los tags que cambian, comparados con lo que anticipó la etapa 1 |
+| **4** ✅ | `Val` nuevo dentro de la Señal (`voto_valuacion` + `contexto_consenso`) | Sí | Los tags que cambian, comparados con lo que anticipó la etapa 1 |
 | **5** | Ventana del radar (§ 7) y el radar dentro de "Análisis {symbol}", junto a Rentabilidad (§ 7b) | Sí, solo UI | Que Rentabilidad dibuje igual que antes de partir la figura |
 | **6** | Validación a las 13 y 26 semanas, y decisión sobre las reglas | No | § 8 |
 
@@ -805,6 +810,9 @@ en BD, el algoritmo viejo y `valoracion_historial`.
 banda de ±10% del voto nuevo, pero `voto_valuacion` sigue traduciendo la letra, y la letra es el signo sin banda.
 Un símbolo dentro de la banda se ve neutral en el gráfico y vota ±1. Caso testigo: O (desvío −0,08) se ve neutral
 y vota −1 por su `S`. Lo cierra la etapa 4.
+
+**Cerrado el 2026-11-27 (§ 9.6):** el voto sale de la misma `valoracion()` que dibuja el gráfico. O tiene hoy un
+desvío de −0,11, fuera de la banda: el gráfico la muestra cara y vota −1.
 
 **Las trazas guardadas se reescriben solas:** la cartera en cada ciclo del panel, la ex-cartera por la rotación
 de `categoria_update` (~27 días). Los puntos de atención de § 9.1 sobre las trazas sin fila del año en curso se
@@ -1031,6 +1039,49 @@ Con (a), **aparecían 6 trampas falsas**: APD, GGAL, NFBK, SCL, TAC y VALE, que 
 sea un P/E de 0,02. No está en cartera. Una variante mínima (ignorar el forward solo si el P/E forward es < 1)
 atraparía solo a ENIC sin mover ningún voto. No se aplica.
 
+### 9.6 Lo que midió la etapa 4 (2026-11-27, cuenta Stock)
+
+Se midió con el código real (`contexto_consenso` + `votos_consenso`), sin escribir en la BD, sobre 39 posiciones
+de cartera y 22 de ex-cartera.
+
+**Cambian 5 tags de 61:** 4 en cartera y 1 en ex-cartera. Los otros 56 coinciden con el `market.consenso_tag`
+guardado.
+
+| Grupo | Símbolo | Tag | `Val` | Método | Desvío |
+|---|---|---|---|---|---|
+| Y | LUNR | CONSENSO → UNÁNIME | 0 → se abstiene | sin método (`pérdida esperada`) | — |
+| Y | TLRY | TENDENCIA → CONSENSO | 0 → +1 | pe_forward | +0,15 |
+| Y | CRNT | NEUTRO → TENDENCIA | 0 → +1 | pe_forward | +0,11 |
+| Y | CTRM | CONSENSO → UNÁNIME | 0 → +1 | pe_trailing | +0,97 |
+| N | CRESY | TENDENCIA → NEUTRO | 0 → −1 | pe_forward | −1,52 |
+
+Los cinco tienen `categoriaActivo = 'N'`, y la `N` votaba 0 sin medir el precio. Hoy los mide un método, o se
+abstienen.
+
+**Contra lo que anticipó la etapa 1 (§ 9.1), solo repiten CTRM y CRESY.** Los otros siete ya no cambian por esto:
+
+- **CCI, CIG y O** pasaron de `I` a `S` en la etapa 3, así que la letra ya votaba lo mismo que hoy, o un voto
+  que no mueve el tag. CCI vota 0 (desvío −0,02) en lugar de −1, y sigue en NEUTRO.
+- **PBR y BP** ya no tienen el dividendo incoherente: los valúa el método del dividendo y votan −1, igual que su
+  `S`.
+- **SNDL** pasa de 0 a −1 y **FIRY** de 0 a abstenerse, pero los otros votos cambiaron desde el 11-22 y el tag
+  queda igual.
+
+**RIO también figura distinto del guardado, pero no por la etapa 4:** con el `Val` viejo daría el mismo
+CONSENSO. Se movió otro voto después de la última pasada de `Agente_ConsensoCache`.
+
+**RELX cambia de voto pero no de tag:** pasa de −1 a 0 (método del dividendo, desvío −0,004) y sigue en
+TENDENCIA.
+
+**Punto de atención: LUNR sube a UNÁNIME porque `Val` se abstiene.** No paga dividendo y los analistas esperan
+pérdida, así que ningún método aplica. Antes la `N` le ponía un 0, que impedía la unanimidad. Es lo que fija el
+§ 2: sin método, el voto no existe. Un 0 inventado sería peor.
+
+**Punto de atención: TU vota 0 hasta la foto del lunes 2026-11-30.** El voto toma el tipo de cambio de la última
+foto, y la del 11-23 se tomó antes de que existiera `fx_balance`. Sin tasa, el FCF en CAD no entra, la única
+prueba de la trampa es la ganancia esperada y TU queda como trampa. Con la tasa de la foto siguiente vota +1
+(§ 9.5). Su tag no cambia en ninguno de los dos casos.
+
 ---
 
 ## 10. Lo que NO se hace
@@ -1054,7 +1105,7 @@ atraparía solo a ENIC sin mover ningún voto. No se aplica.
 
 | Cuándo | Qué actualizar |
 |---|---|
-| Etapas 3 y 4 | `20-Proyecto/ref-consenso.md` y `spec-consenso.md`: cómo vota `Val` ahora, la banda, la abstención y la trampa de yield |
+| Etapas 3 y 4 ✅ | `20-Proyecto/ref-consenso.md` y `spec-consenso.md`: cómo vota `Val` ahora, la banda, la abstención y la trampa de yield |
 | Etapa 3 ✅ | CLAUDE.md, tabla "Columnas con semántica propia", fila `categoriaActivo`: la comparación usa solo años completos |
 | Etapa 2 ✅ | `AppTest/export_hijo.bat`: agregar `valoracion_historia` a la lista `--no-data` del `mysqldump` (línea 37). CLAUDE.md, sección de agentes, si el agente trae algo nuevo |
 | Etapa 2 ✅ | CLAUDE.md, "Columnas con semántica propia": `valoracion_historia.consenso_tag` (copia de `market`, NULL fuera de Y/N) y `eje_dividendo = 0` (no paga, no es hueco) |

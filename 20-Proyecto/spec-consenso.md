@@ -103,16 +103,20 @@ pague. Sale:
 ## CATEGORIZACIÓN DE ACTIVOS (categoriaActivo)
 
 ```
-  categoriaActivo   Descripción              Voto Valuación
+  categoriaActivo   Descripción
   ──────────────────────────────────────────────────────────
-  I  Infravalorado  Atractivo para compra         +1
-  S  Sobrevalorado  Evitar o reducir              -1
-  N  Neutral        Sin dividendo, en análisis     0   (ej: PLUG, XIFR)
-  X  Excluido       ETFs / fondos                None  (abstiene)
-  T  Descubierto    Detectado vía 13F            None  (pendiente clasificar)
+  I  Infravalorado  Atractivo para compra
+  S  Sobrevalorado  Evitar o reducir
+  N  Neutral        Sin dividendo, en análisis     (ej: PLUG, XIFR)
+  X  Excluido       ETFs / fondos
+  T  Descubierto    Detectado vía 13F              (pendiente clasificar)
 ```
 
 `I`/`S` sale de `valoracion_historial` desde el 2026-11-23 (detalle en `ref-consenso.md`, voto `Val`).
+
+**La letra ya no vota desde el 2026-11-27.** Hasta el 2026-11-26 el voto Valuación la traducía: `I` +1, `S` −1,
+`N` 0, y `X`/`T` se abstenían. Hoy el voto sale de `valoracion()`, con un método por tipo de empresa y una banda
+de ±10% (ver el voto 6 más abajo y `ref-consenso.md`).
 
 ---
 
@@ -186,7 +190,7 @@ Los XMLs 13F usan CUSIP como identificador. La resolución a ticker se hace en d
 | `analyst_rec` | Voto #3 Consenso | buy/strong_buy/hold/sell |
 | `analyst_mean` | Inst Señal | media recomendación numérica |
 | `analyst_count` | Consenso display | número de analistas |
-| `categoriaActivo` | Voto #5 Valuación | I/S/N/X/T |
+| `categoriaActivo` | GainsCapture y filtros por categoría (votó Valuación hasta el 2026-11-26) | I/S/N/X/T |
 | `encartera` | Filtro Screener + Consenso | Y = en cartera |
 | `insider_ownership_pct` | pendiente | % insiders (Yahoo) |
 
@@ -271,9 +275,13 @@ Cada señal emite: `+1` favorable | `0` neutral | `-1` desfavorable | `None` abs
                         gate Telegram ni en consenso_tag.
                         Aparece para referencia visual.
 
-  6. VALUACIÓN       categoriaActivo                +1 / 0 / -1
-                     I → +1 / N → 0 / S → -1        None si X/T
-                     X / T → abstiene
+  6. VALUACIÓN       valoracion() (un método por    +1 / 0 / -1
+                     tipo de empresa)
+                     desvío > +10%  → +1 (barata)
+                     ±10% o trampa  →  0
+                     desvío < −10%  → -1 (cara)
+                     sin método, ETF o cripto → abstiene
+                     (hasta 2026-11-26: I +1 / N 0 / S -1)
 
   7. COBERTURA       fh_count                       +1 / 0 / -1
                      ≥ 20 → +1 / ≥ 5 → 0 / < 5 → -1   None si sin dato
