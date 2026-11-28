@@ -21,6 +21,7 @@
 |-----|-------------|
 | [[20-Proyecto/ref-datahub\|DataHub]] | Estructura de procesos y monitoring |
 | [[20-Proyecto/ref-cache\|CacheHut]] | Caché de datos de mercado |
+| [[20-Proyecto/ref-bd-columnas\|Columnas de la BD]] | Por qué cada columna con semántica propia significa lo que significa: casos, mediciones y reversiones |
 | [[20-Proyecto/ref-modelos-ia\|Class IA Modelos]] | Clases del motor IA |
 | [[20-Proyecto/PROJECT_INSTRUCTIONS\|Project Instructions]] | Instrucciones generales |
 

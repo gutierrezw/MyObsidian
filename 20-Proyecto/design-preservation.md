@@ -701,7 +701,7 @@ ejecutó. Los dos casos no se distinguen sin consultar ejecuciones y para el gat
 ninguno quedan acciones comprometidas hacia adelante. El log es ERROR porque el segundo caso sí
 importa para la auditoría.
 
-La semántica de la columna está en `CLAUDE.md` § "Columnas con semántica propia" y repetida en el
+La semántica de la columna está en `CLAUDE.md` § "Columnas con semántica propia", el motivo en `ref-bd-columnas.md` § `order_trader.sync_broker`, y repetida en el
 COMMENT de MySQL.
 
 **Lo que esto no cubre:** un STOP colocado por fuera del sistema — a mano en TWS, por ejemplo — sigue

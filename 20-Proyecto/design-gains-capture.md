@@ -55,7 +55,7 @@ Los dos caminos que escriben `categoriaActivo` — `dividends_en_market_stock()`
 cuando la descarga de dividendos de Yahoo venía vacía. Una descarga vacía ya no degrada la categoría:
 solo se escribe si hay dato real, y `'N'` solo se asigna a símbolos que aún no tienen ninguna.
 `trailingAnnualDividendRate == 0` sí escribe `'N'` — eso es un hallazgo, no un fallo de descarga.
-Detalle en `CLAUDE.md` § "Columnas con semántica propia".
+Detalle en `ref-bd-columnas.md` § `market.categoriaActivo`. **Revertido el 2026-11-23:** el trailing en 0 ya no escribe `'N'`; si paga lo decide el historial (`_paga_dividendo`).
 
 ---
 
