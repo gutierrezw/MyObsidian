@@ -40,6 +40,7 @@
 | [[20-Proyecto/ref-consenso\|Consenso Score]] | Votos, tags, gate Telegram, columnas Screener — referencia rápida |
 | [[20-Proyecto/spec-consenso\|Consenso Score (técnico)]] | Pipeline detallado, fórmulas, decisiones de diseño (archivo histórico) |
 | [[20-Proyecto/ref-yahoo-loader\|Yahoo Finance Loader]] | Descarga de datos de mercado |
+| [[20-Proyecto/ref-precio-objetivo\|Precio objetivo]] | Columna Objetivo de Stock, ETF y Crypto: fuente única, cascada y criterio de fondo |
 | [[20-Proyecto/design-sentimiento\|Sentimiento]] | Análisis de sentimiento — flujo técnico |
 | [[20-Proyecto/design-gains-capture\|Gains Capture]] | Captura de ganancias |
 | [[20-Proyecto/plan-market-crypto\|market ↔ cripto]] | Cargar cripto en `market` para que la Señal sea feature del modelo Buy — plan de 8 etapas, prerequisito: la abstención del Consenso |
