@@ -355,7 +355,15 @@ van:
 - el voto: `val_metodo`, `val_desvio`, `val_voto`;
 - la Señal del día: `consenso_tag`, `consenso_suma`;
 - los **insumos crudos** (P/E, P/B, EPS, yield, payout, ROE, ROA, márgenes, deuda, FCF, marketCap, target,
-  `inst_score`, `fh_count`) y el `precio`.
+  `inst_score`, `fh_count`) y el `precio`;
+- desde el 2026-11-28, el resto de los valores del 13F: `inst_ownership_pct`, `fh_buy_ratio`, `fh_sell_ratio`,
+  `fh_total_value`, `new_entrants` y `full_exits`. Son la historia que `market` pisa en cada corrida, y la usa el
+  plan de la regla del 13F (`10-Memoria/state-13f.md`);
+- desde el mismo día, lo que permite seguir la evolución de la empresa: calls y puts del 13F y su variación,
+  propiedad (insiders, mayor tenedor, acciones emitidas), analistas (recomendación, media, cantidad, target alto y
+  bajo), márgenes bruto y EBITDA, y `categoriaActivo`. La lista está en `_COLS_HISTORIA_EMPRESA`
+  (`Modulos_Mysql.py`). **Se guarda solo lo que no se puede volver a bajar**: precio, volumen y dividendos se
+  reconstruyen desde Yahoo.
 
 **Por qué los insumos crudos:** si mañana cambia una fórmula, la historia se recalcula sin volver a descargar
 nada. Y el `precio` es la base para medir el retorno posterior.
