@@ -17,7 +17,9 @@ como está. Queda abierta la 5.
 **Etapa 4 hecha el 2026-11-27** (§ 9.6): el `Val` de la Señal es el voto de `valoracion()` y la letra de
 `categoriaActivo` ya no vota. Cambian 5 tags de 61.
 **Etapa 5a hecha el 2026-11-27** (§ 7b, § 9.7): el radar del símbolo entra en "Análisis {symbol}", junto a
-Rentabilidad, y Rentabilidad queda con un solo dibujante. Falta la 5b, la ventana del radar del Screener (§ 7).
+Rentabilidad, y Rentabilidad queda con un solo dibujante. **Etapa 5b hecha el 2026-11-27** (§ 7, § 9.8): la
+ventana Radar del Screener. 13 de las 39 posiciones muestran el aviso "No comprar más". Queda la etapa 6, la
+validación.
 **Qué se decide:** cuatro cosas. (1) Cómo vota `Val` en la Señal para que las cuentas estén bien y sirva para
 cualquier tipo de empresa. (2) Un radar de 5 ejes (Valor, Futuro, Pasado, Salud, Dividendo) para leer la
 cartera sin tablas de números. (3) Una foto semanal que guarde la evolución y permita medir si los ejes
@@ -274,7 +276,8 @@ gráfico (#4), que recibe el resultado en `asset["valoracion"]`.
 
 ## 3. Los 5 ejes del radar
 
-Cada eje va de 0 a 1. La forma del radar es la empresa; el color de relleno es su Señal.
+Cada eje va de 0 a 1. La forma del radar es la empresa; el color de relleno es su Señal, que además va escrita
+debajo, con su suma (§ 7).
 
 | Eje | Qué responde | Insumos | Cálculo |
 |---|---|---|---|
@@ -585,6 +588,48 @@ un **error de BD**.
 - **Avisos** de las reglas de § 4 como insignias. Son solo avisos, no generan órdenes.
 - Hasta que haya dos fotos, el detalle muestra el radar sin historia.
 
+**Cómo quedó (2026-11-27).** Todo lee de `valoracion_historia`: la ventana no calcula ningún eje al abrirse.
+
+- **Botón "Radar"** junto a "Señal Cripto" (`Class_Screener.py:881`). Abre `_show_radar_cartera`
+  (`Class_Screener.py:2619`). Es una ventana única: un segundo clic la trae al frente.
+- **Datos.** `load_radar(account, fotos=12)` trae las últimas 12 fotos de la cartera. `load_radar(account,
+  universo=True)` trae la última foto de todo el universo, y con ella `pares_por_grupo` arma los pares de la
+  mediana. Sin foto, la ventana avisa que la escribe `Agente_ValoracionSemanal` y no se abre.
+- **La grilla.** Son 10 radares por fila, sin nombres de ejes ni números. El título es el símbolo, con el color
+  de la Señal y un ⚠ si tiene aviso. El orden lo da `orden_senal` (UNANIME primero, S/D al final) y, dentro de
+  cada Señal, `area_radar`, el área del polígono de 0 a 1. Al pie va el conteo por Señal y cuántos tienen aviso.
+- **El tooltip** muestra los 5 ejes con dos decimales, el área, la fecha de la foto y los avisos. Un eje sin dato
+  dice "s/d".
+- **El detalle** se abre con un clic en el radar (`_radar_detalle`, `Class_Screener.py:2752`). Tiene:
+  - el radar grande, con la mediana de los pares en punteado blanco (`mediana_ejes`). Un rótulo dice contra qué
+    grupo se compara: el sector, o la industria en `Financial Services`;
+  - con 2 fotos o más, los 5 ejes y el precio de cada foto, en un gráfico a la derecha;
+  - "qué cambió" (`cambios_radar`): los ejes que se movieron más de 0,15 desde la foto anterior;
+  - los avisos (`avisos_radar`), en naranja y con la leyenda "no generan órdenes".
+- **Las reglas, en `valoracion_radar.py`:** `UMBRAL_CAMBIO_EJE = 0.15`, `SALUD_MIN_COMPRA = 0.3` y
+  `EJES_CAIDA_VENTA = 3`. La ventana solo las dibuja.
+- **La paleta y el orden de la Señal** viven en `Class_DataFrame.py` (`color_senal`, `orden_senal`), junto a
+  `draw_radar`. La grilla, el detalle y "Análisis {symbol}" usan el mismo dibujante.
+
+**Agregado el 2026-11-28 (pedido del usuario): la Señal va escrita debajo de cada radar.** El color sólo no
+alcanzaba para leerla, y la suma no aparecía en ningún lado. El rótulo es el mismo del popup del Screener:
+"↗ TENDENCIA (+2)", el tag solo si no hay suma, o "— S/D". Va en el color de la Señal.
+
+- Lo escribe `draw_radar` con `rotulo_senal(tag, suma)` (`Class_DataFrame.py`), así que aparece solo en los
+  tres lugares: la grilla, el detalle y "Análisis {symbol}". Ningún llamador cambió, salvo el detalle, que ahora
+  pasa `fontsize=9` en vez de agrandar los nombres de los ejes por su cuenta.
+- **La posición va en puntos, no en fracción del eje.** En el radar chico de "Análisis {symbol}" los nombres de
+  Salud y Pasado llegan al borde inferior, y un rótulo puesto a una fracción fija del eje los pisaba. Debajo de
+  los nombres se corre 1,6 veces la letra; en la grilla, que no tiene nombres, 4 puntos.
+- Una fila con los cinco ejes vacíos igual muestra su Señal. Sin fila ("sin foto") no hay rótulo.
+- En "Análisis {symbol}" la figura usa `layout="tight"`, así que el rótulo achica un poco el radar.
+
+**Punto de atención: la regla de venta puede dispararse por ruido.** "Revisar la venta" cuenta cualquier baja,
+sin umbral, como dice la regla de § 4. Un eje que es un percentil se mueve unas centésimas de una semana a otra
+aunque la empresa no cambie, así que tres ejes que bajan un poco dos fotos seguidas alcanzan para el aviso. No se
+le puso umbral, porque eso es decidir la regla antes de validarla (etapa 6). Necesita tres fotos, así que no
+puede aparecer antes del 2026-12-07.
+
 ### 7b. El radar del símbolo, junto al gráfico de Rentabilidad (pedido del usuario, 2026-11-21)
 
 La ventana **"Análisis {symbol}"** (`window_analisis`, `Class_customer.py:5158`) tiene tres figuras en fila:
@@ -602,7 +647,7 @@ cuarta figura no entra.
 (~60%) y a la derecha el radar polar (~40%). No se agrega ningún frame y la ventana no cambia de tamaño.
 
 - El radar sigue la misma regla que la grilla: **sin números**. La forma son los 5 ejes y el relleno tiene el
-  color del tag de la Señal.
+  color del tag de la Señal. Desde el 2026-11-28 la Señal también va escrita debajo, con su suma (§ 7).
 - Lee la última foto de `valoracion_historia` con `load_radar`, sin calcular nada al abrir la ventana. Si el
   símbolo no tiene foto, el lado derecho queda vacío con la leyenda "sin foto".
 - **Un solo dibujante:** `draw_radar(ax, ejes, color)` en `Class_DataFrame.py`. Lo usan esta ventana, la
@@ -676,7 +721,7 @@ Cada etapa es un commit con su doc, y entre etapas el usuario revisa.
 | **2b** ✅ | Marca de no reingreso (§ 5b): el `ALTER` de `market`, `set_reingreso`, el menú del Screener, la Señal de las ex-cartera en `refresh_consenso_tags`, el filtro de `select_candidatos_ia` y el borrado al recomprar | Sí | Que `refresh_consenso_tags` escriba 62 filas. Que `select_candidatos_ia` no devuelva ninguna fila con `encartera` NULL ni con veto |
 | **3** ✅ | Un solo método (§ 2.1): los cinco lugares de § 0.1b pasan a `serie_rendimiento_anual` + `valoracion`, el gráfico dibuja la banda del voto y se borra `dividends_rendimiento.py` | Sí | Cuántos símbolos pasan de `I` a `S` y de `S` a `I`, en cartera y fuera. Que `N` no cambie. Que el gráfico de un símbolo y su voto digan lo mismo |
 | **4** ✅ | `Val` nuevo dentro de la Señal (`voto_valuacion` + `contexto_consenso`) | Sí | Los tags que cambian, comparados con lo que anticipó la etapa 1 |
-| **5** | Ventana del radar (§ 7) y el radar dentro de "Análisis {symbol}", junto a Rentabilidad (§ 7b). **5a ✅** (§ 7b), 5b pendiente (§ 7) | Sí, solo UI | Que Rentabilidad dibuje igual que antes de partir la figura |
+| **5** ✅ | Ventana del radar (§ 7) y el radar dentro de "Análisis {symbol}", junto a Rentabilidad (§ 7b). **5a ✅** (§ 7b), **5b ✅** (§ 7) | Sí, solo UI | Que Rentabilidad dibuje igual que antes de partir la figura. Que la grilla respete el orden y el color de la Señal, y que el detalle funcione con y sin historia |
 | **6** | Validación a las 13 y 26 semanas, y decisión sobre las reglas | No | § 8 |
 
 **La foto va antes de corregir el voto a propósito.** El reloj de la validación arranca con la primera foto,
@@ -1137,6 +1182,68 @@ Lo que cambia a la vista en "Análisis {symbol}":
 **`load_radar` y `draw_radar`, probados con la foto del 11-23:** 39 filas de cartera, y con `fotos=12` también
 39, porque hay una sola foto. `draw_radar` se probó con un eje sin dato (punteado), sin fila ("sin foto") y con
 los cinco ejes vacíos ("sin dato").
+
+### 9.8 Lo que midió la etapa 5b (2026-11-27, cuenta Stock)
+
+Se abrió la ventana real con la foto del 2026-11-23, se guardaron la grilla y los detalles como imagen y se
+simuló el mouse sobre la grilla. Todo de solo lectura.
+
+**La grilla: 39 radares, en el orden y con el color de la Señal.**
+
+| Señal | Posiciones |
+|---|---|
+| CONSENSO | 6 |
+| TENDENCIA | 20 |
+| NEUTRO | 10 |
+| ALERTA | 2 |
+| SALIDA | 1 |
+
+- La primera fila es PSEC, NOMD, CTRM, TLRY, LUNR, CHPT, PBR, PFLT, ABEV y VST. La última termina en CFRXQ.
+- El color del título coincide con la Señal en los 39.
+- El área mayor es la de MPT (0,580). WKHS y CFRXQ dan 0, porque tienen menos de 3 ejes con dato.
+
+**21 posiciones tienen algún eje sin dato**, y se dibujan punteadas:
+
+- Salud (12): NOMD, PBR, ABEV, TIMB, BABA, VALE, RELX, CIG, ENB, UL, TU y SNDL. Son exactamente las 12
+  posiciones con el balance en otra moneda. La foto se tomó el 2026-11-23 a las 09:22, antes de la Decisión 7
+  (2026-11-25), que convierte el FCF y la deuda con `fx_balance`. Por eso `fx_balance` está NULL en las 1.354
+  filas y la Salud de esas 12 quedó apagada. La foto del 2026-11-30 es la primera que puede traerles Salud.
+- Valor (8): LUNR, CHPT, FIRY, SMR, WKHS, BBAI, PLUG y XIFR. No tienen método de valoración.
+- CFRXQ no tiene Valor ni Futuro.
+
+**13 posiciones tienen el aviso "No comprar más"** (Salud bajo 0,3): CTRM, TLRY, LUNR, CCI, FIRY, SMR, WKHS,
+BBAI, NNDM, PLUG, UUUU, XIFR y CFRXQ. El aviso de venta no aparece en ninguna, porque hay una sola foto.
+
+**El tooltip** de PSEC dice Valor 1,00, Futuro 0,40, Pasado 0,45, Salud 0,52, Dividendo 0,99 y área 0,47.
+Aparece al pasar el mouse y se esconde al salir de la figura.
+
+**El detalle, sin historia (la única foto real):**
+
+- PSEC y PFLT se comparan contra la mediana de su industria, Asset Management, porque están en
+  `Financial Services`. NOMD, contra la de su sector, Consumer Defensive.
+- Los tres dicen "Sin historia: hace falta una segunda foto semanal".
+
+**El detalle, con historia.** Como no hay segunda foto, se armaron tres fotos sobre PSEC (23/11, 30/11 y 07/12,
+con los ejes bajando y el precio de 4,60 a 4,10). El detalle mostró:
+
+- el radar y, a su derecha, los ejes y el precio de las tres fotos;
+- "Qué cambió: Valor 0,90 → 0,50 · Salud 0,60 → 0,25";
+- los dos avisos: "No comprar más: Salud 0,25" y "Revisar la venta: Valor, Futuro, Pasado, Salud, Dividendo caen
+  dos fotos seguidas".
+
+**Un borde de matplotlib, no del código.** En la prueba, un punto puesto exactamente en el centro de un radar
+devolvía el radar vecino. El fondo de un eje polar es un círculo completo, y para un punto justo a la altura del
+centro la prueba de "¿está adentro?" es ambigua. El mouse real se mueve en píxeles enteros y el caso es una fila
+de 1 píxel, así que no se tocó el código. Con el punto corrido del centro, ningún radar se asignó mal.
+
+**La Señal escrita debajo (2026-11-28).** Se volvieron a guardar la grilla, los detalles y cinco ventanas de
+"Análisis {symbol}" (VST, NNDM, CIG, XIFR y WKHS):
+
+- **Grilla:** los 39 radares con su rótulo, por ejemplo "▲ CONSENSO (+4)", "→ NEUTRO (+0)" y "▼ SALIDA (-3)".
+  El color coincide con la Señal y el rótulo no pisa el título de la fila de abajo.
+- **Detalle:** "▲ CONSENSO (+4)" debajo del radar grande de PSEC, con historia y sin ella.
+- **Análisis:** la primera versión ponía el rótulo a una fracción fija del eje y quedaba encima de "Salud" y
+  "Pasado". Corrida a puntos, queda debajo de los nombres en los cinco.
 
 ---
 

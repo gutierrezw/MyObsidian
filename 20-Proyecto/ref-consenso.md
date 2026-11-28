@@ -177,6 +177,41 @@ Cuando existan votos nativos de cripto (Dominancia BTC, Market Cap Trend, Fear &
 
 Medición del 2026-11-09 y el punto de atención de las stablecoins: `CLAUDE.md` § "Señal — dos ventanas".
 
+### La ventana Señal Stock: contadores y filtro (2026-11-28)
+
+**Los contadores del pie daban todos 0, y la ventana tampoco ordenaba ni coloreaba por Señal.** Las tres cosas
+tenían la misma causa. `senal_consenso` devuelve la etiqueta lista para mostrar ("↗ TENDENCIA"), y la ventana la
+buscaba con la clave pelada ("TENDENCIA") en tres lugares: el orden (`_TAG_ORDER`), los contadores y el color de
+las filas (`tag_configure`). Ninguno encontraba nada, así que los contadores quedaban en 0, todas las filas caían al
+final del orden (quedaba el de la consulta) y ninguna tomaba color.
+
+Venía probablemente de `4167bd9` (2026-06-30, el Consenso a fuente única): antes la ventana asignaba la clave a
+mano, y desde ese commit toma la etiqueta de `senal_consenso`. Hoy cada fila guarda `clave_senal(tag)`
+(`Class_DataFrame.py`), la misma normalización que ya usaban `color_senal` y `orden_senal` para el Radar.
+
+Medido el 2026-11-28 sobre las 39 posiciones: UNÁNIME 2, CONSENSO 6, TENDENCIA 13, NEUTRO 15, ALERTA 2 y SALIDA 1.
+
+**Los contadores filtran.** Un clic en un contador deja solo las filas de esa Señal, y el encabezado dice
+"X de 39 activos". Otro clic en el mismo contador, o en "Todas", vuelve a mostrarlas todas. El contador activo
+queda resaltado. Las filas `— S/D` solo se ven con "Todas", porque no tienen contador.
+
+### El botón Radar (2026-11-27)
+
+Junto a "Señal Cripto" está el botón **Radar** (`_show_radar_cartera`, `Class_Screener.py:2619`). Muestra la
+cartera de Stock como una grilla de radares de 5 ejes (Valor, Futuro, Pasado, Salud, Dividendo), leídos de la
+foto semanal `valoracion_historia`.
+
+- **El relleno tiene el color de la Señal** y la grilla se ordena por Señal, con la misma paleta y el mismo
+  orden de esta ventana. Los dos viven en `Class_DataFrame.py` (`color_senal`, `orden_senal`).
+- **Debajo de cada radar va escrita la Señal con su suma** ("↗ TENDENCIA (+2)", o "— S/D"), con el mismo
+  formato del popup del Screener (`rotulo_senal`, `Class_DataFrame.py`). Desde el 2026-11-28 aparece en la
+  grilla, en el detalle y en el radar de "Análisis {symbol}", porque los tres usan `draw_radar`.
+- **La Señal no se recalcula:** es la copia de `market.consenso_tag` que guardó la foto. Si la Señal cambió
+  después de la foto, el Radar muestra la de la foto hasta la próxima.
+- Los avisos del radar ("No comprar más" y "Revisar la venta") **no son votos de la Señal** ni generan órdenes.
+
+Detalle y medición: `plan-valoracion.md` § 7 y § 9.8.
+
 ### Quién recibe Señal y quién puede ser candidato (2026-11-23)
 
 | Grupo | `encartera` | Señal persistida | Candidato de compra para el agente IA |
