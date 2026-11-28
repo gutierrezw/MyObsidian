@@ -209,6 +209,10 @@ foto semanal `valoracion_historia`.
 - **La Señal no se recalcula:** es la copia de `market.consenso_tag` que guardó la foto. Si la Señal cambió
   después de la foto, el Radar muestra la de la foto hasta la próxima.
 - Los avisos del radar ("No comprar más" y "Revisar la venta") **no son votos de la Señal** ni generan órdenes.
+- **Desde el 2026-11-28 los contadores del pie filtran, igual que en esta ventana:** un clic deja solo esa Señal,
+  y "⚠ con aviso" deja solo los que tienen aviso. Otro clic, o "Todas", muestra todo. La grilla tiene scroll:
+  con más posiciones los radares no se achican. Los conteos son los de la foto, así que pueden no coincidir con
+  los de esta ventana.
 
 Detalle y medición: `plan-valoracion.md` § 7 y § 9.8.
 

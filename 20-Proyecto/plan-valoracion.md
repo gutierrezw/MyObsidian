@@ -624,6 +624,22 @@ alcanzaba para leerla, y la suma no aparecía en ningún lado. El rótulo es el 
 - Una fila con los cinco ejes vacíos igual muestra su Señal. Sin fila ("sin foto") no hay rótulo.
 - En "Análisis {symbol}" la figura usa `layout="tight"`, así que el rótulo achica un poco el radar.
 
+**Agregado el 2026-11-28 (pedido del usuario): los contadores del pie filtran, y la grilla tiene scroll.** Es el
+mismo esquema de la ventana Señal:
+
+- Un clic en un contador deja solo los radares de esa Señal. "⚠ con aviso" deja solo los que tienen aviso.
+  Otro clic en el mismo contador, o en "Todas", vuelve a mostrar todos. El contador activo se resalta y el
+  encabezado dice "20 de 39 símbolos".
+- **Antes no había scroll.** La figura se estiraba al alto de la ventana, con un tope de 900 px, así que con más
+  de 5 filas (50 posiciones) los radares se achicaban para entrar. Hoy cada fila mide 140 px y la grilla va dentro
+  de un lienzo con barra de scroll y rueda del mouse. El ancho sigue al de la ventana.
+- Filtrar vuelve a dibujar solo los radares visibles, con el mismo orden.
+- **Los conteos no coinciden con los de la ventana Señal, y es correcto.** La grilla cuenta la Señal de la foto y
+  la ventana Señal la de hoy. El 2026-11-28, con la foto del 23/11: TENDENCIA 20 en la grilla y 13 en la ventana
+  Señal.
+- Probado con la ventana suelta, sin la app: con los 39 de la cartera, TENDENCIA deja 20 y "con aviso" deja 13.
+  Con la ventana achicada a 420 px, el scroll llega a la última fila.
+
 **Punto de atención: la regla de venta puede dispararse por ruido.** "Revisar la venta" cuenta cualquier baja,
 sin umbral, como dice la regla de § 4. Un eje que es un percentil se mueve unas centésimas de una semana a otra
 aunque la empresa no cambie, así que tres ejes que bajan un poco dos fotos seguidas alcanzan para el aviso. No se
@@ -686,6 +702,21 @@ la imagen:
   la derecha.
 - Las etiquetas que van afuera de la barra salían del borde del eje. Hoy el eje deja un 12% de margen a la
   derecha.
+
+**Agregado el 2026-11-28 (pedido del usuario): en las ventanas de Diversificación el radar reemplaza al panel de
+datos.** Las cuatro ventanas (dividendos, sector, tipo de activo y región: `detalle_graph` en `DashMain.py`)
+tenían a la izquierda del gráfico un panel de texto con precio, Growth 5y, APR, Div Yield, Div Rate, P/E, Beta,
+Inst Score y Señal.
+
+- **En una acción** el panel muestra el radar de la última foto con la Señal debajo. Es el mismo dibujante y la
+  misma foto que "Análisis {symbol}", con el título "{symbol} / Valoración dd/mm". Sin foto queda "sin foto",
+  como TLT, que es ETF.
+- **FCI y Crypto conservan sus métricas** (Volatilidad, Sharpe, Max Drawdown, Profit Factor, Inst Score y Señal),
+  porque no tienen foto en `valoracion_historia`.
+- **La Señal debajo del radar es la de la foto, no la de hoy**, igual que en "Análisis" y en la grilla. El panel
+  viejo leía la Señal vigente de `market`, así que pueden no coincidir: T figura "→ NEUTRO (-1)" en la foto del
+  23/11 y "→ NEUTRO (+1)" en `market` el 28/11.
+- El panel mide 155 px de ancho. La figura es de 1,38 × 2,2 pulgadas a 110 dpi (151 px), con margen 0,3.
 
 ---
 
@@ -1244,6 +1275,16 @@ de 1 píxel, así que no se tocó el código. Con el punto corrido del centro, n
 - **Detalle:** "▲ CONSENSO (+4)" debajo del radar grande de PSEC, con historia y sin ella.
 - **Análisis:** la primera versión ponía el rótulo a una fracción fija del eje y quedaba encima de "Salud" y
   "Pasado". Corrida a puntos, queda debajo de los nombres en los cinco.
+
+**El radar en las ventanas de Diversificación (2026-11-28).** Se guardó la figura del panel de T, PSEC y TLT con
+la misma medida que usa la ventana:
+
+- T: "→ NEUTRO (-1)"; PSEC: "▲ CONSENSO (+4)". Los nombres de los ejes, el título y la Señal entran en los
+  151 px sin cortarse.
+- TLT: "sin foto".
+- La primera prueba, con el margen por defecto y el título en una línea, dejaba el radar de unos 60 px. Con
+  margen 0,3, el título en dos líneas y 2,2 pulgadas de alto, queda de unos 90 px.
+- No se abrió la ventana en la app: se probó la figura sola y el ancho del lienzo en Tk.
 
 ---
 
