@@ -216,6 +216,36 @@ foto semanal `valoracion_historia`.
 
 Detalle y medición: `plan-valoracion.md` § 7 y § 9.8.
 
+### La pantalla Historia de un símbolo (2026-11-28)
+
+Se abre con la opción **Historia** del menú de la columna Symbol, en el Screener, en la ventana Señal y en la de
+candidatos de YouTube (`_show_historia`, `Class_Screener.py`). **Solo lee: no cambia ningún cálculo.** Es el paso 1
+del plan de la regla del 13F (`10-Memoria/state-13f.md`).
+
+- **13F por trimestre**, de `fund_holdings` (`load_historia_13f` + `historia_13f` en `edgar_13f.py`). El trimestre
+  es el de presentación del 13F; dentro de él vale la última fila de cada fondo. Columnas: fondos, acciones y su
+  cambio, y cuántos fondos entran, suben, mantienen, bajan o salen.
+- **Los fondos sin 13F cargado no cuentan.** Si al fondo le falta el 13F de uno de los dos trimestres, no se sabe si
+  entró o salió: va a "Sin 13F ant" o "Sin 13F". La presencia se mide en `fund_holdings` (cualquier símbolo), no en
+  `fund_filings`.
+- **Buy% y Sell% con dos reglas.** "hoy" cuenta la operación guardada, como `market`: (NEW + BUY) / fondos y
+  SELL / fondos. "corr" es la corregida: (Entran + Suben) y (Bajan + Salen) sobre la suma de las cinco categorías.
+- **Elegir un trimestre lista los fondos que se movieron**, con las acciones de antes y de ahora. Los que mantienen
+  no se listan.
+- **Empresa por foto semanal**, de `valoracion_historia` (`load_radar` con `columnas`). Las columnas nuevas del 13F
+  y de la empresa se llenan desde la foto del 2026-11-30.
+- El encabezado muestra los valores de hoy en `market`, que salen de otra ventana: la última fila de cada fondo, de
+  cualquier trimestre.
+
+Medido en PSEC:
+
+| Dato | Valor |
+|---|---|
+| 13F Inst en `market` | 313 |
+| Fondos en 2026-T4 | 211 |
+| Fondos en 2026-T2 | 105, con 115 "Sin 13F": el hueco de carga de ese trimestre |
+| Buy% de 2026-T1 | 65,5% con la regla de hoy y 32,8% con la corregida |
+
 ### Quién recibe Señal y quién puede ser candidato (2026-11-23)
 
 | Grupo | `encartera` | Señal persistida | Candidato de compra para el agente IA |
@@ -249,3 +279,4 @@ menú de la columna Symbol del Screener, y recomprar la borra. Diseño y medici�
 | Versión | Fecha | Cambio |
 |---------|-------|--------|
 | 1.0 | 2026-07-01 | Creado — reemplaza spec-consenso como referencia de lectura |
+| 1.1 | 2026-11-28 | Pantalla Historia de un símbolo: el 13F por trimestre y las fotos de la empresa |
