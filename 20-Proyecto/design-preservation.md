@@ -434,7 +434,7 @@ y migración de los call-sites que seguían en `_log_stock` (incluidos "config c
 "REVISIÓN", que estaban fuera de `_preservation_run_vehiculo()` y la migración anterior no
 había tocado). Los handlers cuelgan del root y propagan, así que el logger escribe a archivo
 sin `addHandler` propio. Preservation pasa a tener su propio interruptor en el panel —
-patrón `feedback_loggers_por_modulo`.
+patrón de loggers por dominio (`AppOO/CLAUDE.md` § Patrón para agregar un nuevo agente, paso 4).
 
 ### 2. Dos intervalos independientes que pueden confundir al debuggear
 
