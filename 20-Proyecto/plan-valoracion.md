@@ -13,7 +13,8 @@ historial (§ 9.3). Quedan los montos de `DashMain.py`. **Etapa 2b hecha el 2026
 menú del Screener, la Señal de las ex-cartera y el filtro de `select_candidatos_ia`. Lo que midió está en § 9.4.
 **Decisiones 3, 4, 6 y 7 cerradas el 2026-11-25.** El FCF y la deuda de un emisor extranjero se convierten a la
 moneda de cotización en vez de apagarse (Decisión 7, § 9.5). La 4 se descartó después de medirla, y la 6 se deja
-como está. Queda abierta la 5.
+como está. Queda abierta la 5. **Decisión 5 cerrada el 2026-11-28** (§ 9.9): `Asset Management` sale de la
+exención de la trampa. PSEC queda trampa y su Señal baja de CONSENSO a TENDENCIA.
 **Etapa 4 hecha el 2026-11-27** (§ 9.6): el `Val` de la Señal es el voto de `valoracion()` y la letra de
 `categoriaActivo` ya no vota. Cambian 5 tags de 61.
 **Etapa 5a hecha el 2026-11-27** (§ 7b, § 9.7): el radar del símbolo entra en "Análisis {symbol}", junto a
@@ -90,6 +91,9 @@ En `Asset Management` y Real Estate el payout **no sirve como test**.
 exención la destapa, pero expone también a **~93 fondos cerrados** que Yahoo clasifica en la misma industria, que
 no se separan sin mirar el nombre y que ensucian las medianas de `Financial Services`. Queda como decisión abierta
 5. HASI también es `Asset Management` para Yahoo, así que tampoco entra a la prueba.
+
+**Cerrado el 2026-11-28 (Decisión 5, § 9.9):** `Asset Management` salió de la exención. PSEC queda trampa
+(cobertura 1,09). HASI ahora se mide y no es trampa (0,51).
 
 ### 0.3 Lo que no conviene usar
 
@@ -212,8 +216,11 @@ descarta los `None`, así que una empresa sin método no diluye la Señal.
   - Un denominador ≤ 0 cuenta como infinito: no cubre nada.
   - `cobertura` = la **menor** de las pruebas que hay. Alcanza con que una cubra el dividendo.
     `trampa = cobertura > 1`.
-  - Exentos: Real Estate, `Asset Management` y `Oil & Gas Midstream`. Pagan del FFO, del NII o del flujo
-    distribuible, no del EPS.
+  - Exentos: Real Estate y `Oil & Gas Midstream`. Pagan del FFO o del flujo distribuible, no del EPS.
+
+    **Revertido el 2026-11-28 para `Asset Management`** (Decisión 5, § 9.9). Estaba exenta porque las BDC pagan
+    del NII. Pero la exención tapaba a PSEC, que sí es trampa. Entre las BDC y las gestoras que quedan en esa
+    industria hay pocas trampas: 4 de 35.
 
   **Reemplazada el 2026-11-22 — antes era `payoutRatio > 1` fuera de Real Estate y Asset Management.** El payout de
   Yahoo divide por el EPS contable del último año. Una partida no recurrente lo dispara sin que el dividendo esté
@@ -537,6 +544,9 @@ arriba queda como estaba, porque fue la base de la decisión sobre HASI. Con la 
   `payout cubierto`, que se ve pero no se sugiere.
 - **HASI queda exenta** por ser `Asset Management`. No es que esté cubierta: no se mide (ver el matiz de
   PSEC en § 0.2).
+
+  **Matizado el 2026-11-28:** sin la exención, HASI se mide. Tiene cobertura 0,51, así que no es trampa
+  (§ 9.9).
 
 ---
 
@@ -1286,6 +1296,43 @@ la misma medida que usa la ventana:
   margen 0,3, el título en dos líneas y 2,2 pulgadas de alto, queda de unos 90 px.
 - No se abrió la ventana en la app: se probó la figura sola y el ancho del lienzo en Tk.
 
+### 9.9 Lo que midió la Decisión 5 (2026-11-28, cuenta Stock)
+
+Se quitó `Asset Management` de `INDUSTRIAS_SIN_PAYOUT` (`valoracion_radar.py`) y se comparó la exención contra
+la regla sin exención, con la función real. Todo de solo lectura.
+
+**En `market`: 207 filas en `Asset Management`, y 171 son fondos cerrados.** `cleanup_market` tendría que
+haberlas borrado y no lo hizo (BACKLOG 109). Sin la exención aparecen 100 trampas, y 96 son de esos fondos. Quedan
+36 BDC y gestoras, y 4 de ellas son trampa:
+
+| Símbolo | Cobertura | Voto `Val` |
+|---|---|---|
+| TPVG | 1,59 | 0 → 0 |
+| GSBD | 1,13 | −1 → −1 |
+| **PSEC** (cartera) | 1,09 | **+1 → 0** |
+| GBDC | 1,04 | −1 → −1 |
+
+**En cartera y ex-cartera (61 filas) cambia un solo tag:** PSEC pasa de `▲ CONSENSO (+4/6)` a
+`↗ TENDENCIA (+3/6)`, porque paga 109% de lo que gana. Los fondos cerrados no entran en esta cuenta: la Señal
+solo se calcula para cartera y ex-cartera.
+
+**El eje Dividendo del radar también cambia.** Usa la cobertura para medir si el dividendo se sostiene, y con la
+exención no la tenía:
+
+| Símbolo | Cobertura | Trampa | Eje Dividendo | Voto `Val` |
+|---|---|---|---|---|
+| PSEC (cartera) | 1,09 | sí | 0,99 → 0,66 | +1 → 0 |
+| PFLT (cartera) | 0,95 | no | 0,94 → 0,66 | 0 → 0 |
+| HASI (ex-cartera) | 0,51 | no | 0,54 → 0,69 | −1 → −1 |
+
+El eje Salud no cambia.
+
+**Cuándo se ve:**
+
+- La Señal, en la próxima pasada de `refresh_consenso_tags`.
+- El radar y `val_cobertura`, en la próxima foto semanal.
+- La foto del 23-11 queda como está.
+
 ---
 
 ## 10. Lo que NO se hace
@@ -1346,7 +1393,11 @@ la misma medida que usa la ventana:
    su FCF cubre el dividendo (Decisión 7). Con el trailing negativo se queda el forward. Y (a) vale también para
    la prueba 1 de la trampa: un forward que no sirve para valuar tampoco sirve para medir cobertura. Con eso CIG
    pasa a cobertura 0,48 por el trailing y deja de ser trampa.
-5. **El hueco de las BDC y fondos cerrados.** La exención de `Asset Management` tapa a PSEC, que sí es trampa
+5. ~~**El hueco de las BDC y fondos cerrados.**~~ **Cerrada el 2026-11-28: se quita la exención de
+   `Asset Management`, por decisión del usuario** (§ 9.9). No esperó a la limpieza: la Señal solo se calcula para
+   cartera y ex-cartera, y ahí el resultado es el mismo con fondos cerrados o sin ellos. El texto original queda
+   abajo.
+   **El hueco de las BDC y fondos cerrados.** La exención de `Asset Management` tapa a PSEC, que sí es trampa
    (§ 0.2). Quitarla expone a ~93 fondos cerrados que no se separan de las BDC sin usar el nombre, y el nombre
    no es criterio. Queda abierta hasta encontrar un campo de Yahoo que las distinga.
    **Matizada el 2026-11-25 — el criterio ya existe, y sale de EDGAR, no de Yahoo.** `cleanup_market` saca de
