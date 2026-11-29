@@ -51,8 +51,11 @@ público y un release reparte lo que esté en el dump: `mysqldump` no puede excl
 paso `[3/4]`, así que el hijo la recibe vacía y carga sus bancos. Ninguna tabla con datos la referencia: las dos que
 tienen clave foránea, `fin_accounts` y `fin_statement_imports`, también llegan vacías.
 
-Hasta el 2026-11-29 el paso `[4/4]` la incluía. Un `hijo_datos.sql` generado antes de esa fecha no se sube: se
-regenera con `export_hijo.bat`.
+`build_setup_hijo.bat`, el otro camino de instalación, sigue la misma regla: `fin_banks` va en el DDL de
+`02_tables.sql` y no en `03_data_referencia.sql`.
+
+Hasta el 2026-11-29 el paso `[4/4]` y `03_data_referencia.sql` la incluían. Un `hijo_datos.sql` generado antes de esa
+fecha no se sube: se regenera con `export_hijo.bat`.
 
 ## Qué se sube
 
