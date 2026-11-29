@@ -98,6 +98,36 @@ pague. Sale:
 `sync_market` aplica la misma regla en la Phase 1, así que lo que sale no vuelve a entrar. Regla completa:
 `CLAUDE.md` § "Universo de `market`".
 
+> Movido el 2026-11-29 desde `AppOO/CLAUDE.md` § "Universo de `market`", donde quedan las reglas.
+
+**La madurez se decide con una descarga nueva, nunca con `market.trazaDividends`.** La traza de la BD queda vieja
+cuando Yahoo no trae dividendos, porque `sync_dividend_status_screener` no la reescribe. Ejemplos: TLK, ITRN, HPP
+y UNIT terminan en 2021. Con esa traza se habrían borrado símbolos que pagan. La traza se arma con
+`get_yfinance` + `valoracion_historial`, el mismo armado que la categoría.
+
+**"Sigue pagando" mira también el año anterior.** El historial de yfinance de HMC, MUFG, KT y CEPU no trae los
+pagos de 2026, así que el dividendo de 12 meses sale 0 aunque la empresa pague. Por eso `dividendo_maduro` acepta
+lo pagado el año anterior.
+
+Desde el 2026-11-23 los años sin pago del final de la traza entran con 0. Antes, quien dejó de pagar en 2023
+tenía la traza 2019..2023 y 2026: el año anterior figuraba con pago y pasaba por maduro.
+
+**Quien empezó a pagar hace poco queda afuera hasta cumplir 3 años, y se decidió así a propósito.** Caso testigo:
+NOMD paga desde febrero de 2024, así que tiene 2 años completos y recién califica el 2027-01-01. Hoy no sale porque
+está en cartera. Se descartó bajar el umbral del universo a 2 años: `market` es para dividendo maduro. El rechazo no
+es permanente, porque `_EXCLUIDOS_DIAS` lo reevalúa a los 30 días y el símbolo entra solo al completar los 3 años.
+
+**Medido el 2026-11-23 sobre la cuenta Stock**, antes de la primera corrida:
+
+- 1.027 filas sujetas a la regla y 45 fuera de su alcance (cartera, `X`, `C`).
+- 72 sin sector en la BD; Yahoo lo confirma en 32.
+- 2 OTC: GLBZ y TAIT.
+- 147 fondos cerrados después de las otras exclusiones.
+- Unos 55 deslistados.
+- CEPU, HMC, KT y MUFG se salvan por la regla del año anterior.
+
+El conteo final sale en la línea `CleanupMarket:` de `agentes.log`.
+
 ---
 
 ## CATEGORIZACIÓN DE ACTIVOS (categoriaActivo)
