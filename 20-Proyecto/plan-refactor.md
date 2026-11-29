@@ -1,0 +1,238 @@
+# Plan — Refactor: mapa del código, reducción y graphify
+
+**Estado:** línea base medida el 2026-11-29 (§ 1). Fase 0 implementada: `weekly_report.py` guarda una fila por
+commit en `app_metrics`. Seguimiento en el BACKLOG 118 y en § 3.
+**Qué se decide:** cómo se reduce el código de AppOO sin cambiar comportamiento, en qué orden, y si graphify suma
+a la vista de conjunto antes de partir los archivos gigantes.
+**Fuera de alcance:**
+- Renombrar los 44 métodos con nombre repetido que son legítimos: overrides y lógica distinta (§ 1.3).
+- `_preservation_run_vehiculo` (F 102) y `_gains_capture_run` (F 101) sin un diseño propio en
+  [[design-preservation]] y [[design-gains-capture]]: deciden órdenes reales.
+- Los overrides de `IB` idénticos a su padre `IBClient`: van con el BACKLOG 58, que reemplaza `Class_Ibrks.py`.
+
+Relacionado: [[spec-autoremediation]] (la serie larga de métricas: `app_metrics`, BACKLOG 18, 19 y 22) ·
+[[ref-modelos-ia]] · [[spec-finanzas]]
+
+---
+
+## 0. ¿graphify mide la mejora del código?
+
+**No.** graphify describe estructura: nodos (clases y funciones), aristas (llamadas e imports), comunidades y
+"god nodes". No calcula complejidad, duplicación ni código muerto, y no compara una corrida contra otra.
+
+La mejora se mide con la línea base de § 1, re-medida al cerrar cada paso:
+
+| Herramienta | Qué mide |
+|---|---|
+| radon | Complejidad ciclomática por función (A a F) |
+| vulture | Código muerto: imports, variables, métodos y ramas sin uso |
+| jscpd | Bloques duplicados o casi duplicados, aunque no sean un método entero |
+| Inventario AST | Tamaño, funciones largas y nombres repetidos por clase |
+
+graphify entra después de la Fase 1, para decidir **por dónde partir** los archivos grandes.
+
+---
+
+## 1. Línea base — 2026-11-29
+
+Medida sobre los `.py` de AppOO del commit `63ccc3f` (`git archive`), sin `AppTest/`. Es la primera fila de
+`app_metrics` con este código.
+
+### 1.1 Tamaño y complejidad
+
+| Métrica | Valor |
+|---|---|
+| Archivos | 60 |
+| Líneas | 78.640 |
+| Clases | 93 |
+| Funciones y métodos | 2.254 |
+| Funciones de más de 100 líneas | 182 (38.780 líneas) |
+| Funciones de más de 200 líneas | 61 |
+| Complejidad promedio (radon) | B (6,13) |
+| Funciones D / E / F | 44 / 11 / 13 (68) |
+| Cuerpos duplicados exactos (≥ 8 líneas) | 16 grupos, 18 copias de más, 339 líneas |
+| Candidatos a código muerto (el nombre aparece una sola vez) | 78, sin confirmar |
+| vulture (confianza ≥ 60 %) | 251: 145 funciones y métodos, 59 variables, 39 atributos, 4 argumentos, 2 imports, 2 clases |
+| Nombres de método repetidos en varias clases | 65 |
+
+### 1.2 Lo más grande
+
+| Archivos más largos | Líneas | Funciones más largas | Líneas | Peor complejidad | radon |
+|---|---|---|---|---|---|
+| `Modulos_Mysql.py` | 9.692 | `setup_config` | 1.296 | `_preservation_run_vehiculo` | F (102) |
+| `Class_customer.py` | 8.068 | `car_ordenes_activas` | 940 | `_gains_capture_run` | F (101) |
+| `DashMain.py` | 6.735 | `detalle_graph` | 891 | `generate_alerts` | F (68) |
+| `Class_BotCryptoUI.py` | 5.888 | `window_estrategia` | 682 | `SantanderAr._extract_all` | F (57) |
+| `Class_Finance.py` | 5.057 | `_gains_capture_run` | 596 | `cleanup_market` | F (51) |
+
+### 1.3 Nombres de método repetidos — 65
+
+| Grupo | Nombres | Líneas | Qué se hace |
+|---|---|---|---|
+| Copia exacta | 8 | 149 | Se unifica (Fase 1) |
+| Casi copia (≥ 75 % igual) | 13 | 1.399 | Se unifica (Fase 1) |
+| Override (la clase hereda de otra del grupo) | 22 | 2.204 | Se deja: es herencia |
+| Mismo nombre, lógica distinta | 22 | 1.608 | Se deja: es Python |
+
+Dentro de los overrides, `_prepare_arguments_list`, `modify_order`, `place_orders` y
+`portfolio_account_positions` de `IB` (`Class_ApiIBrks.py`) son idénticos a los de `IBClient` (`Class_Ibrks.py`).
+Borrarlos no cambia nada en teoría, pero tocan órdenes reales y el padre se reemplaza en el BACKLOG 58: van ahí.
+
+### 1.4 Sin medir todavía
+
+- **jscpd:** duplicación entre bloques, no solo métodos enteros.
+
+---
+
+## 2. Fases
+
+Reglas para todas:
+
+- Un paso por commit.
+- El comportamiento no cambia.
+- Re-medir al cerrar cada paso y agregar la fila en § 3.
+- `vulture` sobre lo tocado.
+- Mapa código → doc del `CLAUDE.md`.
+
+### Fase 0 — Línea base reproducible
+
+**Implementada el 2026-11-29.** `CodeAnalysis/weekly_report.py` es el mismo script, reescrito: ya no escribe
+reportes en `CodeAnalysis/reports/`, guarda una fila por commit en `app_metrics` (diseño en
+[[spec-autoremediation]]) y muestra el delta contra la fila de código anterior.
+
+```
+python CodeAnalysis/weekly_report.py                 # mide HEAD y lo guarda
+python CodeAnalysis/weekly_report.py --commit SHA    # mide otro commit
+python CodeAnalysis/weekly_report.py --sin-guardar   # mide y muestra, sin escribir en la BD
+```
+
+1. **Mide un commit, no la carpeta.** `git archive` extrae los `.py` de `AppOO/` del commit a una carpeta temporal,
+   sin `AppTest/`. El `os.walk` anterior entraba en `.claude/worktrees/` y en archivos sin versionar: la corrida
+   W48 contó 168 archivos y 147.424 líneas, de los que 107 archivos y 68.784 líneas eran el worktree `hola-cbda5c`.
+   Los archivos se leen con `utf-8-sig`: el BOM de `test_configure.py` rompía el `ast.parse`.
+2. **vulture corre con `--min-confidence 60`.** Con 80 nunca informa funciones, métodos, clases ni variables
+   locales sin uso, porque vulture les da 60 %. Una variable al 100 % es un argumento sin uso y va a su columna.
+3. **Una columna por número que se sigue en el tiempo**: tamaño, funciones de más de 100 y 200 líneas, radon
+   (promedio y D/E/F), duplicación exacta, los cuatro grupos de nombres repetidos y vulture por tipo. Lo que hay
+   detrás de cada número (por archivo, bloques D/E/F, grupos, líneas de vulture, errores de lectura, versiones de
+   radon y vulture) va en la columna JSON `detalle`.
+4. **Medir es lectura** (unos 30 s por commit) y lo corre Claude con `--sin-guardar`. **Guardar escribe en la BD y
+   lo corre el usuario.**
+5. **jscpd es un comando aparte, que corre el usuario:**
+   `npx jscpd@5.4.3 --min-lines 8 --gitignore --reporters json --output <carpeta fuera de los repos> AppOO`.
+   Antes de la primera corrida, confirmar los flags con `--help`.
+6. Los scripts de una vez del scratchpad (`mapa_codigo.py`, `colisiones.py`) se descartan: su lógica está en
+   `weekly_report.py`.
+
+**Verificación:**
+
+- `63ccc3f` reproduce § 1: 60 archivos, 78.640 líneas, radon 6,13 y 44 / 11 / 13, 339 líneas duplicadas,
+  8 / 13 / 22 / 22 nombres repetidos y 251 hallazgos de vulture.
+- Los commits de la rama `Appoo` vigentes en las corridas W12 (`d191e0e`) y W13 (`caa623c`) reproducen exacto sus
+  JSON: 50.279 y 51.633 líneas, 1.294 y 1.351 funciones, y 63 y 64 hallazgos de vulture al 80 %. Por eso los
+  reportes se borran: todo lo que guardaban se vuelve a medir desde git.
+
+### Fase 1 — Unificar las 21 copias
+
+Orden por riesgo, de menor a mayor.
+
+| Paso | Qué | Dónde | Riesgo | Cómo se verifica |
+|---|---|---|---|---|
+| 1a | `_words_to_lines` ×4, `_is_date` ×4, `preview` ×7 | Parsers de bancos en `Class_Finance.py`: `BbvaArCuenta`, `BbvaArTarjeta`, `CitibankUs`, `SantanderAr`, `BdvVes`, `BinanceC2c`, `BinancePay` | Bajo: lee extractos, sin órdenes | El mismo extracto da las mismas filas antes y después |
+| 1b | `_build` ×5 (339 líneas) | Tablas de Finanzas: `FinancePanel`, `_TxnTable`, `_CommitmentsTable`, `_CoverageTable`, `_FlowTable` | Bajo: UI | Captura de cada tabla antes y después |
+| 1c | `_center` ×2, `disable_mousewheel` ×2, `obtener_resumen` ×3 | Popups de `Class_Finance.py`; `CustomTreeview` y `WidgetVehiculo` (`Class_customer.py`); `AnalisisStock`, `AnalisisCrypto` y `AnalisisFCI` (`Class_Analisis.py`) | Bajo | El resumen de cada análisis es idéntico |
+| 1d | `_initialize_socket` ×2 | `BinanceStreamClient` y `BinanceWSApiClient` (`Class_ApiBinnace.py`) | Medio: es el stream de Binance | El stream conecta y reconecta después de un corte |
+| 1e | Modelos Buy y Sell: `load_modelo`, `_cargar_params_bd`, `entrenar_modelo`, `cargar_datos`, `aplanar_datos_tecnicos`, `predecir_modelo`, `predecir_oportunidades`, `convertir_dataset_entrenamiento`, `metricas_de_clases`, `calcular_feature_importance` | `Class_IA_modelos.py` | Medio: alimenta Oportunidades | El mismo CSV da las mismas predicciones, sin reentrenar. Doc: [[ref-modelos-ia]] |
+| 1f | `_call_claude`, `_load_params` | `AgentManager` (`Class_AgentManager.py`) y `ClassAgenteIA` (`Class_DashBot.py`) | Alto: los llaman `_claude_preservation_eval`, `_claude_ia_eval` y `_gains_capture_claude_eval` | Solo en ese commit, fuera de horario de mercado. El mismo prompt da la misma respuesta parseada |
+
+**Metas:** 21 nombres copiados a 0 y 339 líneas de duplicación exacta a 0.
+
+### Fase 1b — Código muerto
+
+1. Los 78 candidatos se cruzan con `vulture --min-confidence 60` sobre todo AppOO.
+2. Se busca cada nombre en `AppTest/` y en los llamados por nombre: callbacks de Tk, `getattr`, `register_threads`
+   y `@wait_rate`.
+3. Hallazgos ya confirmados con la W48, que no son del worktree:
+   - **`umbral_observacion`** (`Class_DashBot.py:3714` y `:4013`): el parámetro llega desde la config del modelo
+     (`SellumbralObserv`, `BuyumbralObserv`, `umbralObserv`), pero la banda de observación está comentada en los
+     dos evaluadores. La cadena entera está muerta, junto con la rama `umbral_max` de `filtrar_por_confianza`.
+   - **`parser` y `MonthLocator`** (`Modulos_python.py:65` y `:111`): ningún módulo los usa, tampoco
+     `Batch_reproceso_insert_performan.py`, que importa con `*`.
+   - **`ev`** (`Class_gestion.py:917` y `:928`): falso positivo. Es el evento que Tk pasa al callback.
+4. La lista confirmada va a § 3. **El usuario decide qué se borra.** Se borra por archivo, un commit cada uno.
+5. Si una columna de BD queda sin uso, se marca muerta en su comentario y se propone el `DROP`, que ejecuta el
+   usuario.
+
+### Fase 2 — Instalar graphify
+
+Va después de la Fase 1: con las copias unificadas, el grafo no muestra conexiones falsas.
+
+| # | Condición | Por qué |
+|---|---|---|
+| 1 | Verificar el repo canónico, la licencia y que el paquete `graphifyy` de PyPI salga de ese repo. Si no cierra, no se instala | Hay dos repos con el nombre, y un nombre con doble "y" es terreno de typosquatting |
+| 2 | Entorno propio, `uv tool install graphifyy`. Nunca en el `.venv` de la app | No mezclar dependencias con la app que opera |
+| 3 | La entrada es una carpeta de staging fuera de los repos, con la copia de `git ls-files "*.py"` de AppOO. Nunca la carpeta AppOO | `AppOO/Doc/` es `20-Proyecto/`: graphify manda los `.md` a la API de Claude. `10-Memoria/` nunca entra |
+| 4 | La salida (`graphify-out/`) queda fuera de los repos | MyPython y el vault son públicos |
+| 5 | Sin el bloque que propone para `~/.claude/CLAUDE.md`, sin `graphify hook install` y sin `--watch` | El `CLAUDE.md` global es solo convenciones de código, y nada corre en background sin pedirlo |
+| 6 | Solo código: el AST se arma local con tree-sitter, sin API. Si con solo `.py` pide clave de API, se corta | Sin costo y sin datos afuera |
+| 7 | El MCP (`--mcp`) no entra en este paso | Se decide después de ver si sirve |
+| 8 | La instalación y la primera corrida las ejecuta el usuario, con los comandos que entrega Claude | Autonomía del usuario |
+
+**Criterio de utilidad:** el `GRAPH_REPORT.md` tiene que decir algo que § 1 no dice: comunidades dentro de
+`Modulos_Mysql.py`, `Class_customer.py` y `DashMain.py` que sirvan de corte. Si solo repite que son grandes, se
+desinstala (`uv tool uninstall graphifyy`), se borra la salida y la fase se cierra así.
+
+**Re-corridas:** a mano, sobre la carpeta de staging refrescada.
+
+### Fase 3 — Partir los gigantes
+
+- Con las comunidades de graphify y la línea base, se hace **una propuesta por archivo**. Empieza
+  `Modulos_Mysql.py` (9.692 líneas): es la capa de BD y ya está separada en clases por dominio.
+- **Cada partición es su propio diseño, con su ítem de BACKLOG.** Mueve imports en toda la app, pero no cambia el
+  comportamiento.
+
+---
+
+## 3. Seguimiento
+
+**La serie vive en `app_metrics`**, una fila por commit medido. Al cerrar cada paso se mide su commit y se agrega
+la fila de hito acá abajo.
+
+**Serie previa, cargada desde git.** Arranca en octubre de 2025: antes, `AppOO/` no tenía `.py`. Hasta el
+2026-04-04 sale de la rama `Appoo` y después de `main`. Se mide el último commit de cada mes más los de las corridas
+semanales viejas (W12, W13, W19, W24 y W28). Cargada el 2026-11-29: 20 commits, de `b652ffd` (2025-10-25) a
+`63ccc3f`. El único error de lectura es `tempCodeRunnerFile.py` en `b652ffd`, versionado ese día y sin parsear.
+
+Lo que muestra, de octubre de 2025 a la línea base: las líneas se multiplican por 3,2 (24.581 → 78.640), radon
+promedio sube de 4,16 a 6,13, las funciones F pasan de 0 a 13 y vulture funciones de 86 a 145. La duplicación exacta
+tocó su pico en julio y agosto (421 líneas) y bajó a 339.
+
+```sql
+SELECT LEFT(commit_sha, 7) AS commit_sha, fecha_codigo, archivos, lineas, funciones, func_100, cc_promedio,
+       cc_d, cc_e, cc_f, dup_lineas, rep_copia, rep_casi, vulture_funciones, vulture_total
+FROM app_metrics
+ORDER BY fecha_codigo;
+```
+
+**Hitos desde la línea base:**
+
+| Fecha | Hito | Commit | Archivos | Líneas | Funciones | > 100 lín | D / E / F | Dup. exacta (lín) | Copias (de 21) | vulture funciones |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-29 | Línea base | `63ccc3f` | 60 | 78.640 | 2.254 | 182 | 44 / 11 / 13 | 339 | 21 | 145 |
+
+**Metas:**
+
+- Copias: 0, sin contar los overrides de `IB`, que van al BACKLOG 58.
+- Duplicación exacta: 0 líneas.
+- Funciones F: menos de 13, sin tocar Preservation ni GainsCapture.
+- Líneas: sin meta propia. Bajan como consecuencia.
+
+---
+
+## Historial
+
+| Versión | Fecha | Cambio |
+|---|---|---|
+| 1.0 | 2026-11-29 | Creación: línea base, fases 0 a 3 y seguimiento. BACKLOG 118 |
+| 1.1 | 2026-11-29 | La corrida W48 de `weekly_report.py` confirma que el worktree duplica el conteo y que vulture con 80 no ve métodos. Primeros hallazgos de código muerto en la Fase 1b |
+| 1.2 | 2026-11-29 | Fase 0 implementada, con otro enfoque que el de la 1.0: `weekly_report.py` no extiende los reportes JSON, guarda una fila por commit en `app_metrics` y mide con `git archive`, no con `git ls-files`. La serie previa de § 3 deja de ser la tabla de los JSON (medían la carpeta) y se carga midiendo los commits desde octubre de 2025. La línea base pasa a 78.640 líneas, la medida exacta de `63ccc3f`, y la columna "Muertos (cand.)" pasa a vulture funciones |

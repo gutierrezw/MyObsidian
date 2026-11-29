@@ -25,6 +25,7 @@
 | [[20-Proyecto/ref-diaria-performa\|Diaria y performance]] | Cómo se arman `diaria_performance` y `performa_inversion`: `carry_forward`, validador, huecos y el gráfico |
 | [[20-Proyecto/ref-modelos-ia\|Class IA Modelos]] | Clases del motor IA |
 | [[20-Proyecto/PROJECT_INSTRUCTIONS\|Project Instructions]] | Instrucciones generales |
+| [[20-Proyecto/plan-refactor\|Refactor]] | Reducir código sin cambiar comportamiento: línea base medida, unificar las 21 copias, código muerto, graphify con condiciones y seguimiento por paso |
 
 ### Modelos de decisión IA
 | Doc | Descripción |
