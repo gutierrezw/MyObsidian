@@ -9,7 +9,7 @@ serie y de la categoría para los cuatro lugares. Lo que midió está en § 9.2.
 (`sync_valoracion_semanal` y `Agente_ValoracionSemanal`): `ALTER` de § 5 aplicado y primera foto tomada, 1.354
 filas. Lo que midió está en § 9.3, con un defecto que la foto destapó: Yahoo devuelve el trailing en 0 para
 empresas que pagan, y con ese 0 se decidía "no paga". **Cerrado el 2026-11-23** (`0e13a6a`): si paga lo decide el
-historial (§ 9.3). Quedan los montos de `DashMain.py`. **Etapa 2b hecha el 2026-11-23** (§ 5b): `set_reingreso`, el
+historial (§ 9.3), y desde el 2026-11-29 también en el panel de dividendos de `DashMain.py`. **Etapa 2b hecha el 2026-11-23** (§ 5b): `set_reingreso`, el
 menú del Screener, la Señal de las ex-cartera y el filtro de `select_candidatos_ia`. Lo que midió está en § 9.4.
 **Decisiones 3, 4, 6 y 7 cerradas el 2026-11-25.** El FCF y la deuda de un emisor extranjero se convierten a la
 moneda de cotización en vez de apagarse (Decisión 7, § 9.5). La 4 se descartó después de medirla, y la 6 se deja
@@ -179,7 +179,7 @@ Inventario de los lugares que la rompen o la rozan:
 | `valoracion_radar` (prueba del FCF en la trampa, eje Salud) | Hasta el 2026-11-25 tenía la guarda `_misma_moneda`, que con monedas distintas apagaba el componente. Hoy `_en_cotizacion` convierte `freeCashflow` y `totalDebt` con `fx_balance`, que `sync_valoracion_semanal` baja con `tipos_de_cambio` (`Class_Screener.py`). Sin tasa, el componente no entra; nunca se usa 1 | **Cerrado 2026-11-25** (Decisión 7 del plan). El respaldo del trailing para `dividendRate` sigue exigiendo misma moneda, porque es un dato por acción |
 | Columnas `Free CF` / `Total Debt` / `Ann Div $` del Screener | Muestran el dato en la moneda del balance, junto a `Fin Cur` | Correcto: no divide |
 | `forwardPE` / `priceToBook` de Yahoo | Heredan la unidad del EPS o del valor libro | **Cerrado 2026-11-25: se deja así** (Decisión 4 del plan). ENIC es el único error de unidad medido. Las otras 41 filas fuera de rango tienen un trailing deprimido o inflado, y la guarda que se probó creaba 6 trampas falsas |
-| `detalle_dividendos` (`DashMain.py`) | Calcula con `dividendRate`; el trailing solo actúa como filtro | Correcto |
+| `detalle_dividendos`, `detalle_sector` y `detalle_activo` (`DashMain.py`) | Calculan con `dividendRate`; el trailing solo actuaba como filtro | Correcto. **Desde el 2026-11-29 el filtro es `paga_dividendo`** (§ 9.3) |
 
 **Cerrado el 2026-11-23, adelantando la etapa 3.** `serie_rendimiento_anual` se había comiteado en la etapa 1 sin
 llamadores, así que era una cuarta copia de la serie: las dos de arriba, el gráfico y `dividends_rendimiento.py`.
@@ -1134,8 +1134,15 @@ El detalle está en `CLAUDE.md` § "Columnas con semántica propia", fila `categ
     termina el 2026-08-19. Anotado en BACKLOG 111.
   - Las 12 con `dividendRate` vacío que pasan a `I`/`S` son preferentes, fondos y productos estructurados que
     `CleanupMarket` saca del universo.
-- **Quedan los montos de `DashMain.py`**: el panel calcula dividendos con el trailing en cuatro lugares. Va en un
-  commit aparte, después de medir cuántas posiciones de cartera tienen trailing 0 con `dividendRate > 0`.
+- **Montos de `DashMain.py`, cerrado el 2026-11-29.** El panel de dividendos (`detalle_dividendos`,
+  `detalle_sector` y `detalle_activo`) usaba el trailing como filtro: con trailing 0 la posición no sumaba
+  dividendos. Hoy decide `paga_dividendo(traza, tasa)` (`valoracion_radar.py`), que es `_paga_dividendo` sobre
+  `market.trazaDividends`; sin dato, o si el historial y `dividendRate` se contradicen, decide `dividendRate > 0`.
+  - **Preventivo:** de las 39 posiciones de cartera ninguna tenía trailing 0 con `dividendRate > 0`, y con la
+    regla nueva siguen pagando las mismas 24.
+  - **Límite:** una suspensión del pago se ve tarde. `_sigue_pagando` mira también el año anterior, y la traza de
+    `market` puede estar vieja (`sync_dividend_status_screener` no la reescribe si Yahoo no trae dividendos). El
+    monto sigue siendo `dividendRate`.
 
 ### 9.4 Lo que midió la etapa 2b (2026-11-23, cuenta Stock)
 
