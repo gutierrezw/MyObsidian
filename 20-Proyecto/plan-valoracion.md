@@ -143,12 +143,56 @@ Consecuencias en el diseño:
   ENB, TU, BABA y RELX; en ex-cartera BTI. CIG figura con un yield de 70% (8,5% real) y BABA con 8,9% (1,3%
   real): el `+1` del `Val` viejo de CIG sale de ahí. Lo cierra la etapa 3, que arma la serie con
   `serie_rendimiento_anual` en la moneda de cotización. La regla general vive en `AppOO/CLAUDE.md` § "Moneda
-  de los datos de Yahoo".
+  de los datos de Yahoo"; dónde la tocaba la app, en § 0.6.
 - **El forward EPS se usa igual, con un riesgo anotado.** ENIC (539×) es un error de unidad seguro y le da un
   `+1` falso. CIG (forward 0,03 contra trailing 0,31; `forwardPE` 58,67 contra `trailingPE` 5,68) y CRESY
   (0,186 contra 1,55) votan `−1` y marcan trampa por un único número de analista. VALE (1,809 contra 0,16) es
   plausible: el trailing está deprimido. **Decisión 4, cerrada el 2026-11-25: se deja así.** Medido, el rango
   [0,2 ; 5] atrapa sobre todo trailings distorsionados por partidas únicas, no forwards mal cargados.
+
+### 0.6 La regla de moneda en el resto de la app (medido 2026-11-23)
+
+> Movido el 2026-11-29 desde `AppOO/CLAUDE.md` § "Moneda de los datos de Yahoo", donde quedan la regla y la tabla de
+> campos. Se dejaron afuera dos tramos que ya estaban enteros acá: el detalle del sesgo de `categoriaActivo` (§ 0.5) y
+> los 62 símbolos medidos al cerrar la etapa 3 (§ 9.2).
+
+**Medido el 2026-11-23** sobre la cuenta de Stock, sin `X` ni `C`:
+
+- 1.200 filas son USD/USD.
+- **70 tienen el balance en otra moneda, repartidas en 15 monedas.**
+- 84 no traen `financialCurrency`.
+- En cartera hay 12 con balance en 5 monedas:
+  - CAD: ENB, SNDL, TU
+  - BRL: ABEV, CIG, PBR, TIMB, VALE
+  - EUR: NOMD, UL
+  - CNY: BABA
+  - GBP: RELX
+- El cociente `trailingAnnualDividendRate / dividendRate` **reproduce el tipo de cambio**: CAD 1,43 contra un 1/fx de
+  1,43; GBP 0,76 contra 0,76. Esa diferencia no es ruido: es la moneda.
+
+Inventario de los lugares que la rompen o la rozan:
+
+| Lugar | Qué hace | Estado |
+|---|---|---|
+| `sync_dividend_status_screener` (`Class_Screener.py:3372`) y `rendimiento_dividends` (`Class_customer.py:3083`) | Ponían `trailingAnnualDividendRate / precio` como último año de la serie. Con esa serie escriben `categoriaActivo`: el primero en ex-cartera, el segundo en cartera | **Cerrado 2026-11-23.** Los dos llaman a `valoracion_historial`. El sesgo que cargaban está en § 0.5 |
+| Gráfico de dividendos del Screener (`Class_Screener.py:1263`) y del popup de cartera | Calculaba el mismo cociente, pero solo para mostrar | **Cerrado 2026-11-23.** Dibuja la serie y la banda de `valoracion_historial` |
+| `valoracion_radar` (prueba del FCF en la trampa, eje Salud) | Hasta el 2026-11-25 tenía la guarda `_misma_moneda`, que con monedas distintas apagaba el componente. Hoy `_en_cotizacion` convierte `freeCashflow` y `totalDebt` con `fx_balance`, que `sync_valoracion_semanal` baja con `tipos_de_cambio` (`Class_Screener.py`). Sin tasa, el componente no entra; nunca se usa 1 | **Cerrado 2026-11-25** (Decisión 7 del plan). El respaldo del trailing para `dividendRate` sigue exigiendo misma moneda, porque es un dato por acción |
+| Columnas `Free CF` / `Total Debt` / `Ann Div $` del Screener | Muestran el dato en la moneda del balance, junto a `Fin Cur` | Correcto: no divide |
+| `forwardPE` / `priceToBook` de Yahoo | Heredan la unidad del EPS o del valor libro | **Cerrado 2026-11-25: se deja así** (Decisión 4 del plan). ENIC es el único error de unidad medido. Las otras 41 filas fuera de rango tienen un trailing deprimido o inflado, y la guarda que se probó creaba 6 trampas falsas |
+| `detalle_dividendos` (`DashMain.py`) | Calcula con `dividendRate`; el trailing solo actúa como filtro | Correcto |
+
+**Cerrado el 2026-11-23, adelantando la etapa 3.** `serie_rendimiento_anual` se había comiteado en la etapa 1 sin
+llamadores, así que era una cuarta copia de la serie: las dos de arriba, el gráfico y `dividends_rendimiento.py`.
+Hoy hay un solo armado, `valoracion_historial(info, datos)` (`AppValuations/valoracion_radar.py`), y lo usan los
+cuatro lugares: la categoría de cartera, la de ex-cartera, el gráfico del Screener y el del popup de cartera.
+`dividends_rendimiento.py` se borró porque nadie lo importaba.
+
+- **El año en curso** es el dividendo de 12 meses del historial sobre el último cierre, en la moneda de cotización.
+- **La media** es la de los años completos. Antes entraba el año en curso, que es justo el valor que se compara.
+- **La categoría** es la de `valoracion()["categoria"]`. Si la traza tiene menos de 3 años completos o el dividendo
+  no es coherente, devuelve `None` y se conserva la categoría vigente.
+- **El gráfico** dibuja la media y la banda de ±10% del voto. Antes dibujaba la media ± un desvío de la serie, una
+  banda que nada usaba. El resultado medido está en § 9.2.
 
 ---
 
