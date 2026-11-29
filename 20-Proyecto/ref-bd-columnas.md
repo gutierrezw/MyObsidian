@@ -537,6 +537,17 @@ cuando la deuda real era 6.900 (IB 6.462 + Binance 410), inflando el capital pro
 se lee de `DataHub.manager_GyP[vehiculo]["Debit"]`, la fuente de la barra `Deuda Total`, que `kpi_snapshot` persiste
 cada 30s en `stock_debit` y `crypto_debit` para que el valor sobreviva a que el broker esté fuera de línea.
 
+> Movido el 2026-11-29 desde `AppOO/CLAUDE.md` § "Tipos de columna", donde queda la regla.
+
+**Un `MODIFY COLUMN` copia el tipo de `SHOW CREATE TABLE`, nunca lo infiere.** MySQL no permite cambiar
+solo el comentario de una columna: `MODIFY` obliga a repetir la definición entera, así que un tipo
+adivinado **convierte los datos en silencio**. Caso real del 2026-09-21: para ponerle el `COMMENT` a
+`inversion.deuda` se emitió `DECIMAL(18,8) NOT NULL` sobre una columna que era `float` nullable →
+7 warnings 1265 (redondeo en la 8ª decimal de las 114 filas) y la columna con un tipo distinto al del
+resto de la tabla. El valor no se dañó de forma material, pero el `ALTER` de reversión no estaba
+planificado. La secuencia correcta es: `SHOW CREATE TABLE` primero, copiar la definición literal,
+agregarle el `COMMENT`, y recién entonces ejecutar.
+
 
 ## `ib_flex_trades.exec_id`
 
@@ -626,3 +637,71 @@ Dos tramos mas del mismo hecho, cerrados el 2026-10-10:
   reinserto los 188 trades de 2026 de los 12 pares con la fechahora corrida una hora exacta; de esos 188,
   **174 ya existian por (cuenta, simbolo, idtrans) y 14 eran reales**. `DashMain.py:801` (websocket) sigue
   validando por hash — mismo riesgo, no tocado porque es el camino en vivo.
+
+
+## Índices únicos de `market` y `funds` (2026-11-07)
+
+> Movido el 2026-11-29 desde `AppOO/CLAUDE.md` § "Índices críticos", donde quedan la tabla de índices y las reglas
+> de `MarketScreen`.
+
+**`market` admitía dos filas del mismo símbolo, y la duplicada quedaba invisible** (2026-11-07).
+Medido: FIRY era el único caso sobre 1.360 filas — ids 1466 y 1807, idénticas salvo `cusip`,
+`sharesOutstanding`, `floatShares` y `lastDividendValue`, que solo traía la vieja.
+
+**La columna `account` es original de la tabla; lo que faltaba era pasarla.** `insert()` arma la lista
+de columnas desde `upd`, así que un llamador que no la incluya produce una fila con `account` NULL
+aunque la columna exista desde el día uno. No es un agujero nuevo: en el snapshot más viejo del repo
+(`68c45a6`, 2025-10-26) el insert de `dividends_en_market_stock` ya iba sin `account`. Una fila sin
+cuenta es invisible para `load_symbols(account)` y `select(account=...)`, así que la fase 1 del
+Screener la inserta de nuevo.
+
+**Hay un segundo camino y no se puede decidir cuál disparó.** `select()` devuelve `[], []` cuando
+falla, y `update_tabla_market` lee eso como "no existe" → inserta: un error transitorio de BD durante
+el `select` genera la fila duplicada sin dejar rastro. El orden de los ids favorece este segundo
+camino — la fila **vieja** (1466) es la que tiene `cusip` y `floatShares`, que los escriben caminos
+filtrados por `account`; si la huérfana hubiera nacido primero, esos datos habrían caído en la nueva.
+
+Nada lo impedía en ningún caso: el índice `(account, symbol)` existía pero **no era único**. Eso es
+lo que cubre las dos vías.
+
+Y quedaba invisible porque `update()` **sin `account` arma `WHERE symbol=%s`**, que pisa las dos
+filas: por eso las dos traían el mismo `timestamp` al microsegundo y el mismo `inst_score`. El
+duplicado no se notaba porque algo lo mantenía sincronizado.
+
+Hoy `insert()` recibe `account` y `dividends_en_market_stock` lo pasa en el insert y en el update.
+Se conserva la fila **con `cusip`** — sin cusip la posición 13F se descarta al cargar.
+
+**El segundo camino quedó cerrado el 2026-11-07, y no con "update primero, insert si no actualizó":
+`update()` tenía la misma confusión.** Devolvía `False` tanto si la fila no existía como si la BD
+falló, así que mover la decisión sin separar los dos casos solo movía el defecto de método. Hoy
+`update()` devuelve **`True` / `False` / `None` en error** y `update_tabla_market` corta en `None`
+sin insertar nada.
+
+La existencia la decide el **rowcount del UPDATE**, no un `SELECT` previo: `update()` siempre escribe
+`timestamp` con `datetime.now()`, así que **rowcount ≥ 1 cuando la fila existe** → rowcount 0 solo
+puede ser "no existe". El `select()` desapareció del camino, que ahora hace **una consulta menos por
+símbolo**.
+
+Devolver `None` es seguro porque de los 8 llamadores de `update()` **solo `Class_InstitucionalScore.py:141`
+lee el retorno** (`if ok: updated += 1`), y `None` es falsy exactamente como el viejo `False`. El
+contrato `[], []` de `select()` **se dejó intacto a propósito**: tiene 11 llamadores y hacerlo `raise`
+o devolver `None, None` los rompe a todos. Lo que sí cambió es que los tres `except` de `MarketScreen`
+pasaron de `print()` a `_logger.error`, así que un fallo de BD deja rastro en el log rotativo
+(el logger `Mysql` está en ERROR, que es justo el nivel que llega).
+
+**`funds` tenía 188.823 filas basura: el `INSERT IGNORE` no tenía nada que ignorar** (2026-11-07).
+`bulk_insert_edgar_funds` reinserta el padrón EDGAR completo en cada corrida de `sync_edgar_funds`
+—mensual— y la tabla no tenía clave única, así que acumuló **22 copias de cada uno de los 8.992
+fondos**: 197.815 filas, un solo nombre por cik (reinserción pura, no renames).
+
+No corrompía nada. `get_fund_id_by_cik` hace `SELECT id FROM funds WHERE cik = %s` + `fetchone()` sin
+`ORDER BY`, y en la práctica devolvía siempre el `id` más bajo: los 7.887 `fund_id` que usa
+`fund_holdings` eran **todos** el `MIN(id)` de su cik, así que el borrado quedó sin huérfanos.
+Saneado a 8.992 filas y cerrado con `uq_funds_cik`, que es el arreglo de código — el `INSERT IGNORE`
+ya estaba bien escrito, le faltaba contra qué colisionar.
+
+
+## `sys_objeto`
+
+**`sys_objeto` ids 8 y 9 eran el mismo blob de icono** (60.797 bytes, `usamodulo='globales.py'`).
+Borrado el 9. Inocuo, se registra para no volver a investigarlo.
