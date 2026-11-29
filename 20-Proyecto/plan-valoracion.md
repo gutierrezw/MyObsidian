@@ -1131,7 +1131,11 @@ El detalle está en `CLAUDE.md` § "Columnas con semántica propia", fila `categ
     suspendieron o espaciaron el pago, como JACK, BLMN, CNMD y SKM: pagaron en 2025 y nada en los últimos 12 meses,
     así que "siguen pagando" pero no tienen rendimiento que comparar. Conservar la `N` es lo correcto para ellos.
   - **BKH y WBS pagan y quedan en `N` por el dato de Yahoo:** la traza de BKH trae solo 2026 y la descarga de WBS
-    termina el 2026-08-19. Anotado en BACKLOG 111.
+    termina el 2026-08-19. BACKLOG 111, cerrado el 2026-11-29: el corte es de Yahoo, que ya no los cotiza, y se
+    verifica en el control de `CleanupMarket` (BACKLOG 109).
+  - **Límite de la fuente, no del código:** el historial de yfinance de HMC, MUFG, TAK, KT y CEPU no trae los pagos
+    de 2026. `dividendo_maduro` lo cubre mirando el año anterior, pero el rendimiento del año en curso de esos
+    símbolos sale 0 en `valoracion_historial`.
   - Las 12 con `dividendRate` vacío que pasan a `I`/`S` son preferentes, fondos y productos estructurados que
     `CleanupMarket` saca del universo.
 - **Montos de `DashMain.py`, cerrado el 2026-11-29.** El panel de dividendos (`detalle_dividendos`,
