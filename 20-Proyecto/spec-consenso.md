@@ -207,7 +207,7 @@ Los XMLs 13F usan CUSIP como identificador. La resolución a ticker se hace en d
 | ΔPut | `delta_put_shares` | EDGAR calc | PUT Q4 − PUT Q3 → cobertura bajista creciente/decreciente |
 | +Nuevos | `new_entrants` | EDGAR | Fondos que abrieron posición por 1ra vez en Q4 (operation='NEW') |
 | -Salidas | `full_exits` | EDGAR calc | Fondos en Q3 que no presentaron Q4 (salida silenciosa) |
-| 13F Value | `fh_total_value` | EDGAR | Valor total posiciones STK (miles USD) |
+| 13F Value | `fh_total_value` | EDGAR | Valor total posiciones STK (USD; hasta el 2026-11-29 venía multiplicado por 1.000) |
 | Top Holder | `inst_top_holder` | Yahoo | Nombre del mayor fondo institucional |
 
 ### Usadas "tras bambalinas" — scoring y votos, no visibles como columna
