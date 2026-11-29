@@ -240,7 +240,6 @@ Configurar desde el menú de la app (vehículo `ClaudeAPIC`, `ClaudeAPIP`, etc.)
 | `diaria_cnv` | Histórico de precios FCI (CNV) — crítico para TWR |
 | `split` | Histórico de splits bursátiles |
 | `sys_objeto` | Catálogo de objetos del sistema |
-| `fin_banks` | Credenciales bancos — **editar con las del hijo** |
 | `fin_categories` | Categorías de gastos finanzas personales |
 | `fin_import_rules` | Reglas de importación finanzas |
 
@@ -257,6 +256,7 @@ Configurar desde el menú de la app (vehículo `ClaudeAPIC`, `ClaudeAPIP`, etc.)
 | `otros_activos` | FCI, ARS y otros activos del hijo |
 | `extractos` | Extractos FCI mensuales |
 | `trazaplan` | Trazabilidad del plan |
+| `fin_banks` | Bancos del hijo, con su login. No viene del padre porque guarda credenciales (desde 2026-11-29) |
 | `fin_accounts` | Cuentas finanzas personales del hijo |
 | `fin_exchange_rates` | Tipos de cambio (auto) |
 | `fin_statement_imports` | Importaciones de extractos |

@@ -1,0 +1,85 @@
+---
+tipo: ref
+modulo: release
+version: 1.0
+fecha: 2026-11-29
+status: activo
+---
+
+# Release de AppOO
+
+> Cómo se arma un release de AppOO y qué lleva para la versión hijo. Movido el 2026-11-29 desde `AppOO/CLAUDE.md`
+> § "Procedimiento de release", donde quedan las tres reglas que no se pueden saltear. Lo que instala el hijo con
+> esos archivos está en [[ref-instalacion-hijo]].
+
+## Pasos
+
+1. **`version.py`:** actualizar `VERSION = "10.x.x"` y `RELEASE_DATE = "YYYY-MM-DD"` y comitear.
+2. `git tag -a vX.X.X -m "vX.X.X — descripción"`
+3. `git push && git push --tags`
+4. `gh release create vX.X.X --title "AppOO vX.X.X" --notes "..." --repo gutierrezw/MyPython`
+5. `buildExe.bat` genera el binario en `deploy\AppOO.exe`. Sus rutas fijas no se tocan (`ref-buildexe` en la
+   memoria).
+6. `AppTest\export_hijo.bat` arma `deploy\AppOO_hijo\` (exe y perfiles, con `hijo.json` como `main.json`) y
+   `deploy\setup_hijo\` (archivos de instalación y los dos dumps). Pide la clave de MySQL dos veces, una por dump.
+7. `AppOO_hijo.zip` se arma a mano comprimiendo `deploy\AppOO_hijo\`: no lo genera ningún `.bat`.
+8. `gh release upload vX.X.X <archivos> --repo gutierrezw/MyPython --clobber`
+
+## Antes de correr `export_hijo.bat`
+
+- **`AppTest\README.txt`:** la URL del release (sección 0) y una sección `NOVEDADES vX.X.X` al pie.
+- **Tablas nuevas:** toda tabla creada desde el último release tiene que estar en la lista del `mysqldump` del paso
+  `[3/4] Exportando estructura BD`. La lista se escribe a mano, así que una tabla nueva no entra sola. Para
+  compararla:
+
+  ```sql
+  SELECT table_name, create_time
+  FROM information_schema.tables
+  WHERE table_schema = 'bdinv' AND table_type = 'BASE TABLE'
+  ORDER BY create_time DESC;
+  ```
+
+  Medido el 2026-11-29: la BD tiene 42 tablas y el dump lista 33. Faltan las 9 creadas después de v10.5.1:
+  `ia_mejoras`, `ia_trace`, `market_sentiment`, `market_sentiment_analysis`, `youtube_canales`,
+  `youtube_candidatos` (2026-08-10), `symbol_decision_history` (2026-08-31), `ib_flex_trades` (2026-09-21) y
+  `crypto_positioning` (2026-11-09).
+
+## Seguridad — `fin_banks` no va en los datos
+
+**`fin_banks` no entra en el paso `[4/4]` de `export_hijo.bat`.** La tabla guarda el login de los bancos, el repo es
+público y un release reparte lo que esté en el dump: `mysqldump` no puede excluir columnas. Su estructura sale en el
+paso `[3/4]`, así que el hijo la recibe vacía y carga sus bancos. Ninguna tabla con datos la referencia: las dos que
+tienen clave foránea, `fin_accounts` y `fin_statement_imports`, también llegan vacías.
+
+Hasta el 2026-11-29 el paso `[4/4]` la incluía. Un `hijo_datos.sql` generado antes de esa fecha no se sube: se
+regenera con `export_hijo.bat`.
+
+## Qué se sube
+
+Lo que llevó v10.5.1 (2026-08-01), el último release:
+
+| Asset | De dónde sale |
+|---|---|
+| `AppOO_hijo.zip` | `deploy\AppOO_hijo\` comprimido a mano |
+| `README.txt` | `AppTest\README.txt` |
+| `hijo_estructura.sql` | `mysqldump --no-data` del paso `[3/4]` |
+| `hijo_sesion_init.sql` | `AppTest\hijo_sesion_init.sql`: sesiones base sin credenciales |
+| `config_import.json.template` | `AppTest\` |
+| `run_binance_import.py` | `AppTest\` |
+| `tv_panel.js` | `externos\userscripts\tv_panel.js` |
+
+`hijo_datos.sql` (los datos de referencia) no está. El próximo release lo vuelve a llevar, generado después del
+2026-11-29. `export_hijo.bat` copia también `Modulos_Mysql.py` y `Modulos_python.py` a `setup_hijo\`, y v10.5.1 no
+los subió.
+
+## Notas del release
+
+Dos secciones, con los ajustes de la versión:
+
+- `### Novedades`: los cambios de esta versión.
+- `## Instalacion — Version Hijo`: los pasos completos, MySQL, BD, perfiles, credenciales, Binance y TradingView.
+
+## Estado al 2026-11-29
+
+`version.py` dice `10.6.0` del 2026-08-29, pero el último tag es `v10.5.1`: la versión se subió y el release no se
+hizo.

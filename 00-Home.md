@@ -80,6 +80,7 @@
 | [[20-Proyecto/spec-finanzas\|Finanzas Personales]] | Extractos PDF por carpeta vigilada + Binance C2C/Pay por API. §0: objetivos del usuario y etapas E1–E6 |
 | [[20-Proyecto/ref-instalacion\|Instalación AppOO]] | Guía de instalación |
 | [[20-Proyecto/ref-instalacion-hijo\|Instalación hijo]] | Versión hijo |
+| [[20-Proyecto/ref-release\|Release]] | Cómo se arma un release y qué lleva para el hijo; `fin_banks` no viaja en los datos: guarda el login de los bancos |
 
 ---
 
