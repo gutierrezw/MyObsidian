@@ -1170,7 +1170,9 @@ UPDATE market SET encartera = NULL WHERE account = (SELECT idcuenta FROM sesion 
 
 El arreglo es estable: `baja()` solo baja `encartera` cuando una fila de `inversion` pasa de activa a inactiva,
 y GOLD no tiene fila activa. La causa de fondo es que un cambio de ticker no limpia la fila vieja de `market`:
-BACKLOG 113.
+BACKLOG 113, **cerrado el 2026-11-29**. `dividends_en_market_stock` baja a NULL, en cada ciclo de Stock, toda
+ex-cartera sin operaciones en `booktrading` (`baja_excartera_sin_operaciones`) y deja una alerta por símbolo. Ese
+día no había ningún caso: las 22 ex-cartera tienen operaciones.
 
 **CRESY vota con una categoría equivocada.** Es la ex-cartera que nombra § 9.3: Yahoo le devuelve el trailing en
 0 con `dividendRate` 0,75, así que tiene categoría `N`. Su Señal en seco es `TENDENCIA` 2. Se corrige con el
