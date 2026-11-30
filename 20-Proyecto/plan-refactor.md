@@ -1,7 +1,8 @@
 # Plan — Refactor: mapa del código, reducción y graphify
 
-**Estado:** línea base medida el 2026-11-29 (§ 1). Fase 0 implementada: `weekly_report.py` guarda una fila por
-commit en `app_metrics`. Seguimiento en el BACKLOG 118 y en § 3.
+**Estado:** línea base medida el 2026-11-29 (§ 1). Fase 0 implementada: `AppOO/metricas_codigo.py` guarda una fila
+por commit en `app_metrics`, `Agente_MetricasCodigo` mide una vez por mes y la serie se ve en la pestaña Código del
+System. Seguimiento en el BACKLOG 118 y en § 3.
 **Qué se decide:** cómo se reduce el código de AppOO sin cambiar comportamiento, en qué orden, y si graphify suma
 a la vista de conjunto antes de partir los archivos gigantes.
 **Fuera de alcance:**
@@ -96,14 +97,15 @@ Reglas para todas:
 
 ### Fase 0 — Línea base reproducible
 
-**Implementada el 2026-11-29.** `CodeAnalysis/weekly_report.py` es el mismo script, reescrito: ya no escribe
-reportes en `CodeAnalysis/reports/`, guarda una fila por commit en `app_metrics` (diseño en
-[[spec-autoremediation]]) y muestra el delta contra la fila de código anterior.
+**Implementada el 2026-11-29.** `AppOO/metricas_codigo.py` guarda una fila por commit en `app_metrics` (diseño en
+[[spec-autoremediation]]) y muestra el delta contra la fila de código anterior. Nació como
+`CodeAnalysis/weekly_report.py`, el script que escribía reportes JSON en `CodeAnalysis/reports/`; ese mismo día pasó
+a AppOO para que lo pueda llamar un agente, y la carpeta `CodeAnalysis/` se eliminó.
 
 ```
-python CodeAnalysis/weekly_report.py                 # mide HEAD y lo guarda
-python CodeAnalysis/weekly_report.py --commit SHA    # mide otro commit
-python CodeAnalysis/weekly_report.py --sin-guardar   # mide y muestra, sin escribir en la BD
+python metricas_codigo.py                 # desde AppOO/: mide HEAD y lo guarda
+python metricas_codigo.py --commit SHA    # mide otro commit
+python metricas_codigo.py --sin-guardar   # mide y muestra, sin escribir en la BD
 ```
 
 1. **Mide un commit, no la carpeta.** `git archive` extrae los `.py` de `AppOO/` del commit a una carpeta temporal,
@@ -122,7 +124,17 @@ python CodeAnalysis/weekly_report.py --sin-guardar   # mide y muestra, sin escri
    `npx jscpd@5.4.3 --min-lines 8 --gitignore --reporters json --output <carpeta fuera de los repos> AppOO`.
    Antes de la primera corrida, confirmar los flags con `--help`.
 6. Los scripts de una vez del scratchpad (`mapa_codigo.py`, `colisiones.py`) se descartan: su lógica está en
-   `weekly_report.py`.
+   `metricas_codigo.py`.
+7. **`Agente_MetricasCodigo` (`Class_AgentManager.py`) mide HEAD cada 30 días, entre las 0 y las 6**, con
+   `registrar_metricas()`, y deja la línea `MetricasCodigo:` en `agentes.log`. **Bajo AppOO.exe no mide**
+   (`sys.frozen`): el release vive en otro directorio, sin fuentes ni repo git, y `sys.executable` sería el propio
+   exe. La pestaña **Código** del System muestra la serie, una fila por commit, con el delta de la última medición
+   en la línea de estado. **Si ningún número cambió contra la medición anterior, no guarda** (`sin_variacion` en el
+   log, y el mismo corte con `python metricas_codigo.py`): un mes con commits que no tocan los `.py` medidos
+   agregaría una fila igual a la previa. Se compara a 2 decimales y sin `detalle`.
+8. **Desde el commit que mudó el script, `metricas_codigo.py` entra en su propia medición**: un archivo y unas 330
+   líneas más que no son crecimiento de la app. Las dos funciones de `app_metrics` en `Modulos_Mysql.py` dejan de
+   contar como funciones sin uso.
 
 **Verificación:**
 
@@ -156,8 +168,12 @@ Orden por riesgo, de menor a mayor.
    - **`umbral_observacion`** (`Class_DashBot.py:3714` y `:4013`): el parámetro llega desde la config del modelo
      (`SellumbralObserv`, `BuyumbralObserv`, `umbralObserv`), pero la banda de observación está comentada en los
      dos evaluadores. La cadena entera está muerta, junto con la rama `umbral_max` de `filtrar_por_confianza`.
+     **Borrada el 2026-11-29.** El `umbral_observacion` de `Class_IA_modelos.py` sigue vivo: clasifica la
+     predicción en `observacion` o `descartar` ([[ref-modelos-ia]]).
    - **`parser` y `MonthLocator`** (`Modulos_python.py:65` y `:111`): ningún módulo los usa, tampoco
-     `Batch_reproceso_insert_performan.py`, que importa con `*`.
+     `Batch_reproceso_insert_performan.py`, que importa con `*`. **Borrados el 2026-11-29.**
+   - **`self.umbral`** (`Class_DashBot.py`, `Chatbot.__init__`): se asigna y nadie lo lee. Junto con él, la lectura
+     de `modelo_sellv01` que lo alimenta. Lo decide el usuario.
    - **`ev`** (`Class_gestion.py:917` y `:928`): falso positivo. Es el evento que Tk pasa al callback.
 4. La lista confirmada va a § 3. **El usuario decide qué se borra.** Se borra por archivo, un commit cada uno.
 5. Si una columna de BD queda sin uso, se marca muerta en su comentario y se propone el `DROP`, que ejecuta el
@@ -195,7 +211,7 @@ desinstala (`uv tool uninstall graphifyy`), se borra la salida y la fase se cier
 
 ## 3. Seguimiento
 
-**La serie vive en `app_metrics`**, una fila por commit medido. Al cerrar cada paso se mide su commit y se agrega
+**La serie vive en `app_metrics`**, una fila por commit medido que cambió algún número. Al cerrar cada paso se mide su commit y se agrega
 la fila de hito acá abajo.
 
 **Serie previa, cargada desde git.** Arranca en octubre de 2025: antes, `AppOO/` no tenía `.py`. Hasta el
@@ -236,3 +252,4 @@ ORDER BY fecha_codigo;
 | 1.0 | 2026-11-29 | Creación: línea base, fases 0 a 3 y seguimiento. BACKLOG 118 |
 | 1.1 | 2026-11-29 | La corrida W48 de `weekly_report.py` confirma que el worktree duplica el conteo y que vulture con 80 no ve métodos. Primeros hallazgos de código muerto en la Fase 1b |
 | 1.2 | 2026-11-29 | Fase 0 implementada, con otro enfoque que el de la 1.0: `weekly_report.py` no extiende los reportes JSON, guarda una fila por commit en `app_metrics` y mide con `git archive`, no con `git ls-files`. La serie previa de § 3 deja de ser la tabla de los JSON (medían la carpeta) y se carga midiendo los commits desde octubre de 2025. La línea base pasa a 78.640 líneas, la medida exacta de `63ccc3f`, y la columna "Muertos (cand.)" pasa a vulture funciones |
+| 1.3 | 2026-11-29 | `weekly_report.py` pasa a `AppOO/metricas_codigo.py` y `CodeAnalysis/` se elimina. `Agente_MetricasCodigo` mide una vez por mes (no bajo AppOO.exe) y la pestaña Código del System muestra la serie. Una medición sin variación contra la anterior no se guarda |

@@ -14,9 +14,11 @@ remediación automática asistida por IA en fases posteriores.
 
 ## Dimensiones de monitoreo
 
-### 1. Calidad de código — cada 15 días
-**Fuente:** `CodeAnalysis/weekly_report.py`, que mide un commit con `git archive` (AST, radon y vulture) y guarda
-la fila en `app_metrics`. Desde el 2026-11-29; cómo mide y cómo se verificó, en [[plan-refactor]] § Fase 0.
+### 1. Calidad de código — mensual
+**Fuente:** `AppOO/metricas_codigo.py`, que mide un commit con `git archive` (AST, radon y vulture) y guarda la
+fila en `app_metrics`. Desde el 2026-11-29; cómo mide y cómo se verificó, en [[plan-refactor]] § Fase 0.
+La corre `Agente_MetricasCodigo` una vez por mes, salvo bajo AppOO.exe, y la serie se ve en la pestaña **Código**
+del System.
 
 Métricas registradas, con delta contra el commit anterior:
 - Archivos, líneas, clases, funciones; funciones de más de 100 y de 200 líneas
@@ -56,6 +58,9 @@ Panel "Fallos & Métricas" dentro del tab System existente:
 | Calidad código | Última snapshot: líneas, métodos, hallazgos vulture (con delta) |
 | Tendencia | Mini-gráfico o tabla histórica de métricas clave (fallos + calidad código) |
 
+La calidad de código y su tendencia ya están, desde el 2026-11-29, en una pestaña propia del System, **Código**:
+una fila por commit medido y el delta de la última medición en la línea de estado. Falta la parte de fallos.
+
 ---
 
 ## Diseño de BD
@@ -81,7 +86,8 @@ CREATE TABLE fallos (
 ### Tabla `app_metrics` — creada el 2026-11-29
 
 Una fila por commit medido. Reemplaza el diseño por semana (`semana`, `commits`, `report_json`): la semana no
-identifica el código medido y el commit sí, y medir el mismo commit dos veces reescribe la fila.
+identifica el código medido y el commit sí, y medir el mismo commit dos veces reescribe la fila. **Si ningún número
+cambió contra la medición anterior, la fila no se guarda**: repetiría la previa.
 
 - **`commit_sha`** (único) y **`fecha_codigo`**, la fecha del commit: el eje de la serie y la base del delta.
   `fecha_medicion` es cuándo se midió.
@@ -92,8 +98,8 @@ identifica el código medido y el commit sí, y medir el mismo commit dos veces 
 - **`detalle`** (`json`): lo que hay detrás de cada número. Una métrica nueva entra primero ahí y pasa a columna
   cuando se quiere seguir en el tiempo.
 
-Escriben `BDsystem.upsert_app_metrics` y lee `BDsystem.select_app_metrics_anterior` (`Modulos_Mysql.py`). Cada
-columna tiene su `COMMENT` en la BD.
+Escribe `BDsystem.upsert_app_metrics` y lee `BDsystem.select_app_metrics` (`Modulos_Mysql.py`): la serie entera
+para la pestaña Código, o con `antes_de` y `limite=1` la base del delta. Cada columna tiene su `COMMENT` en la BD.
 
 > `bd_metrics` se eliminó de este diseño (2026-07-12) — no era una tabla de este dominio. Desempeño BD (infraestructura) vive en [[design-report-center]], sin relación con Auto-Remediación (app).
 
@@ -104,10 +110,11 @@ columna tiene su `COMMENT` en la BD.
 | Agente | Frecuencia | Fuente | Destino |
 |--------|-----------|--------|---------|
 | `Agente_FallosLog` | Diario | log rotativo | tabla `fallos` |
-| `Agente_MetricasCodigo` | Cada 15 días | weekly_report.py | tabla `app_metrics` |
+| `Agente_MetricasCodigo` | Cada 30 días, de 0 a 6 h. **Creado el 2026-11-29** | `metricas_codigo.registrar_metricas()` | tabla `app_metrics` |
 
-Todos viven en `Class_DashBot.py` como coordinadores puros.
-La lógica de parseo/análisis va en clases dueñas del dominio (por definir).
+Son coordinadores puros. `Agente_MetricasCodigo` vive en `Class_AgentManager.py`, porque es infraestructura y
+tarda unos 30 s; `Agente_FallosLog` está por crear. La lógica va en los módulos dueños del dominio: la de métricas
+en `metricas_codigo.py`, la de parseo del log por definir.
 
 No hay `Agente_MetricasBD` acá — desempeño de BD no es un fallo de AppOO, es infraestructura y vive aparte en [[design-schema-monitor]].
 
@@ -118,7 +125,7 @@ No hay `Agente_MetricasBD` acá — desempeño de BD no es un fallo de AppOO, es
 | Fase | Tarea | Prioridad |
 |------|-------|-----------|
 | **1** | Definir BD: tablas `fallos`, `app_metrics` (`app_metrics` creada el 2026-11-29) | Alta |
-| **2** | Crear agentes: `Agente_FallosLog` + `Agente_MetricasCodigo` | Alta |
+| **2** | Crear agentes: `Agente_FallosLog` + `Agente_MetricasCodigo` (`Agente_MetricasCodigo` creado el 2026-11-29) | Alta |
 | **3** | UI en tab System: panel "Fallos & Métricas" con Treeview + resumen | Media |
 | **4** | Auto-remediación IA: feed vulture → Claude API → fix automático | Futura |
 
@@ -126,9 +133,12 @@ No hay `Agente_MetricasBD` acá — desempeño de BD no es un fallo de AppOO, es
 
 ## Notas técnicas
 
-- `weekly_report.medir(commit)` devuelve la fila de `app_metrics`: es lo que llamaría `Agente_MetricasCodigo`. El
-  script vive en `CodeAnalysis/`, fuera de AppOO; antes del agente hay que decidir si la medición pasa a una clase
-  de AppOO.
+- `metricas_codigo.medir(commit)` devuelve la fila de `app_metrics` y `registrar_metricas()` la guarda. Bajo
+  AppOO.exe (`sys.frozen`) no mide: el release vive en otro directorio, sin fuentes ni repo git, y `sys.executable`
+  sería el propio exe, que lanzaría otra instancia de la app en vez de radon. El agente loguea `omitido`.
+- La pestaña **Código** (`metricas_codigo_system`, `Class_SystemStatus.py`) lee `BDsystem.select_app_metrics()`,
+  arma encabezado y fila desde la misma lista de columnas y muestra en la línea de estado el delta de la última
+  medición contra la anterior.
 - El parseo del log debe ser robusto: el formato es `timestamp - LEVEL - module - thread - message`.
 - Fallos "esperados" (IBroks sin gateway) → configurar whitelist para no registrar como fallo real.
 - Toda la lógica de parseo/BD en clases separadas — los agentes solo coordinan.
