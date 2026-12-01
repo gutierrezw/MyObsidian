@@ -47,7 +47,7 @@ evitando depender de una sola fuente.
          │ sharesOutstand │
          │ inst_score     │
          │ fh_count       │
-         │ fh_ownership%  │
+         │ inst_owner_pct │
          │ analyst_rec    │
          │ categoriaActivo│
          └───────┬────────┘
@@ -197,7 +197,7 @@ Los XMLs 13F usan CUSIP como identificador. La resolución a ticker se hace en d
 | Last | `lastPrice` | Yahoo | Último precio |
 | Rotación | calculado | market | floatShares / volume — proxy de liquidez institucional |
 | Inst Score | `inst_score` | EDGAR calc | Score blendado (ver fórmula v2 abajo) |
-| Inst % | `inst_ownership_pct` | EDGAR calc | fh_total_shares / floatShares |
+| Inst % | `inst_ownership_pct` | Yahoo | `heldPercentInstitutions`, lo escribe `sync_institutional`. Puede pasar de 1; la UI lo acota a 100%. Hasta el 2026-11-07 era el ratio propio `fh_total_shares / floatShares`, que se eliminó porque el 13F agregado duplica acciones |
 | 13F Inst | `fh_count` | EDGAR | Fondos con posición STK activa (último filing) |
 | 13F Buy% | `fh_buy_ratio` | EDGAR | NEW+BUY / total STK filings |
 | 13F Sell% | `fh_sell_ratio` | EDGAR | SELL / total STK filings |
@@ -214,9 +214,9 @@ Los XMLs 13F usan CUSIP como identificador. La resolución a ticker se hace en d
 
 | Campo BD | Dónde se usa | Descripción |
 |----------|-------------|-------------|
-| `floatShares` | sync_13f_scores | Base para calcular fh_ownership_pct |
-| `sharesOutstanding` | sync_13f_scores | Fallback si no hay floatShares |
-| `fh_total_shares` | sync_13f_scores | SUM acciones STK ÷ float = fh_ownership_pct |
+| `floatShares` | Rotación | Hasta el 2026-11-07 también era la base del ownership propio de `sync_13f_scores` |
+| `sharesOutstanding` | — | Hasta el 2026-11-07, respaldo de `floatShares` para el ownership propio |
+| `fh_total_shares` | ninguno | Sin uso desde el 2026-11-07; el 2026-12-01 salió de `load_fund_holdings_stats` (`Modulos_Mysql.py`), que lo seguía sumando |
 | `analyst_rec` | Voto #3 Consenso | buy/strong_buy/hold/sell |
 | `analyst_mean` | Inst Señal | media recomendación numérica |
 | `analyst_count` | Consenso display | número de analistas |
@@ -229,8 +229,9 @@ Los XMLs 13F usan CUSIP como identificador. La resolución a ticker se hace en d
 ## FÓRMULA inst_score v2 — IMPLEMENTADA
 
 ```
+Yahoo heldPercentInstitutions (sync_institutional)  ►  inst_ownership_pct
+
 fund_holdings (13F) — STK positions
-  ├── SUM(shares) / floatShares  ──────────────►  fh_ownership_pct  (lo más tangible)
   ├── COUNT(DISTINCT fund_id)    ──────────────►  fh_count
   ├── NEW+BUY / total            ──────────────►  fh_buy_ratio
   └── (new_entrants − full_exits) / fh_count  ►  flujo_neto  [-1, +1]
@@ -238,16 +239,21 @@ fund_holdings (13F) — STK positions
        ├── new_entrants  = fondos con operation='NEW' en Q4
        └── full_exits    = fondos en Q3 que NO aparecen en Q4
 
-  inst_score = fh_ownership_pct       × 0.40   ← más tangible: cuánto del float tienen
+  inst_score = inst_ownership_pct     × 0.40   ← más tangible: cuánto del float tienen
              + log(max(fh_count, 1))  × 0.20   ← cobertura institucional
              + fh_buy_ratio           × 0.20   ← dirección del flujo
              + flujo_neto             × 0.20   ← entradas netas Q3→Q4
                                                ──►  Inst Score  [0..∞]
 ```
 
-> **Nota floatShares:** Yahoo `heldPercentInstitutions` puede superar 100% por short selling.
-> Usamos `floatShares` propio desde Yahoo `keyStatistics` en tabla `market` para reproducibilidad.
-> Cubre ~9K fondos EDGAR — conservador pero consistente entre activos.
+> **Fuente de la fórmula:** el código de `sync_13f_scores` (`Class_InstitucionalScore.py`). Este bloque, el docstring
+> de `consenso_score.py` y el `COMMENT` de `market.inst_score` la repiten; si cambia, se actualizan los tres
+> (BACKLOG #101, cerrado el 2026-12-01). El score no tiene techo: el problema de escala es el BACKLOG #99.
+>
+> ~~**Nota floatShares:** usamos `floatShares` propio en lugar de `heldPercentInstitutions`~~ **Revertido el
+> 2026-11-07:** el ratio propio `fh_total_shares / floatShares` daba 1,92 en GS contra 0,765 real, porque el 13F
+> agregado duplica acciones (co-filers y custodios). El ownership volvió a ser el de Yahoo, que también puede pasar
+> de 1.
 > **Cobertura 2026-W17:** 1299/1349 símbolos con `inst_ownership_pct` (96%) — batch Yahoo v7/finance/quote (250 símbolos/request).
 
 > **full_exits:** cuando un fondo vende completamente, no reporta el símbolo (no hay registro shares=0).
@@ -517,14 +523,18 @@ flujos institucionales, recomendaciones de analistas, fundamentals.
 |---|---|---|
 | Rango 52 semanas | **Modelos IA (BUY/SELL)** | Indicador técnico de precio — el ML aprende el peso óptimo |
 | Volumen relativo | **Modelos IA (BUY/SELL)** | Ídem — mejor como feature de entrenamiento que como regla fija |
-| Tech Alignment | **Voto nuevo en Consenso** | Señal externa (noticias) que el modelo IA no ve |
+| Tech Alignment | ~~**Voto nuevo en Consenso**~~ **Descartado el 2026-11-30** | Señal externa (noticias) que el modelo IA no ve. El lugar lo ocupa `Sent` |
 
 Rango 52w y Volumen quedan **pendientes para la próxima revisión de features** de los modelos IA.
 Ver `Doc/modelo_buyv01.md` y `Doc/modelo_sellv01.md` para el estado actual de features.
 
 ---
 
-## VOTO FUTURO: TECH ALIGNMENT (Pendiente)
+## VOTO FUTURO: TECH ALIGNMENT (Descartado el 2026-11-30)
+
+> **Descartado el 2026-11-30 (BACKLOG #55): perdió vigencia.** El lugar del voto en el Consenso lo ocupa `Sent`,
+> el sentimiento de noticias por símbolo (`d59957c`, `378a8f7`), que conserva el nombre `voto_tech_alignment` como
+> alias en `ConvergIA/ThemeMapper.py`. Del diseño por RSS de abajo no se construyó nada; queda como registro.
 
 ### Qué mide
 
@@ -628,7 +638,8 @@ YouTube tiene demasiado volumen — la mayoría es ruido. Se necesitan 4 capas:
 
 ### Estado
 
-**Idea documentada — no implementada.** Implementar después de validar Tech Alignment con RSS de noticias.
+**Idea documentada — no implementada.** Dependía de validar Tech Alignment con RSS de noticias, descartado el
+2026-11-30: si se retoma, la infraestructura de feedparser + Claude hay que construirla desde cero.
 
 ---
 

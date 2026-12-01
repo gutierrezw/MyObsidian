@@ -547,6 +547,15 @@ siempre y viene en la misma moneda.
 - **La ventana *Diversificación vs Performance Sector* no se arregla con esto.** Lee de `market`, y
   `audit_portfolio` borra los ETF de esa tabla, así que TLT siempre salió en 0 ahí.
 
+**Corregido el 2026-12-01 — el respaldo de yfinance abortaba antes de bajar nada.** Desde `51d6ced`
+(2026-05-26), `ib_offline_sync` armaba el mapeo de símbolos de Yahoo (ABX → ABX.TO) con
+`BDsystem().select_otros_activos`, un método de `PlanInversion` que `BDsystem` no tiene. El `AttributeError` salta
+antes de `yf.download`, así que cada corrida terminaba sin precio, sin `info` y sin dividendo. El 2026-11-30, con el
+socket de IB caído, hay 55 líneas `IBFallback yfinance: ... has no attribute 'select_otros_activos'` en el log común,
+entre las 13:54 y las 18:39. Lo que los párrafos del 11-20 y del 11-24 describen como respaldo era el diseño: en la
+práctica, sin IB el panel se quedaba con lo último que había escrito el socket o la BD. Hoy usa `PlanInversion` con
+la cuenta de la pantalla (BACKLOG #97).
+
 
 ## `inversion.conid`
 

@@ -153,7 +153,7 @@ Cada activo recibe votos de múltiples dimensiones. Cada señal emite:
 
 | Señal | Cálculo | Voto |
 |---|---|---|
-| **Tech Alignment** | LLM detecta alineación con tendencia emergente → +1 | +1/0/None |
+| **Tech Alignment** | LLM detecta alineación con tendencia emergente → +1. **Descartado el 2026-11-30** (BACKLOG #55): su lugar en el Consenso lo ocupa `Sent` | +1/0/None |
 | **Google Trends** | Búsquedas en alza >50% en 30d para categoría del activo → +1 | +1/0/None |
 | **Sector Momentum** | Sector del activo está en tendencia según noticias → +1/0/-1 | +1/0/-1 |
 
@@ -415,8 +415,8 @@ python-binance    # Klines crypto
 | **2** | `Motor_Consenso.py` — señales fundamentales stocks | ⬜ Pendiente | Media |
 | **2** | Persistencia BD (`convergia_resultados`) | ⬜ Pendiente | Media |
 | **2** | Notificaciones Telegram | ⬜ Pendiente | Media |
-| **3** | `Scanner_Tecnologias.py` — RSS + Google Trends | ⬜ Pendiente | Media |
-| **3** | Integración Claude API para mapeo tech→tickers | ⬜ Pendiente | Media |
+| **3** | `Scanner_Tecnologias.py` — RSS + Google Trends | ❌ Descartado el 2026-11-30 (BACKLOG #55) | — |
+| **3** | Integración Claude API para mapeo tech→tickers | ❌ Descartado el 2026-11-30 (BACKLOG #55) | — |
 | **4** | `UI_ConvergIA.py` — Tab en DashMainV9 | ⬜ Pendiente | Baja |
 | **4** | `Agente_ConvergIA` — scheduler en Class_DashBot | ⬜ Pendiente | Baja |
 | **5** | Señales on-chain crypto (whale tracker) | ⬜ Pendiente | Futura |

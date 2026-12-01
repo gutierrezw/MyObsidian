@@ -92,6 +92,13 @@ la corrida **no agrega descargas**. Pasar un `desde` propio perdería la caché.
 `otros_activos` en cada tick. Un valor que viviera solo en memoria quedaría pisado por el viejo en
 el mensaje siguiente y el objetivo oscilaría. Lo refresca `Agente_ObjetivoCrypto` (24h).
 
+**Recorre las dos cuentas de Binance.** `_pares_por_cuenta()` arma el universo de cada una:
+B0000001 (Crypto) con sus pares activos de `inversion` y B0000002 (BotCrypto), que no escribe en
+`inversion`, con todas sus filas de `otros_activos`, las mismas que carga el bot. En B0000001 no se
+usa `otros_activos` entero: guarda pares de 2024 que ya no se operan y varios deslistados. Un par de
+las dos cuentas lee las klines de la caché la segunda vez. Hasta el 2026-12-01 refrescaba solo la
+cuenta de la sesión y B0000002 seguía con el objetivo del alta de cada par.
+
 **Punto de atención — la ventana se vacía en noviembre.** Los 12 máximos caen entre el 2025-11-06 y
 el 2025-11-12: el pico del ciclo está justo en el borde de la ventana. Medido cuánto baja el
 objetivo **solo por el paso del tiempo**, sin que el mercado se mueva: a 30 días FIL −57%, ICP −51%,
