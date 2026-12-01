@@ -2,7 +2,8 @@
 
 **Estado:** línea base medida el 2026-11-29 (§ 1). Fase 0 implementada: `AppOO/metricas_codigo.py` guarda una fila
 por commit en `app_metrics`, `Agente_MetricasCodigo` mide una vez por mes y la serie se ve en la pestaña Código del
-System. Seguimiento en el BACKLOG 118 y en § 3.
+System. Fase 2 (graphify) ejecutada el 2026-12-01, antes de la Fase 1: pasa el criterio en parte. Seguimiento en el
+BACKLOG 118 y en § 3.
 **Qué se decide:** cómo se reduce el código de AppOO sin cambiar comportamiento, en qué orden, y si graphify suma
 a la vista de conjunto antes de partir los archivos gigantes.
 **Fuera de alcance:**
@@ -183,6 +184,11 @@ Orden por riesgo, de menor a mayor.
 
 Va después de la Fase 1: con las copias unificadas, el grafo no muestra conexiones falsas.
 
+**Cambiado el 2026-12-01: corrió antes de la Fase 1, por decisión del usuario.** Las 21 copias están en los
+parsers de Finanzas, los modelos IA, el stream de Binance y `_call_claude`, fuera de los cortes que se buscaban;
+la única que toca un gigante es `disable_mousewheel` (`CustomTreeview` y `WidgetVehiculo`). Re-correr después de la
+Fase 1 cuesta un minuto.
+
 | # | Condición | Por qué |
 |---|---|---|
 | 1 | Verificar el repo canónico, la licencia y que el paquete `graphifyy` de PyPI salga de ese repo. Si no cierra, no se instala | Hay dos repos con el nombre, y un nombre con doble "y" es terreno de typosquatting |
@@ -199,6 +205,37 @@ Va después de la Fase 1: con las copias unificadas, el grafo no muestra conexio
 desinstala (`uv tool uninstall graphifyy`), se borra la salida y la fase se cierra así.
 
 **Re-corridas:** a mano, sobre la carpeta de staging refrescada.
+
+#### Resultado — 2026-12-01
+
+**Pasa el criterio, en parte.** Las ocho condiciones se cumplieron:
+
+- versión 0.9.124, instalada con `uv tool` (la 0.9.28 estaba instalada desde el 2026-07-27);
+- staging en `%USERPROFILE%\graphify-appoo`, armado con `git archive` de `6438a29`: 61 `.py`, sin `AppTest/`;
+- `graphify extract --code-only` y `graphify cluster-only --no-label`, con `OPENAI_API_KEY` vacía en la sesión;
+- costo de tokens 0.
+
+El paquete no tiene telemetría. El aviso de Graphify Cloud es solo un `print`, y la red se usa únicamente en
+`llm.py` y en `add <url>`.
+
+Grafo: 3.612 nodos, 7.617 aristas (91 % del AST, 9 % inferidas) y 200 comunidades, sin ciclos de import.
+
+**El `GRAPH_REPORT.md` solo no alcanza.** Con `--no-label` las comunidades se llaman "Community N", y el reporte
+lista sus miembros sin decir de qué archivo ni de qué clase son. Los cortes salen de cruzar `graph.json` con los
+rangos de cada clase (`ast`): para cada clase, en cuántas comunidades caen sus métodos.
+
+| Archivo | Lo que el grafo agrega | Corte que sugiere |
+|---|---|---|
+| `DashMain.py` | `DatosVehivulo` (54 métodos) no tiene centro: su comunidad mayor tiene el 16 %. Se reparte por broker: Binance (saldos, préstamos y trades: `api_vehiculo_binance`, `trader_binance`), IB (`api_vehiculo_iteractive`, `procesa_stock`, `on_message_IBrks_websocket`, `schedule_ib_offline_sync`) y el arranque de los streams (`conector_api_vehiclo`, `_watchdog`) | `DatosVehivulo` por broker. Es el principio broker-agnóstico del `CLAUDE.md` |
+| `DashMain.py` | En `DashMain`, la ventana de órdenes activas (`car_ordenes_activas`, 940 líneas) es una comunidad de 31 nodos, casi sin vínculos con el resto | La ventana a su propio módulo |
+| `Modulos_Mysql.py` | Las comunidades siguen a sus 9 clases, que § 1 ya daba como corte. Lo nuevo: `RepositorioOportunidadesBuySell` (73 métodos) carga dos dominios ajenos, el libro (`insert_booktrading`, `get_hash_booktrading`, `update_codigo_sell`: 16) y `order_trader` (`sync_orders_from_ib`, `append_order_audit_log`: 7). `MarketScreen` (75) carga el 13F (`bulk_upsert_fund_holdings`, `get_cusip_map`: 9, junto con `edgar_13f.py`) | Una clase por archivo, y el libro y `order_trader` fuera de Oportunidades |
+| `Class_customer.py` | Poco: sus 10 clases ya son cohesivas (`MyOrders` 92 %; `MyWebsocket`, `MyMessageBox` y `ProgressBar` 100 %). `TickerInfo` (31 métodos) se reparte en 11 comunidades | Una clase por archivo |
+
+**Reservas.** Las comunidades salen de un algoritmo sobre el AST. Las funciones anidadas cuentan como nodos y el
+9 % de aristas inferidas no está verificado. Antes de proponer cada corte, se lee el código.
+
+**Se queda instalado**, sin MCP (condición 7). La salida sigue en `%USERPROFILE%\graphify-appoo\AppOO\graphify-out`,
+fuera de los repos.
 
 ### Fase 3 — Partir los gigantes
 
@@ -253,3 +290,4 @@ ORDER BY fecha_codigo;
 | 1.1 | 2026-11-29 | La corrida W48 de `weekly_report.py` confirma que el worktree duplica el conteo y que vulture con 80 no ve métodos. Primeros hallazgos de código muerto en la Fase 1b |
 | 1.2 | 2026-11-29 | Fase 0 implementada, con otro enfoque que el de la 1.0: `weekly_report.py` no extiende los reportes JSON, guarda una fila por commit en `app_metrics` y mide con `git archive`, no con `git ls-files`. La serie previa de § 3 deja de ser la tabla de los JSON (medían la carpeta) y se carga midiendo los commits desde octubre de 2025. La línea base pasa a 78.640 líneas, la medida exacta de `63ccc3f`, y la columna "Muertos (cand.)" pasa a vulture funciones |
 | 1.3 | 2026-11-29 | `weekly_report.py` pasa a `AppOO/metricas_codigo.py` y `CodeAnalysis/` se elimina. `Agente_MetricasCodigo` mide una vez por mes (no bajo AppOO.exe) y la pestaña Código del System muestra la serie. Una medición sin variación contra la anterior no se guarda |
+| 1.4 | 2026-12-01 | Fase 2 ejecutada antes de la Fase 1, por decisión del usuario. graphify 0.9.124 pasa el criterio en parte: cortes en `DashMain.py` (`DatosVehivulo` por broker, la ventana de órdenes activas) y en `Modulos_Mysql.py` (libro y `order_trader` fuera de `RepositorioOportunidadesBuySell`). En `Class_customer.py` no agrega nada |

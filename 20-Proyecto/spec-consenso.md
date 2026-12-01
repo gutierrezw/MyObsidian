@@ -71,7 +71,12 @@ Se filtran preferreds/warrants (símbolo con "-").
 **Phase 2 — Enriquecimiento Yahoo Finance**
 Batch de 250 símbolos. Actualiza precio, volume, marketCap,
 sharesOutstanding, floatShares, beta, exDividendDate, dividendYield.
-Retry x3 con backoff ante 429. Aborta si no hay crumb válido.
+Pasa por la sesión de yfinance (`YfData`), que resuelve cookie y crumb. Un lote que falla se omite; si no contesta
+ninguno, la limpieza no sigue.
+
+**Cambiado el 2026-12-01.** Antes pedía el crumb con una sesión `requests` propia (`_yahoo_session`, retry x3 con
+backoff ante 429) y abortaba sin crumb. Yahoo le contestaba 429, así que las corridas del 2026-11-23 y del
+2026-12-01 no evaluaron nada (BACKLOG 109).
 
 **Phase 3 — Fundamentals**
 Detecta campos NULL y completa: country, sector, shortName,
@@ -87,8 +92,13 @@ Preserva siempre los que tienen `encartera='Y'`.
 automático. Hoy `market` guarda acciones comunes con dividendo maduro, más lo que está en cartera aunque no
 pague. Sale:
 
-- **Deslistado:** falta en una descarga completa de NASDAQ **y** Yahoo no lo cotiza hace más de 7 días. NASDAQ
-  solo da falsos positivos (CFR, BIPC, UTZ, LXFR y MERC cotizan y no están en su lista).
+- **Deslistado:** falta en una descarga completa de NASDAQ, Yahoo no lo cotiza hace más de 7 días **y** su
+  historia de precios no tiene barras en esa semana. NASDAQ solo da falsos positivos: CFR cotiza y no está en su
+  lista. El quote de Yahoo también: omite a MERC, EBMT y SOHOO, que operaron la semana del 2026-12-01. Por eso,
+  desde esa fecha, la historia confirma antes de borrar. Si la historia no trae al símbolo de control (uno que el
+  quote acaba de dar por vigente), esa corrida no borra ningún deslistado.
+  **Corregido el 2026-12-01:** esta línea citaba a BIPC, UTZ y LXFR como ejemplos de que cotizan. Dejaron de
+  operar entre el 18 y el 20-11.
 - **Sin sector:** las preferentes. El filtro por "-" del símbolo no las atrapa, porque NASDAQ las lista como
   BPOPM o FITBO.
 - **OTC:** según el padrón `company_tickers_exchange.json` de la SEC.
