@@ -153,7 +153,7 @@ Orden por riesgo, de menor a mayor.
 |---|---|---|---|---|
 | 1a | `_words_to_lines` ×4, `_is_date` ×4, `preview` ×7 | Parsers de bancos en `Class_Finance.py`: `BbvaArCuenta`, `BbvaArTarjeta`, `CitibankUs`, `SantanderAr`, `BdvVes`, `BinanceC2c`, `BinancePay` | Bajo: lee extractos, sin órdenes | El mismo extracto da las mismas filas antes y después |
 | 1a2 | `load`, dos pares casi copia | `BbvaArTarjeta` ~ `BbvaArCuenta` y `SantanderAr` ~ `CitibankUs` (`Class_Finance.py`) | Bajo: escribe en las tablas `fin_*`, sin órdenes | Cada extracto manda a la BD los mismos SQL, con los mismos parámetros, antes y después |
-| 1b | `_build` ×5 (339 líneas) | Tablas de Finanzas: `FinancePanel`, `_TxnTable`, `_CommitmentsTable`, `_CoverageTable`, `_FlowTable` | Bajo: UI | Captura de cada tabla antes y después |
+| 1b | `_build` ×5 (339 líneas) | Tablas de Finanzas: `FinancePanel`, `_TxnTable`, `_CommitmentsTable`, `_CoverageTable`, `_FlowTable` | Bajo: UI | ~~Captura de cada tabla antes y después~~ Huella del contenido de cada tabla (ver "1b hecho") |
 | 1c | `_center` ×2, `disable_mousewheel` ×2, `obtener_resumen` ×3 | Popups de `Class_Finance.py`; `CustomTreeview` y `WidgetVehiculo` (`Class_customer.py`); `AnalisisStock`, `AnalisisCrypto` y `AnalisisFCI` (`Class_Analisis.py`) | Bajo | El resumen de cada análisis es idéntico |
 | 1d | `_initialize_socket` ×2 | `BinanceStreamClient` y `BinanceWSApiClient` (`Class_ApiBinnace.py`) | Medio: es el stream de Binance | El stream conecta y reconecta después de un corte |
 | 1e | Modelos Buy y Sell: `load_modelo`, `_cargar_params_bd`, `entrenar_modelo`, `cargar_datos`, `aplanar_datos_tecnicos`, `predecir_modelo`, `predecir_oportunidades`, `convertir_dataset_entrenamiento`, `metricas_de_clases`, `calcular_feature_importance` | `Class_IA_modelos.py` | Medio: alimenta Oportunidades | El mismo CSV da las mismas predicciones, sin reentrenar. Doc: [[ref-modelos-ia]] |
@@ -184,7 +184,23 @@ el sellado final que solo hace Santander. Contra su commit padre: −110 líneas
 - **Las copias siguen en 18:** la métrica agrupa por nombre, y el grupo `load` es override porque `BinanceC2cApi`
   hereda de `BinanceC2c`. Lo que baja este paso son líneas.
 
-### Fase 1b — Código muerto
+**1b hecho el 2026-12-02 (`bae12e9`).** `_tabla_con_scroll` arma el Treeview con su scroll, encabezados, alineación y colores
+por tag. La usan `_TxnTable`, `_CoverageTable`, `_CommitmentsTable`, `_FlowTable` y la vista previa de reglas de
+`_CategoryEditPopup`, y los colores de cada tabla quedan en su constante `TAGS`. Contra su commit padre: −43 líneas,
+copias de 18 a 17. La duplicación exacta sigue en 303 porque cuenta funciones enteras idénticas, y los `_build`
+diferían en los tags y la alineación: eran casi copia.
+
+- **`FinancePanel._build` no era copia:** arma el panel entero (barra, chips, KPI, notebook). El "×5" de la tabla
+  contaba clases con ese nombre; la quinta copia real era la vista previa de reglas, que no se llama `_build`.
+- **Cómo se verificó:** una huella de cada tabla, instanciada en una ventana oculta y cargada con filas inventadas:
+  jerarquía de widgets con su `pack`, columnas, encabezados, anchos, alineación, tags con su color, filas y
+  bindings. Las 5 son idénticas antes y después. Lo único que cambia entre corridas es el nombre del callback de Tcl
+  (`<id()>yview`), que se normaliza.
+
+### Fase 1-bis — Código muerto
+
+Se llamaba "Fase 1b" y chocaba con el paso 1b de la Fase 1; renombrada el 2026-12-02.
+
 
 1. Los 78 candidatos se cruzan con `vulture --min-confidence 60` sobre todo AppOO.
 2. Se busca cada nombre en `AppTest/` y en los llamados por nombre: callbacks de Tk, `getattr`, `register_threads`
@@ -298,6 +314,7 @@ ORDER BY fecha_codigo;
 | 2026-11-29 | Línea base | `63ccc3f` | 60 | 78.640 | 2.254 | 182 | 44 / 11 / 13 | 339 | 21 | 145 |
 | 2026-12-01 | Fase 1a | `159493f` | 61 | 79.036 | 2.273 | 182 | 45 / 11 / 13 | 303 | 18 | 145 |
 | 2026-12-02 | Fase 1a2 | `cbb541e` | 61 | 78.926 | 2.275 | 182 | 45 / 11 / 13 | 303 | 18 | 145 |
+| 2026-12-02 | Fase 1b | `bae12e9` | 61 | 78.886 | 2.272 | 182 | 45 / 11 / 13 | 303 | 17 | 145 |
 
 **Metas:**
 
@@ -319,3 +336,4 @@ ORDER BY fecha_codigo;
 | 1.4 | 2026-12-01 | Fase 2 ejecutada antes de la Fase 1, por decisión del usuario. graphify 0.9.124 pasa el criterio en parte: cortes en `DashMain.py` (`DatosVehivulo` por broker, la ventana de órdenes activas) y en `Modulos_Mysql.py` (libro y `order_trader` fuera de `RepositorioOportunidadesBuySell`). En `Class_customer.py` no agrega nada |
 | 1.5 | 2026-12-01 | Fase 1a hecha (`159493f`): duplicación exacta 339 → 303, copias 21 → 18. Los archivos, las líneas y el radon D de la fila de hito suben por los commits entre la línea base y la 1a, no por la 1a. `load` queda abierto como posible paso nuevo |
 | 1.6 | 2026-12-02 | `load` entra a la Fase 1 como paso 1a2, por decisión del usuario, y queda hecho (`cbb541e`): −110 líneas, copias sin cambio porque la métrica cuenta `load` como override |
+| 1.7 | 2026-12-02 | Fase 1b hecha (`bae12e9`): las 5 tablas Treeview de Finanzas comparten `_tabla_con_scroll`, copias 18 → 17. `FinancePanel._build` no era copia. Se verifica con una huella del contenido de cada tabla en lugar de capturas. La fila de hito marca −40 líneas contra la 1a2 porque incluye el `+3` de `8b4e7e5` (CNV). La sección "Fase 1b — Código muerto" pasa a "Fase 1-bis" |
