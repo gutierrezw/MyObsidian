@@ -160,6 +160,16 @@ Orden por riesgo, de menor a mayor.
 
 **Metas:** 21 nombres copiados a 0 y 339 líneas de duplicación exacta a 0.
 
+**1a hecho el 2026-12-01 (`159493f`).** `_is_date` y `_words_to_lines` pasan a funciones de módulo, y el `preview`
+de `SantanderAr` y `CitibankUs` comparte `_preview_secciones`. `SantanderAr` conserva su tolerancia con
+`Y_TOL = 4.0`. Verificado con la huella de lo que extraen los 98 PDFs de extractos: idéntica antes y después.
+Contra su commit padre: −45 líneas, duplicación exacta de 339 a 303, copias de 21 a 18.
+
+- **De los 7 `preview`, solo el de Santander y el de Citi eran copia** (0,88). Los otros 5 hacen cosas distintas y
+  se quedan: el "×7" de la tabla contaba clases con ese nombre, no copias.
+- **Abierto:** `load` tiene dos pares casi copia, `SantanderAr` ~ `CitibankUs` (0,96) y `BbvaArTarjeta` ~
+  `BbvaArCuenta` (0,86). No estaba en ningún paso. A decidir si entra como paso propio de la Fase 1.
+
 ### Fase 1b — Código muerto
 
 1. Los 78 candidatos se cruzan con `vulture --min-confidence 60` sobre todo AppOO.
@@ -272,6 +282,7 @@ ORDER BY fecha_codigo;
 | Fecha | Hito | Commit | Archivos | Líneas | Funciones | > 100 lín | D / E / F | Dup. exacta (lín) | Copias (de 21) | vulture funciones |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 2026-11-29 | Línea base | `63ccc3f` | 60 | 78.640 | 2.254 | 182 | 44 / 11 / 13 | 339 | 21 | 145 |
+| 2026-12-01 | Fase 1a | `159493f` | 61 | 79.036 | 2.273 | 182 | 45 / 11 / 13 | 303 | 18 | 145 |
 
 **Metas:**
 
@@ -291,3 +302,4 @@ ORDER BY fecha_codigo;
 | 1.2 | 2026-11-29 | Fase 0 implementada, con otro enfoque que el de la 1.0: `weekly_report.py` no extiende los reportes JSON, guarda una fila por commit en `app_metrics` y mide con `git archive`, no con `git ls-files`. La serie previa de § 3 deja de ser la tabla de los JSON (medían la carpeta) y se carga midiendo los commits desde octubre de 2025. La línea base pasa a 78.640 líneas, la medida exacta de `63ccc3f`, y la columna "Muertos (cand.)" pasa a vulture funciones |
 | 1.3 | 2026-11-29 | `weekly_report.py` pasa a `AppOO/metricas_codigo.py` y `CodeAnalysis/` se elimina. `Agente_MetricasCodigo` mide una vez por mes (no bajo AppOO.exe) y la pestaña Código del System muestra la serie. Una medición sin variación contra la anterior no se guarda |
 | 1.4 | 2026-12-01 | Fase 2 ejecutada antes de la Fase 1, por decisión del usuario. graphify 0.9.124 pasa el criterio en parte: cortes en `DashMain.py` (`DatosVehivulo` por broker, la ventana de órdenes activas) y en `Modulos_Mysql.py` (libro y `order_trader` fuera de `RepositorioOportunidadesBuySell`). En `Class_customer.py` no agrega nada |
+| 1.5 | 2026-12-01 | Fase 1a hecha (`159493f`): duplicación exacta 339 → 303, copias 21 → 18. Los archivos, las líneas y el radon D de la fila de hito suben por los commits entre la línea base y la 1a, no por la 1a. `load` queda abierto como posible paso nuevo |

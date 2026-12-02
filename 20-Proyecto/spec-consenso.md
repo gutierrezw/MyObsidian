@@ -76,7 +76,8 @@ ninguno, la limpieza no sigue.
 
 **Cambiado el 2026-12-01.** Antes pedía el crumb con una sesión `requests` propia (`_yahoo_session`, retry x3 con
 backoff ante 429) y abortaba sin crumb. Yahoo le contestaba 429, así que las corridas del 2026-11-23 y del
-2026-12-01 no evaluaron nada (BACKLOG 109).
+2026-12-01 a las 00:04 no evaluaron nada (BACKLOG 109). La primera corrida efectiva fue la forzada del 2026-12-01 a
+las 07:29: 6 de 6 lotes.
 
 **Phase 3 — Fundamentals**
 Detecta campos NULL y completa: country, sector, shortName,
@@ -137,6 +138,16 @@ es permanente, porque `_EXCLUIDOS_DIAS` lo reevalúa a los 30 días y el símbol
 - CEPU, HMC, KT y MUFG se salvan por la regla del año anterior.
 
 El conteo final sale en la línea `CleanupMarket:` de `agentes.log`.
+
+**Primera corrida efectiva, 2026-12-01 a las 07:29:** 1.360 evaluados, 296 borrados.
+
+- 57 deslistados, confirmados con la historia de precios. MERC, que el quote omite, salió como `no_maduro`.
+- 239 fuera del universo: 162 `fondo_cerrado`, 43 `no_maduro`, 32 `sin_sector`, 2 `otc`.
+- `market` de Stock quedó con 1.064 filas. Ninguno de los borrados tenía posición viva.
+
+Quedan 16 símbolos que la regla no alcanza: 10 preferentes a las que Yahoo da sector y 6 fondos `X` fuera de cartera,
+que la Phase 3 saltea. Además, las líneas por símbolo no quedan en ningún log: el logger `Screener` está en ERROR.
+Las tres cosas están en el BACKLOG 119.
 
 ---
 

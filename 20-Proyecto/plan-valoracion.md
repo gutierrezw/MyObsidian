@@ -1038,6 +1038,11 @@ la regla del universo: acciones comunes con dividendo maduro, más lo que está 
 regla está en `CLAUDE.md` § "Universo de `market`". Las 72 filas sin sector salen por deslistadas o por no tener
 sector. El conteo exacto se sabrá con la primera corrida.
 
+**Primera corrida efectiva: 2026-12-01 a las 07:29**, forzada. Las del 2026-11-23 y del 2026-12-01 a las 00:04 no
+evaluaron nada, porque Yahoo rechazaba el crumb. Evaluó 1.360 símbolos y borró 296: 57 deslistados y 239 fuera del
+universo (162 fondos cerrados, 43 no maduros, 32 sin sector, 2 OTC). `market` quedó con 1.064 filas. La lista de los
+57 está en el Historial del BACKLOG (v6.9, #109).
+
 **Punto de atención para la supervivencia de § 8.** Desde ahora un símbolo sale de `market` por dos caminos que
 la validación no puede tratar igual:
 
@@ -1048,6 +1053,13 @@ la validación no puede tratar igual:
 El motivo de la segunda salida queda en `tmp/market_excluidos.json`, y un deslistado no figura ahí. Ese archivo
 vive en `tmp/`, no en la BD: si la validación lo necesita, conviene copiar el motivo a `valoracion_historia`
 antes de la lectura de las 13 semanas.
+
+**Cómo se limpiaron las fotos el 2026-12-01.** Se borraron de las fotos del 2026-11-23 y del 2026-11-30 las 592
+filas cuyo símbolo ya no está en `market`, salvo BKH y BIPC en la del 11-23: cotizaban el día de la foto y se
+deslistaron después, así que son la pérdida que § 8 manda contar. La regla para las fotos que vengan: **la fila de
+un símbolo que cotizaba el día de la foto se conserva aunque después se deslista**; la de un símbolo que ya no
+cotizaba ese día es precio congelado y se borra. Quedan 1.060 y 1.058 filas. Para contar la pérdida, la validación
+necesita saber cuál salió por deslistado, y hoy eso no queda registrado en ningún lado (BACKLOG 119).
 
 **Punto de atención para la etapa 4: el voto se corrió hacia −1** (449 → 565). Hay dos causas posibles, sin
 medir por separado. Una: la traza nueva toma el año en curso como el dividendo de 12 meses sobre el último cierre
@@ -1132,7 +1144,8 @@ El detalle está en `CLAUDE.md` § "Columnas con semántica propia", fila `categ
     así que "siguen pagando" pero no tienen rendimiento que comparar. Conservar la `N` es lo correcto para ellos.
   - **BKH y WBS pagan y quedan en `N` por el dato de Yahoo:** la traza de BKH trae solo 2026 y la descarga de WBS
     termina el 2026-08-19. BACKLOG 111, cerrado el 2026-11-29: el corte es de Yahoo, que ya no los cotiza, y se
-    verifica en el control de `CleanupMarket` (BACKLOG 109).
+    verifica en el control de `CleanupMarket` (BACKLOG 109). **Verificado el 2026-12-01:** los dos salieron como
+    deslistados.
   - **Límite de la fuente, no del código:** el historial de yfinance de HMC, MUFG, TAK, KT y CEPU no trae los pagos
     de 2026. `dividendo_maduro` lo cubre mirando el año anterior, pero el rendimiento del año en curso de esos
     símbolos sale 0 en `valoracion_historial`.
@@ -1369,6 +1382,9 @@ la regla sin exención, con la función real. Todo de solo lectura.
 **En `market`: 207 filas en `Asset Management`, y 171 son fondos cerrados.** `cleanup_market` tendría que
 haberlas borrado y no lo hizo (BACKLOG 109). Sin la exención aparecen 100 trampas, y 96 son de esos fondos. Quedan
 36 BDC y gestoras, y 4 de ellas son trampa:
+
+> **Actualizado el 2026-12-01:** la corrida de `CleanupMarket` de ese día sacó los fondos cerrados, y en `Asset
+> Management` quedan 46 filas. Las cifras de esta sección son del 2026-11-28 y no se recalcularon.
 
 | Símbolo | Cobertura | Voto `Val` |
 |---|---|---|
