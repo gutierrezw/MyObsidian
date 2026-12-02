@@ -5,6 +5,9 @@ Módulo que implementa modelos de Machine Learning (RandomForestClassifier) para
 - `ModeloOportunidadesSell`: Detecta oportunidades de venta
 - `ModeloOportunidadesBuy`: Detecta oportunidades de compra
 
+Desde el 2026-12-02 (`9dc3d8a`) las dos heredan de `_ModeloOportunidades`, que tiene todo lo común. Cada subclase
+declara solo lo propio. Hasta ese día eran dos clases sin base con los mismos métodos copiados.
+
 ---
 
 ## Arquitectura
@@ -13,20 +16,45 @@ Módulo que implementa modelos de Machine Learning (RandomForestClassifier) para
 ┌─────────────────────────────────────────────────────────────────┐
 │                    Class_IA_modelos.py                          │
 ├─────────────────────────────────────────────────────────────────┤
-│  DEFAULT_PARAMS_SELL          DEFAULT_PARAMS_BUY                │
-│         │                            │                          │
-│         ▼                            ▼                          │
-│  ┌──────────────────┐      ┌──────────────────┐                │
-│  │ModeloOportunida- │      │ModeloOportunida- │                │
-│  │   desSell        │      │   desBuy         │                │
-│  ├──────────────────┤      ├──────────────────┤                │
-│  │ - modelo         │      │ - modelo         │                │
-│  │ - metrics        │      │ - metrics        │                │
-│  │ - params         │      │ - params         │                │
-│  │ - ReOportunidades│      │ - ReOportunidades│                │
-│  └──────────────────┘      └──────────────────┘                │
+│  _ModeloOportunidades (base)                                    │
+│   - modelo, metrics, params, ReOportunidades                    │
+│   - carga, entrenamiento, aplanado, predicción y métricas       │
+│                 │                            │                  │
+│                 ▼                            ▼                  │
+│  ┌──────────────────────┐      ┌──────────────────────┐         │
+│  │ModeloOportunidadesSell│     │ModeloOportunidadesBuy │         │
+│  ├──────────────────────┤      ├──────────────────────┤         │
+│  │ TIPO = "sell"        │      │ TIPO = "buy"         │         │
+│  │ DEFAULT_PARAMS_SELL  │      │ DEFAULT_PARAMS_BUY   │         │
+│  │ SCALAR_FEATURES      │      │ SCALAR_FEATURES      │         │
+│  │ _features_externas   │      │ _features_externas   │         │
+│  │  → sentimiento       │      │  → Consenso          │         │
+│  └──────────────────────┘      └──────────────────────┘         │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+## Clase base: _ModeloOportunidades
+
+Lo que cada subclase declara, como atributo de clase:
+
+| Atributo | Sell | Buy | Para qué |
+|---|---|---|---|
+| `TIPO` | `"sell"` | `"buy"` | Tipo de oportunidad en la BD y etiqueta positiva del modelo |
+| `SUBTIPO` | `"gain"` | `"rebalanceo"` | Subtipo de la oportunidad en la BD |
+| `SCALAR_FEATURES` | `roi` + `COLS_SENTIMIENTO` | 4 de negocio + `COLS_CONSENSO` | Features escalares, además de los indicadores aplanados |
+| `COLS_OBLIGATORIAS` | `("roi",)` | `()` | Una predicción con NaN en estas columnas se descarta |
+| `_features_externas(account)` | `load_sentiment_features` | `load_consenso_features` | Devuelve las features externas y sus columnas para `enriquecer_con_features` |
+
+**La confianza es la probabilidad de `TIPO`.** `predecir_oportunidades` toma la columna de
+`predict_proba` que corresponde a `classes_.index(TIPO)`. sklearn ordena `classes_` alfabéticamente: en Sell es
+(`hold`, `sell`) y en Buy (`buy`, `wait`), así que la columna 1 no significa lo mismo en los dos modelos.
+
+- **Corregido el 2026-12-02 (`0ad92d7`).** Hasta ese día tomaba siempre la columna 1, que en Buy es `wait`: la compra
+  salía cuando el modelo prefería esperar. Estaba invertido desde `e822594` (2026-01-20).
+- **El histórico no se reescribe:** el `json_detalle.Confianza` de las filas `buy` de `oportunidadesbuysell`
+  anteriores al arreglo guarda P(`wait`). Quien lo lea como P(`buy`) tiene que usar 1 − Confianza.
+- **Las métricas de entrenamiento estaban bien:** `roc_auc_score` toma `classes_[1]` como clase positiva, así que ahí
+  la columna 1 es la correcta.
 
 ---
 
@@ -73,6 +101,9 @@ Identificar activos que deben venderse basándose en indicadores técnicos y mé
 
 ### Métodos
 
+Desde el 2026-12-02 viven en la base `_ModeloOportunidades` y los usan las dos subclases. Lo de Sell está en sus
+atributos de clase.
+
 #### `__init__(self)`
 Inicializa el modelo, carga parámetros desde BD si existen.
 
@@ -118,7 +149,9 @@ Guarda modelo y métricas como `.pkl` usando `define_FileCache`.
 Carga modelo y métricas desde archivos `.pkl`.
 
 #### `run_entraminetoSell(self)`
-Ejecuta pipeline completo de entrenamiento para Sell.
+Ejecuta pipeline completo de entrenamiento para Sell. **Código muerto:** solo lo llama el `__main__` del módulo. El
+botón Entrenar entrena por otro camino (ver "Ciclo de Entrenamiento"). Candidato a borrar en la Fase 1-bis de
+[[plan-refactor]].
 
 ---
 
@@ -137,7 +170,7 @@ Identificar activos con precio deprimido que representan oportunidades de compra
 | `ReOportunidades` | RepositorioOportunidadesBuySell | Acceso a BD |
 
 ### Métodos
-Misma estructura que `ModeloOportunidadesSell` con diferencias en:
+Los mismos de la base, que usa `ModeloOportunidadesSell`. Lo propio de Buy está en sus atributos de clase:
 
 #### `convertir_dataset_entrenamiento(self, datos)`
 Extrae campos específicos de Buy:
@@ -149,7 +182,7 @@ Extrae campos específicos de Buy:
 #### `cargar_datos(self, df, usar_timeframes=["d"], umbral_columnas=0.5)`
 Features específicas para Buy:
 ```python
-scalar_features = ["ganancia_precio", "ganancia_inversion", "dividend_yield", "score"]
+SCALAR_FEATURES = ("ganancia_precio", "ganancia_inversion", "dividend_yield", "score") + COLS_CONSENSO
 ```
 Etiquetas: `buy` (1) o `wait` (-1)
 
@@ -160,7 +193,8 @@ Clasifica usando umbrales:
 - `descartar`: confianza < umbral_observacion
 
 #### `run_entrenamientoBuy(self)`
-Ejecuta pipeline completo de entrenamiento para Buy.
+Ejecuta pipeline completo de entrenamiento para Buy. **Código muerto:** no lo llama nadie, igual que
+`run_entraminetoSell`.
 
 ---
 
@@ -196,12 +230,16 @@ Ejecuta pipeline completo de entrenamiento para Buy.
 | `ganancia_inversion` | Ganancia potencial de inversión |
 | `dividend_yield` | Rendimiento por dividendo |
 | `score` | Score de rebalanceo calculado |
+| `consenso_suma`, `inst_score`, `fh_buy_ratio` | `COLS_CONSENSO`, ver "Features del modelo Buy" |
 
 ### Features Escalares (Solo Sell)
 | Feature | Descripción |
 |---------|-------------|
 | `roi` | Retorno sobre inversión (%) |
-| `profit` | Ganancia/Pérdida actual |
+| `sentiment_score`, `sentiment_3d_avg`, `sentiment_7d_avg`, `sentiment_patron` | `COLS_SENTIMIENTO` |
+
+`profit` se extrae del `json_detalle` pero no es feature. Corregido el 2026-12-02: esta tabla lo listaba y no
+nombraba el sentimiento, que ya estaba en el código antes del refactor.
 
 ---
 
@@ -256,16 +294,18 @@ metrics = {
 │                    CICLO DE ENTRENAMIENTO                       │
 └─────────────────────────────────────────────────────────────────┘
 
-    BD: tabla oportunidades (tipo='buy' o 'sell')
+    BD: tabla oportunidadesbuysell (tipo='buy' o 'sell')
                           │
                           ▼
-         RepositorioOportunidadesBuySell.obtener_por_tipo()
+         Botón Entrenar (Class_SystemStatus)
                           │
                           ▼
-         convertir_dataset_entrenamiento()
+         Chatbot.obtener_dataframe_entrenamiento_IA(tipo)
+           (obtener_por_tipo + recomendado in (1, -1)
+            + aplana los indicadores con código propio)
                           │
                           ▼
-         aplanar_datos_tecnicos()
+         enriquecer_con_features(df, features, COLS_SENTIMIENTO / COLS_CONSENSO)
                           │
                           ▼
          ┌─────────────────────────────────────────┐
@@ -283,6 +323,11 @@ metrics = {
                           ▼
          save_modelo() → modelo_*.pkl + metrics.pkl
 ```
+
+**Corregido el 2026-12-02.** El diagrama mostraba `convertir_dataset_entrenamiento` y `aplanar_datos_tecnicos`,
+el camino de `run_entraminetoSell` / `run_entrenamientoBuy`, que nadie llama. El botón aplana con
+`obtener_dataframe_entrenamiento_IA` (`Class_DashBot.py`), una tercera forma de aplanar los indicadores además de
+`aplanar_datos_tecnicos`; la anota el estado de la Fase 1 de [[plan-refactor]].
 
 ---
 
@@ -306,7 +351,7 @@ metrics = {
               predecir_modelo()
                       │
                       ├── predict() → etiqueta
-                      └── predict_proba() → confianza
+                      └── predict_proba() → confianza = P(TIPO), columna classes_.index(TIPO)
                       │
                       ▼
               Clasificación por umbral:
@@ -390,6 +435,9 @@ if __name__ == "__main__":
     AiSell.run_entraminetoSell()
 ```
 
+**Código muerto** junto con `run_entraminetoSell` y `run_entrenamientoBuy`: candidato a borrar en la Fase 1-bis de
+[[plan-refactor]]. Se entrena con el botón Entrenar.
+
 ---
 
 ## Integración con Sistema
@@ -400,7 +448,10 @@ if __name__ == "__main__":
 - Campo JSON: `json_detalle` contiene indicadores técnicos
 
 ### Monitor IA (Class_SystemStatus.py)
-- Botón "Entrenar" ejecuta `run_entrenamientoBuy()` / `run_entraminetoSell()`
+- Botón "Entrenar" arma el dataset con `chatbot.obtener_dataframe_entrenamiento_IA(tipo)`, le suma las features
+  externas con `enriquecer_con_features` (`COLS_SENTIMIENTO` en Sell, `COLS_CONSENSO` en Buy) y llama
+  `entrenar_modelo` y `save_modelo`. No usa `run_entrenamientoBuy()` / `run_entraminetoSell()` (corregido el
+  2026-12-02)
 - Muestra métricas del modelo
 - Botón **"Modelo"** abre el panel de configuración directamente desde la UI
 - Botón **"Modelo ON" / "Etiquetando"** fuerza modo etiquetado manual — ver [Modo Etiquetado (Buy y Sell)](#modo-etiquetado-buy-y-sell)
@@ -569,7 +620,9 @@ el enriquecido al entrenamiento del panel. Las 3 columnas se descartan en
 entrenamiento, no el pkl en disco — por eso el pendiente 3 sigue abierto.
 
 **La clase Sell no se tocó.** Conserva `enriquecer_con_sentimiento` y sus 4 features de
-sentimiento; la decisión de arriba se evaluó sobre Buy.
+sentimiento; la decisión de arriba se evaluó sobre Buy. **Actualizado el 2026-12-02 (`9dc3d8a`):**
+`enriquecer_con_sentimiento` ya no existe; Sell usa `enriquecer_con_features` con `COLS_SENTIMIENTO`, con las
+mismas 4 features.
 
 ### Pendientes
 

@@ -4,8 +4,8 @@ description: Sistema BUY/SELL — reglas, señales, umbrales, score híbrido TOP
 metadata:
   tipo: ref
   modulo: oportunidades
-  version: 2.3
-  fecha: 2026-09-03
+  version: 2.6
+  fecha: 2026-12-02
   status: activo
 ---
 
@@ -170,10 +170,10 @@ tendencia_ema_sell = 1.0 si EMA20<EMA50<EMA100
 BD oportunidades (tipo='buy' / tipo='sell')
           │
           ▼
-  obtener_por_tipo() → convertir_dataset_entrenamiento()
+  Chatbot.obtener_dataframe_entrenamiento_IA(tipo)   ← obtener_por_tipo + aplana los técnicos
           │
           ▼
-  aplanar_datos_tecnicos()   ← extrae RSI/MACD/EMAs del JSON
+  enriquecer_con_features(df, features, columnas)   ← sentimiento (Sell) / consenso (Buy)
           │
           ▼
   entrenar_modelo()
@@ -190,6 +190,15 @@ BD oportunidades (tipo='buy' / tipo='sell')
 
 **Disparador:** Botón "Entrenar" en tab Monitor IA (Class_SystemStatus).
 **Etiquetado:** usuario aprueba/rechaza en Telegram → `Recomendado = 1/-1` → tabla `oportunidades`.
+
+> **Corregido el 2026-12-02.** El diagrama decía `obtener_por_tipo() → convertir_dataset_entrenamiento() →
+> aplanar_datos_tecnicos()`: es el camino de `run_entraminetoSell` / `run_entrenamientoBuy`, que nadie llama. El
+> botón usa el de arriba. Detalle en [[ref-modelos-ia]].
+
+**La confianza es la probabilidad de la clase del modelo** (`buy` o `sell`), no la columna 1 de
+`predict_proba`. Hasta `0ad92d7` (2026-12-02) Buy tomaba la columna 1, que en su modelo es `wait`, así que
+mostraba la probabilidad de esperar desde `e822594` (2026-01-20). En la `json_detalle.Confianza` de las filas
+`buy` anteriores se lee 1 − Confianza. Caso y medición en [[ref-modelos-ia]] § "Clase base".
 
 ---
 
@@ -262,6 +271,26 @@ Cobertura medida el 2026-11-04: Stock **40/40** y Crypto **12/12** con objetivo 
 La columna es nueva en el CSV, así que se lee con `row.get("Objetivo", 0)`: un CSV de la corrida
 anterior no la trae y la tarjeta no debe caerse por eso. No entra como feature del modelo —
 `predecir_modelo` selecciona por `feature_names_in_`, cualquier columna extra queda fuera.
+
+### Una posición vendida sale del sell (2026-12-02)
+
+`ts_oportunidades_symbol` escribe `info[symbol]["sell"]` solo cuando hay lotes ganadores, y nada lo
+borraba. Una posición vendida sale de `self.positions`, así que su foto de antes de la venta seguía en el
+CSV de Sell, en el panel Sell IA y en Telegram. Caso RELX: vendida entera, se seguía ofreciendo vender 18.
+
+Desde `82f6af1`, `TickerInfo.oportunidades_sell()` (`Class_customer.py`) barre al final de cada vuelta el
+`"sell"` de las entradas de su vehículo que no recibieron lotes en esa vuelta:
+
+- **Compara la entrada, no el nombre:** en Crypto dos claves comparten entrada (`ETH-USD`, `ETHUSDT`).
+- **Solo toca entradas `dict`:** `info["TimeDataHub"]` es texto.
+- **Solo las de su vehículo.**
+
+Verificado con un DataHub falso; falta la prueba en la app con una venta total.
+
+> ⚠️ **Riesgo abierto — Aprobar en Telegram no mira la posición viva en Stock.** El camino es
+> `put_order_stockTelegram` → `put_order` → `QremoteOrder` → `schedule_order_remote` → `put_completa_orden` →
+> `place_OrderStock`, y ninguno compara la cantidad con lo que hay en cartera. Crypto sí lo hace, con
+> `crypto_spot_asegura`. El barrido cierra la causa que llevó RELX a la tarjeta, no el envío de una tarjeta vieja.
 
 ### Tabla de la tarjeta — una fila por decisión (2026-11-19)
 
@@ -364,6 +393,7 @@ el veredicto, el volumen queda acotado por los cambios de estado, no por los cic
 ## Historial
 | Versión | Fecha | Cambio |
 |---------|-------|--------|
+| 2.6 | 2026-12-02 | Barrido del sell de posiciones vendidas (`82f6af1`, RELX); confianza Buy = P(buy) (`0ad92d7`); § 6 corregido al camino real del botón Entrenar |
 | 2.5 | 2026-11-19 | Tabla de la tarjeta depurada: `Queda` (sell) y `Costo` (buy) reemplazan 6 filas; cantidades cripto sin truncar |
 | 2.4 | 2026-11-04 | `Objetivo` en la tarjeta de venta — `inversion.objetivo` propagado por la cadena del sell |
 | 2.3 | 2026-09-03 | Camino único de predicción (panel = agente) + traza de las 7 capas en `json_detalle.capas` |

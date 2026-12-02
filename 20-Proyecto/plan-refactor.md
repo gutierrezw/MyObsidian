@@ -217,6 +217,58 @@ se sacó, y copias de 14 a 13.
 - **Pendiente:** la prueba de reconexión, que pide cortar internet unos segundos y ver `counter=2` en el log. El
   mensaje del commit dice "probado en la app", pero en ese momento solo se había probado la conexión.
 
+**1e hecho el 2026-12-02 (`9dc3d8a`).** Sell y Buy heredan de `_ModeloOportunidades` (`Class_IA_modelos.py`), que
+tiene lo común: carga, entrenamiento, aplanado, predicción y métricas. Cada subclase declara solo lo propio, en
+atributos de clase (`TIPO`, `SUBTIPO`, `SCALAR_FEATURES`, `COLS_OBLIGATORIAS`) y en `_features_externas`, que
+devuelve el sentimiento en Sell y el Consenso en Buy. `enriquecer_con_sentimiento` desaparece: el botón Entrenar de
+`Class_SystemStatus` usa `enriquecer_con_features` con `modelo.COLS_SENTIMIENTO`. Contra su commit padre: −416
+líneas, copias de 13 a 4.
+
+- **Cómo se verificó:** sobre una copia congelada de los CSV, con los `.pkl` reales y sin reentrenar, las
+  predicciones de Sell y de Buy son idénticas antes y después. Única diferencia: Sell ya no arma las 60 columnas de
+  niveles de Fibonacci que ningún modelo usaba.
+- **Las copias bajan a 4 y no a 3:** `_features_externas` es el hook de las dos subclases, y la métrica lo cuenta como
+  casi copia (0,86) porque son hermanas y ninguna hereda de la otra. Es un falso positivo.
+- **Arreglo que salió del paso (`0ad92d7`): la confianza de Buy era la probabilidad de esperar.**
+  `predecir_oportunidades` tomaba la columna 1 de `predict_proba`, y sklearn ordena `classes_` alfabéticamente: en
+  Sell (`hold`, `sell`) la columna 1 es `sell`, pero en Buy (`buy`, `wait`) es `wait`. Ahora toma la columna de
+  `classes_.index(TIPO)`.
+  - Medido sobre los mismos CSV: Sell sin cambio, y en Buy cada fila da 1 − la confianza anterior. Con los umbrales
+    por defecto, de 15 filas, 9 pasan de descartar a `buy` y 1 de `buy` a descartar.
+  - Estaba invertido desde `e822594` (2026-01-20). Las métricas de entrenamiento estaban bien: `roc_auc_score` toma
+    `classes_[1]` como positiva. Detalle en [[ref-modelos-ia]].
+- **Arreglo de la misma sesión, fuera del refactor (`82f6af1`):** una posición vendida seguía en Sell IA y en
+  Telegram (caso RELX). Detalle en [[ref-oportunidades]].
+
+**1f hecho el 2026-12-02 (`8ccdbe1`).** El `_call_claude` de `AgentManager` y el de `ClassAgenteIA` pasan a
+`call_claude` (`Modulos_Utilitarios.py`), que recibe el logger de quien llama. El texto del log pasa de
+`_call_claude(` a `call_claude(`. Contra su commit padre: −15 líneas, copias de 4 a 3.
+
+- **`_load_params` queda:** es una línea sobre `load_vehiculo_params` en cada clase, y unificarla no ahorra nada.
+- **Cómo se verificó, sin llamar a la API:** con `requests.post` falso, las dos copias viejas y la nueva dan la
+  misma salida, el mismo POST, el mismo `track_claude_usage` y el mismo log en 72 casos (9 respuestas, 4 formas de
+  llamar y 2 loggers). El AST de los 3 llamadores (`_claude_preservation_eval`, `_claude_ia_eval` y
+  `_gains_capture_claude_eval`) es idéntico salvo la llamada.
+
+**Estado de la Fase 1 al 2026-12-02: los 7 pasos están hechos y las metas no se alcanzaron.** Las copias bajaron de
+21 a 3 y la duplicación exacta, de 339 a 270 líneas.
+
+- **Quedan 3 copias:**
+  - `_load_params` (`AgentManager`, `ClassAgenteIA`): a propósito, ver el 1f.
+  - `_features_externas` (Sell, Buy): falso positivo de la métrica, ver el 1e.
+  - `_parse_date` ×3 (`BbvaArCuenta`, `SantanderAr` y `CitibankUs`, en `Class_Finance.py`), casi copia al 0,96. Estaba
+    en la línea base y ningún paso lo tomó: era el nombre que le faltaba a la tabla para llegar a 21. Candidato a paso
+    de riesgo bajo, verificable con la huella de los 98 PDFs. Lo decide el usuario.
+- **Quedan 270 líneas de duplicación exacta:**
+  - 252 son de IB: `Class_ApiIBrks` contra `Class_Ibrks` (`market_data`, `_prepare_arguments_list`, `modify_order`,
+    `place_orders` y 6 más), y `_data_ratings` contra `_data_events` dentro de `Class_Ibrks`. Van con el BACKLOG 58.
+  - 18 son dos funciones anidadas copiadas dentro de su archivo, 9 líneas cada una: `seleccionar_item`
+    (`Class_customer.py`) y `_safe_date` (`Class_Screener.py`). La métrica de copias no las ve porque mira métodos.
+    Lo decide el usuario.
+- **Fuera de las dos métricas:** `Chatbot.obtener_dataframe_entrenamiento_IA` (`Class_DashBot.py`), que arma el
+  dataset del botón Entrenar, aplana los indicadores con código propio, una tercera forma además de
+  `aplanar_datos_tecnicos`. Tiene otro nombre y otro cuerpo, así que ninguna métrica lo cuenta.
+
 ### Fase 1-bis — Código muerto
 
 Se llamaba "Fase 1b" y chocaba con el paso 1b de la Fase 1; renombrada el 2026-12-02.
@@ -236,6 +288,11 @@ Se llamaba "Fase 1b" y chocaba con el paso 1b de la Fase 1; renombrada el 2026-1
    - **`self.umbral`** (`Class_DashBot.py`, `Chatbot.__init__`): se asigna y nadie lo lee. Junto con él, la lectura
      de `modelo_sellv01` que lo alimenta. Lo decide el usuario.
    - **`ev`** (`Class_gestion.py:917` y `:928`): falso positivo. Es el evento que Tk pasa al callback.
+   - **`run_entraminetoSell`, `run_entrenamientoBuy` y el `__main__`** (`Class_IA_modelos.py`): los dos métodos solo
+     los llama el `__main__`. El botón Entrenar arma el dataset por otro camino (`obtener_dataframe_entrenamiento_IA`
+     y `entrenar_modelo`). Salió del 1e. Lo decide el usuario.
+   - **`self.feature_names`** (`Class_IA_modelos.py`, `entrenar_modelo`): se asigna y nadie lo lee. La predicción usa
+     el `feature_names_in_` del modelo. Lo decide el usuario.
 4. La lista confirmada va a § 3. **El usuario decide qué se borra.** Se borra por archivo, un commit cada uno.
 5. Si una columna de BD queda sin uso, se marca muerta en su comentario y se propone el `DROP`, que ejecuta el
    usuario.
@@ -337,6 +394,9 @@ ORDER BY fecha_codigo;
 | 2026-12-02 | Fase 1b | `bae12e9` | 61 | 78.886 | 2.272 | 182 | 45 / 11 / 13 | 303 | 17 | 145 |
 | 2026-12-02 | Fase 1c | `826e053` | 61 | 78.853 | 2.269 | 182 | 45 / 11 / 13 | 303 | 14 | 145 |
 | 2026-12-02 | Fase 1d | `e26cbfe` | 61 | 78.853 | 2.268 | 182 | 45 / 11 / 13 | 303 | 13 | 145 |
+| 2026-12-02 | Fase 1e + 1f | `8ccdbe1` | 61 | 78.437 | 2.255 | 183 | 45 / 11 / 13 | 270 | 3 | 145 |
+
+La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` y `82f6af1`, +15 líneas) y el 1f.
 
 **Metas:**
 
@@ -361,3 +421,4 @@ ORDER BY fecha_codigo;
 | 1.7 | 2026-12-02 | Fase 1b hecha (`bae12e9`): las 5 tablas Treeview de Finanzas comparten `_tabla_con_scroll`, copias 18 → 17. `FinancePanel._build` no era copia. Se verifica con una huella del contenido de cada tabla en lugar de capturas. La fila de hito marca −40 líneas contra la 1a2 porque incluye el `+3` de `8b4e7e5` (CNV). La sección "Fase 1b — Código muerto" pasa a "Fase 1-bis" |
 | 1.8 | 2026-12-02 | Fase 1c hecha (`826e053`): `_centrar` y `disable_mousewheel` pasan a funciones de módulo y `obtener_resumen` sube a `AnalisisBase`, copias 17 → 14. El de `AnalisisFCI` no era copia y queda como override. Verificado con huella |
 | 1.9 | 2026-12-02 | Fase 1d hecha (`e26cbfe`): los dos clientes websocket de Binance comparten `_SocketDaemon`, copias 14 → 13, 0 líneas. Verificado con huella y con la conexión en la app; la prueba de reconexión queda pendiente |
+| 1.10 | 2026-12-02 | Fases 1e (`9dc3d8a`) y 1f (`8ccdbe1`) hechas: los modelos Buy y Sell heredan de `_ModeloOportunidades` y `_call_claude` pasa a `call_claude`. Copias 13 → 3, duplicación exacta 303 → 270, −416 líneas. Del 1e salió el arreglo de la confianza de Buy (`0ad92d7`). Estado de la Fase 1: metas no alcanzadas, con lo que queda y por qué. Fase 1-bis: `run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__` y `self.feature_names` |

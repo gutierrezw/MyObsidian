@@ -365,8 +365,9 @@ para la propuesta concreta de sumar un bloque 4bis "Riesgos identificados por el
 "Criterios de salida de emergencia" entre los bloques 4 y 5.
 
 **Salida esperada de Claude:** JSON estricto `{"decision": "BUY|SELL|HOLD|ALERTA", "simbolo": "...",
-"monto": 0, "motivo": "..."}`, enviado vía `_call_claude(prompt, api_key, "ClaudeAPIP", max_tokens=500,
-timeout=20)`.
+"monto": 0, "motivo": "..."}`, enviado vía `call_claude(prompt, api_key, "ClaudeAPIP", self.logger,
+max_tokens=500, timeout=20)` de `Modulos_Utilitarios.py`. Hasta `8ccdbe1` (2026-12-02) era el método
+`_call_claude` de `ClassAgenteIA`, copia del de `AgentManager`.
 
 ### Ejemplo (datos ilustrativos, no un trace real)
 
