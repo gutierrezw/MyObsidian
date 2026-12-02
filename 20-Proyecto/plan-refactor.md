@@ -152,6 +152,7 @@ Orden por riesgo, de menor a mayor.
 | Paso | Qué | Dónde | Riesgo | Cómo se verifica |
 |---|---|---|---|---|
 | 1a | `_words_to_lines` ×4, `_is_date` ×4, `preview` ×7 | Parsers de bancos en `Class_Finance.py`: `BbvaArCuenta`, `BbvaArTarjeta`, `CitibankUs`, `SantanderAr`, `BdvVes`, `BinanceC2c`, `BinancePay` | Bajo: lee extractos, sin órdenes | El mismo extracto da las mismas filas antes y después |
+| 1a2 | `load`, dos pares casi copia | `BbvaArTarjeta` ~ `BbvaArCuenta` y `SantanderAr` ~ `CitibankUs` (`Class_Finance.py`) | Bajo: escribe en las tablas `fin_*`, sin órdenes | Cada extracto manda a la BD los mismos SQL, con los mismos parámetros, antes y después |
 | 1b | `_build` ×5 (339 líneas) | Tablas de Finanzas: `FinancePanel`, `_TxnTable`, `_CommitmentsTable`, `_CoverageTable`, `_FlowTable` | Bajo: UI | Captura de cada tabla antes y después |
 | 1c | `_center` ×2, `disable_mousewheel` ×2, `obtener_resumen` ×3 | Popups de `Class_Finance.py`; `CustomTreeview` y `WidgetVehiculo` (`Class_customer.py`); `AnalisisStock`, `AnalisisCrypto` y `AnalisisFCI` (`Class_Analisis.py`) | Bajo | El resumen de cada análisis es idéntico |
 | 1d | `_initialize_socket` ×2 | `BinanceStreamClient` y `BinanceWSApiClient` (`Class_ApiBinnace.py`) | Medio: es el stream de Binance | El stream conecta y reconecta después de un corte |
@@ -167,8 +168,21 @@ Contra su commit padre: −45 líneas, duplicación exacta de 339 a 303, copias 
 
 - **De los 7 `preview`, solo el de Santander y el de Citi eran copia** (0,88). Los otros 5 hacen cosas distintas y
   se quedan: el "×7" de la tabla contaba clases con ese nombre, no copias.
-- **Abierto:** `load` tiene dos pares casi copia, `SantanderAr` ~ `CitibankUs` (0,96) y `BbvaArTarjeta` ~
-  `BbvaArCuenta` (0,86). No estaba en ningún paso. A decidir si entra como paso propio de la Fase 1.
+- ~~**Abierto:** `load` tiene dos pares casi copia, `SantanderAr` ~ `CitibankUs` (0,96) y `BbvaArTarjeta` ~
+  `BbvaArCuenta` (0,86). No estaba en ningún paso. A decidir si entra como paso propio de la Fase 1.~~ Entró como
+  paso 1a2.
+
+**1a2 hecho el 2026-12-02 (`cbb541e`).** `_load_seccion_unica` junta el `load` de `BbvaArTarjeta` y `BbvaArCuenta`
+(`BbvaArAhorro` hereda de la segunda): `con_ciclo` es lo propio de la tarjeta (ciclo y `billing_date`) y `parse_date`
+el parser del período de la cuenta. `_load_secciones` junta el de `SantanderAr` y `CitibankUs`, y `sellar_cierre` es
+el sellado final que solo hace Santander. Contra su commit padre: −110 líneas.
+
+- **Cómo se verificó sin escribir en la BD:** una conexión falsa graba cada `execute` con sus parámetros, cada
+  commit y cada línea de log, sobre 58 extractos en tres escenarios: import nuevo, ya importado, e import previo del
+  mismo período con una cuenta faltante. Antes y después dan los mismos 14.305 eventos, salvo el `SELECT` del import
+  de la tarjeta, que pedía `id, status` y usaba solo el id.
+- **Las copias siguen en 18:** la métrica agrupa por nombre, y el grupo `load` es override porque `BinanceC2cApi`
+  hereda de `BinanceC2c`. Lo que baja este paso son líneas.
 
 ### Fase 1b — Código muerto
 
@@ -283,6 +297,7 @@ ORDER BY fecha_codigo;
 |---|---|---|---|---|---|---|---|---|---|---|
 | 2026-11-29 | Línea base | `63ccc3f` | 60 | 78.640 | 2.254 | 182 | 44 / 11 / 13 | 339 | 21 | 145 |
 | 2026-12-01 | Fase 1a | `159493f` | 61 | 79.036 | 2.273 | 182 | 45 / 11 / 13 | 303 | 18 | 145 |
+| 2026-12-02 | Fase 1a2 | `cbb541e` | 61 | 78.926 | 2.275 | 182 | 45 / 11 / 13 | 303 | 18 | 145 |
 
 **Metas:**
 
@@ -303,3 +318,4 @@ ORDER BY fecha_codigo;
 | 1.3 | 2026-11-29 | `weekly_report.py` pasa a `AppOO/metricas_codigo.py` y `CodeAnalysis/` se elimina. `Agente_MetricasCodigo` mide una vez por mes (no bajo AppOO.exe) y la pestaña Código del System muestra la serie. Una medición sin variación contra la anterior no se guarda |
 | 1.4 | 2026-12-01 | Fase 2 ejecutada antes de la Fase 1, por decisión del usuario. graphify 0.9.124 pasa el criterio en parte: cortes en `DashMain.py` (`DatosVehivulo` por broker, la ventana de órdenes activas) y en `Modulos_Mysql.py` (libro y `order_trader` fuera de `RepositorioOportunidadesBuySell`). En `Class_customer.py` no agrega nada |
 | 1.5 | 2026-12-01 | Fase 1a hecha (`159493f`): duplicación exacta 339 → 303, copias 21 → 18. Los archivos, las líneas y el radon D de la fila de hito suben por los commits entre la línea base y la 1a, no por la 1a. `load` queda abierto como posible paso nuevo |
+| 1.6 | 2026-12-02 | `load` entra a la Fase 1 como paso 1a2, por decisión del usuario, y queda hecho (`cbb541e`): −110 líneas, copias sin cambio porque la métrica cuenta `load` como override |
