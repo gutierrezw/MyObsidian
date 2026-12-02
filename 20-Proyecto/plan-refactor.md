@@ -197,6 +197,16 @@ diferían en los tags y la alineación: eran casi copia.
   bindings. Las 5 son idénticas antes y después. Lo único que cambia entre corridas es el nombre del callback de Tcl
   (`<id()>yview`), que se normaliza.
 
+**1c hecho el 2026-12-02 (`826e053`).** `_centrar` (`Class_Finance.py`) y `disable_mousewheel` (`Class_customer.py`)
+pasan a funciones de módulo, y el `obtener_resumen` de `AnalisisCrypto` y `AnalisisStock` sube a `AnalisisBase`.
+Contra su commit padre: −33 líneas, copias de 17 a 14. La duplicación exacta sigue en 303: `_center` y
+`disable_mousewheel` tienen menos de 8 líneas, y los dos `obtener_resumen` diferían en el docstring.
+
+- **El `obtener_resumen` de `AnalisisFCI` no era copia:** convierte con `factor_cambio`, devuelve la divisa y carga
+  los lotes si faltan. Queda como override.
+- **Cómo se verificó:** una huella con el resumen de los 3 análisis, sin lotes y con lotes en USD y en ARS, y la
+  posición de los 2 popups en una ventana fija. Idéntica antes y después.
+
 ### Fase 1-bis — Código muerto
 
 Se llamaba "Fase 1b" y chocaba con el paso 1b de la Fase 1; renombrada el 2026-12-02.
@@ -315,6 +325,7 @@ ORDER BY fecha_codigo;
 | 2026-12-01 | Fase 1a | `159493f` | 61 | 79.036 | 2.273 | 182 | 45 / 11 / 13 | 303 | 18 | 145 |
 | 2026-12-02 | Fase 1a2 | `cbb541e` | 61 | 78.926 | 2.275 | 182 | 45 / 11 / 13 | 303 | 18 | 145 |
 | 2026-12-02 | Fase 1b | `bae12e9` | 61 | 78.886 | 2.272 | 182 | 45 / 11 / 13 | 303 | 17 | 145 |
+| 2026-12-02 | Fase 1c | `826e053` | 61 | 78.853 | 2.269 | 182 | 45 / 11 / 13 | 303 | 14 | 145 |
 
 **Metas:**
 
@@ -337,3 +348,4 @@ ORDER BY fecha_codigo;
 | 1.5 | 2026-12-01 | Fase 1a hecha (`159493f`): duplicación exacta 339 → 303, copias 21 → 18. Los archivos, las líneas y el radon D de la fila de hito suben por los commits entre la línea base y la 1a, no por la 1a. `load` queda abierto como posible paso nuevo |
 | 1.6 | 2026-12-02 | `load` entra a la Fase 1 como paso 1a2, por decisión del usuario, y queda hecho (`cbb541e`): −110 líneas, copias sin cambio porque la métrica cuenta `load` como override |
 | 1.7 | 2026-12-02 | Fase 1b hecha (`bae12e9`): las 5 tablas Treeview de Finanzas comparten `_tabla_con_scroll`, copias 18 → 17. `FinancePanel._build` no era copia. Se verifica con una huella del contenido de cada tabla en lugar de capturas. La fila de hito marca −40 líneas contra la 1a2 porque incluye el `+3` de `8b4e7e5` (CNV). La sección "Fase 1b — Código muerto" pasa a "Fase 1-bis" |
+| 1.8 | 2026-12-02 | Fase 1c hecha (`826e053`): `_centrar` y `disable_mousewheel` pasan a funciones de módulo y `obtener_resumen` sube a `AnalisisBase`, copias 17 → 14. El de `AnalisisFCI` no era copia y queda como override. Verificado con huella |
