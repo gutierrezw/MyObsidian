@@ -268,7 +268,11 @@ líneas, copias de 13 a 4.
     `place_orders` y 6 más), y `_data_ratings` contra `_data_events` dentro de `Class_Ibrks`. Van con el BACKLOG 58.
   - 18 son dos funciones anidadas copiadas dentro de su archivo, 9 líneas cada una: `seleccionar_item`
     (`Class_customer.py`) y `_safe_date` (`Class_Screener.py`). La métrica de copias no las ve porque mira métodos.
-    Lo decide el usuario.
+    **Hecho el 2026-12-04 como paso 1h (`f823b5b`, −26 líneas).** La copia de `seleccionar_item` en
+    `oportunidad_mejorar_buyDividends` estaba muerta: la tabla es un `CustomTreeview` sin doble clic desde antes del
+    inicio del historial, así que se borró. `_safe_date` y `_safe_float`, copiado igual al lado con 6 líneas, pasan a
+    funciones de módulo que usan `sync_market` y `cleanup_market`. Verificado por AST contra HEAD. Falta medir: se
+    esperan 252 líneas, todas de IB.
 - **Fuera de las dos métricas:** `Chatbot.obtener_dataframe_entrenamiento_IA` (`Class_DashBot.py`), que arma el
   dataset del botón Entrenar, aplana los indicadores con código propio, una tercera forma además de
   `aplanar_datos_tecnicos`. Tiene otro nombre y otro cuerpo, así que ninguna métrica lo cuenta.
@@ -427,3 +431,4 @@ La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` 
 | 1.9 | 2026-12-02 | Fase 1d hecha (`e26cbfe`): los dos clientes websocket de Binance comparten `_SocketDaemon`, copias 14 → 13, 0 líneas. Verificado con huella y con la conexión en la app; la prueba de reconexión queda pendiente |
 | 1.10 | 2026-12-02 | Fases 1e (`9dc3d8a`) y 1f (`8ccdbe1`) hechas: los modelos Buy y Sell heredan de `_ModeloOportunidades` y `_call_claude` pasa a `call_claude`. Copias 13 → 3, duplicación exacta 303 → 270, −416 líneas. Del 1e salió el arreglo de la confianza de Buy (`0ad92d7`). Estado de la Fase 1: metas no alcanzadas, con lo que queda y por qué. Fase 1-bis: `run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__` y `self.feature_names` |
 | 1.11 | 2026-12-04 | Paso 1g hecho (`2091a90`, −6 líneas), por decisión del usuario: `_parse_date` de BBVA cuenta y Citi pasa a `parse_date_sin_anio`; Santander solo compartía el nombre. Verificado con huella. Se esperan 2 copias, falta medir |
+| 1.12 | 2026-12-04 | Paso 1h hecho (`f823b5b`, −26 líneas), por decisión del usuario: se borra la copia muerta de `seleccionar_item` y `_safe_date` y `_safe_float` pasan a módulo en `Class_Screener.py`. Se esperan 252 líneas duplicadas, todas de IB, falta medir |
