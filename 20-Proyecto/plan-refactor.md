@@ -257,8 +257,12 @@ líneas, copias de 13 a 4.
   - `_load_params` (`AgentManager`, `ClassAgenteIA`): a propósito, ver el 1f.
   - `_features_externas` (Sell, Buy): falso positivo de la métrica, ver el 1e.
   - `_parse_date` ×3 (`BbvaArCuenta`, `SantanderAr` y `CitibankUs`, en `Class_Finance.py`), casi copia al 0,96. Estaba
-    en la línea base y ningún paso lo tomó: era el nombre que le faltaba a la tabla para llegar a 21. Candidato a paso
-    de riesgo bajo, verificable con la huella de los 98 PDFs. Lo decide el usuario.
+    en la línea base y ningún paso lo tomó: era el nombre que le faltaba a la tabla para llegar a 21. **Hecho el
+    2026-12-04 como paso 1g (`2091a90`, −6 líneas).** La copia real eran BBVA cuenta (`DD/MM`) y Citi (`MM/DD`): pasan
+    a `parse_date_sin_anio(text, cierre_anio, cierre_mes, mes_primero)`. BBVA cuenta deja `_parse_date` como envoltorio
+    porque `_load_seccion_unica` recibe un callable de un argumento; Santander (`DD/MM/YY`) solo compartía el nombre y
+    no se tocó. Verificado con 720.504 combinaciones contra el código anterior y las huellas de parsers (98 PDFs) y de
+    `load` (58 PDFs), idénticas. Falta medir con `metricas_codigo.py`: se esperan 2 copias.
 - **Quedan 270 líneas de duplicación exacta:**
   - 252 son de IB: `Class_ApiIBrks` contra `Class_Ibrks` (`market_data`, `_prepare_arguments_list`, `modify_order`,
     `place_orders` y 6 más), y `_data_ratings` contra `_data_events` dentro de `Class_Ibrks`. Van con el BACKLOG 58.
@@ -422,3 +426,4 @@ La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` 
 | 1.8 | 2026-12-02 | Fase 1c hecha (`826e053`): `_centrar` y `disable_mousewheel` pasan a funciones de módulo y `obtener_resumen` sube a `AnalisisBase`, copias 17 → 14. El de `AnalisisFCI` no era copia y queda como override. Verificado con huella |
 | 1.9 | 2026-12-02 | Fase 1d hecha (`e26cbfe`): los dos clientes websocket de Binance comparten `_SocketDaemon`, copias 14 → 13, 0 líneas. Verificado con huella y con la conexión en la app; la prueba de reconexión queda pendiente |
 | 1.10 | 2026-12-02 | Fases 1e (`9dc3d8a`) y 1f (`8ccdbe1`) hechas: los modelos Buy y Sell heredan de `_ModeloOportunidades` y `_call_claude` pasa a `call_claude`. Copias 13 → 3, duplicación exacta 303 → 270, −416 líneas. Del 1e salió el arreglo de la confianza de Buy (`0ad92d7`). Estado de la Fase 1: metas no alcanzadas, con lo que queda y por qué. Fase 1-bis: `run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__` y `self.feature_names` |
+| 1.11 | 2026-12-04 | Paso 1g hecho (`2091a90`, −6 líneas), por decisión del usuario: `_parse_date` de BBVA cuenta y Citi pasa a `parse_date_sin_anio`; Santander solo compartía el nombre. Verificado con huella. Se esperan 2 copias, falta medir |
