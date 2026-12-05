@@ -436,7 +436,7 @@ nodos, 7.634 aristas y 196 comunidades. Los dos nodos con más aristas siguen si
 |---|---|---|---|
 | 1 | `7311bff` | 17 métodos del 13F (`funds`, `fund_filings`, `fund_holdings`, `market.cusip`), de `MarketScreen` a `Fondos13F` | `Mysql_13F.py` |
 | 2 | `25f1cae` | 23 métodos del libro (`booktrading`, `split`, `ib_flex_trades`), de `RepositorioOportunidadesBuySell` a `BookTrading` | `Mysql_BookTrading.py` |
-| 3 | pendiente | `order_trader`, de `RepositorioOportunidadesBuySell` a `OrderTrader` | `Mysql_OrderTrader.py` |
+| 3 | `307a697` | 19 métodos de órdenes (`order_trader`, `symbol_decision_history`), de `RepositorioOportunidadesBuySell` a `OrderTrader` | `Mysql_OrderTrader.py` |
 
 **Paso 1:** `Mysql_Market.py` pasa de 2.154 a 1.448 líneas y `Mysql_13F.py` queda con 589. Se borran
 `update_fund_cik`, `load_top_funds_with_cik`, `save_fund_filing` y `upsert_fund_holding`, que no tenían llamadores,
@@ -452,6 +452,15 @@ registra `Class_debugging`; instanciada sola usaría el `_conectar` de `PlanInve
 `min_fec_booktrading`, que no tenía llamadores, y `pd`, `yf` y `traceback` salen del import de
 `Mysql_Oportunidades.py`. Fuera de los dos archivos cambian el comentario del logger en `Class_debugging.py` y
 `export_hijo.bat`, que copia `Mysql_BookTrading.py` a `setup_hijo\`. La app arranca con el paso 2.
+
+**Paso 3:** `Mysql_Oportunidades.py` pasa de 1.370 a 514 líneas y `Mysql_OrderTrader.py` queda con 878.
+`RepositorioOportunidadesBuySell` hereda de `(OrderTrader, BookTrading)` y conserva su `__init__` y su
+`_conectar`, que la MRO resuelve primero. `OrderTrader` lleva los suyos, como el resto de las clases `Mysql_*`;
+sus métodos no usan el logger del repo, así que su `__init__` guarda solo `display`. No se borra nada, porque los
+19 métodos tienen llamadores, e `is_none`, `time` y `timedelta` salen del import de `Mysql_Oportunidades.py`.
+Fuera de los dos archivos no cambia nada: `Class_debugging.py` no registra un logger nuevo, y `export_hijo.bat` no
+copia `Mysql_OrderTrader.py` porque la versión hijo está en pausa ([[ref-instalacion-hijo]] § "Pausada el
+2026-12-05 — cómo retomar"). La app arranca con el paso 3, y con él se cierra el segundo corte.
 
 ---
 
@@ -522,3 +531,4 @@ La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` 
 | 1.16 | 2026-12-05 | Paso 3c hecho (`746b697`): `PlanInversion` sale a `Mysql_Inversion.py` y `RepositorioOportunidadesBuySell` a `Mysql_Oportunidades.py`; `Modulos_Mysql.py` pasa de 5.314 a 872 líneas y queda solo con `BDsystem`. Verificado byte a byte contra HEAD. La app arranca con el 3c |
 | 1.17 | 2026-12-05 | Segundo corte diseñado, por decisión del usuario: el 13F sale con instancia directa, y el libro y `order_trader` por herencia, sin cambiar los llamadores. Paso 1 hecho (`7311bff`): 17 métodos del 13F salen a `Fondos13F` (`Mysql_13F.py`) y se borran 4 sin llamadores; `Mysql_Market.py` pasa de 2.154 a 1.448 líneas. Verificado byte a byte contra HEAD. La app arranca con el paso 1 |
 | 1.18 | 2026-12-05 | Paso 2 hecho (`25f1cae`): 23 métodos del libro salen a `BookTrading` (`Mysql_BookTrading.py`) y `RepositorioOportunidadesBuySell` hereda de ella; se borra `min_fec_booktrading`, sin llamadores. `Mysql_Oportunidades.py` pasa de 2.982 a 1.370 líneas. Verificado byte a byte contra HEAD y con la MRO de un import real. La app arranca con el paso 2 |
+| 1.19 | 2026-12-05 | Paso 3 hecho (`307a697`): 19 métodos de órdenes salen a `OrderTrader` (`Mysql_OrderTrader.py`) y `RepositorioOportunidadesBuySell` hereda de `(OrderTrader, BookTrading)`; no se borra nada. `Mysql_Oportunidades.py` pasa de 1.370 a 514 líneas. Verificado byte a byte contra HEAD y con la MRO de un import real. La app arranca con el paso 3. Cierra el segundo corte y el BACKLOG 121 |

@@ -697,7 +697,7 @@ duda bloquea de más, nunca de menos.
 No se usó `status` para esto: `status` traduce lo que dijo el broker, y un valor inventado mentiría
 sobre lo único que esa columna debe decir. Semánticas distintas, columnas distintas.
 
-`resolve_unconfirmed_orders()` (`Mysql_Oportunidades.py`, la llama `Agente_SyncOrders` cada 300s) la
+`resolve_unconfirmed_orders()` (`Mysql_OrderTrader.py`, la llama `Agente_SyncOrders` cada 300s) la
 resuelve contra IB. No puede cruzar por `clientOrderId` — es el dato que falta, y por eso
 `sync_orders_from_ib()` nunca la encuentra —, así que cruza por símbolo y precio de stop, igual que el
 reintento `[RETRY-OK]`; `order_trader.price` guarda el límite (`stop * 0.99`) y el stop se reconstruye
@@ -901,7 +901,7 @@ barato de la cadena: si el `order_id` se recupera ahí, no se llega a escribir l
 broker nunca recibió, y era justamente el precio contra el que se intentaba cruzar. Ahora sale de
 `trama["pedido"]`. `orderType` sigue siendo `"STP LMT"` para los dos vehículos a propósito: es el
 nombre canónico de `order_trader` para un stop-limit y hay consumidores que filtran por él
-(`Mysql_Oportunidades.py`, `DashMain.py`); además la columna es `char(10)` y `"STOP_LOSS_LIMIT"` no entra.
+(`Mysql_OrderTrader.py`, `DashMain.py`); además la columna es `char(10)` y `"STOP_LOSS_LIMIT"` no entra.
 
 Medido al cerrar: no había ninguna fila `SIN_CONFIRMAR` viva —236 Crypto y 134 Stock, todas `OK`—, así
 que no quedó nada que destrabar hacia atrás.

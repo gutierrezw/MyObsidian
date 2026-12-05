@@ -294,7 +294,7 @@ sobre lo que dijo el broker, que es justamente lo único que `status` debe decir
 
 `SIN_CONFIRMAR` cuenta como comprometida a propósito: ante la duda el gate bloquea de más, nunca de
 menos — perder una venta es barato, comprometer acciones que no existen es lo que H5 existe para evitar.
-`resolve_unconfirmed_orders()` (`Mysql_Oportunidades.py`, llamada desde `Agente_SyncOrders` cada 300s) la
+`resolve_unconfirmed_orders()` (`Mysql_OrderTrader.py`, llamada desde `Agente_SyncOrders` cada 300s) la
 resuelve contra el broker del vehículo. No puede cruzar por `clientOrderId` — ese es el dato que falta,
 y por eso `sync_orders_from_ib()` nunca la encuentra —, así que cruza por símbolo y precio de disparo,
 igual que el reintento `[RETRY-OK]`. Tras una hora sin aparecer la marca `HUERFANA`: el broker publica
