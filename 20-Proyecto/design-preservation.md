@@ -1194,7 +1194,7 @@ tabla `DataHub._TRAMA_SELL` indexada por `intent`:
 | `GAINS` | `GAINS_CAPTURE` | `LMT` | `SELL` | `DAY` |
 
 **Esos tres primeros no son etiquetas: entran al md5 de `generar_hash_id()`**
-(`f"{account}_{symbol}_{option}_{date}_{tipo}_{subtipo}_{recomendado}"`, `Mysql_Oportunidades.py:98`), que
+(`f"{account}_{symbol}_{option}_{date}_{tipo}_{subtipo}_{recomendado}"`, `Mysql_Oportunidades.py:86`), que
 es la identidad de la orden frente a `oportunidadesbuysell`. Cambiar uno rompe el cruce, y por eso
 salen de una tabla y no de un calculo. El `tif` difiere a proposito: un stop tiene que sobrevivir el
 dia, una toma de ganancia no.

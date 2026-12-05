@@ -74,7 +74,8 @@ Lo que llevó v10.5.1 (2026-08-01), el último release:
 `hijo_datos.sql` (los datos de referencia) no está. El próximo release lo vuelve a llevar, generado después del
 2026-11-29. `export_hijo.bat` copia también `Modulos_Mysql.py` y `Modulos_python.py` a `setup_hijo\`, y v10.5.1 no
 los subió. Desde el paso 3c del refactor (2026-12-05) copia además `Mysql_Inversion.py` y `Mysql_Oportunidades.py`,
-de donde `run_binance_import.py` importa `RepositorioOportunidadesBuySell`.
+de donde `run_binance_import.py` importa `RepositorioOportunidadesBuySell`, y desde el paso 2 del segundo corte
+copia `Mysql_BookTrading.py`, de la que hereda.
 
 ## Notas del release
 

@@ -435,7 +435,7 @@ nodos, 7.634 aristas y 196 comunidades. Los dos nodos con más aristas siguen si
 | Paso | Commit | Qué sale | Archivo nuevo |
 |---|---|---|---|
 | 1 | `7311bff` | 17 métodos del 13F (`funds`, `fund_filings`, `fund_holdings`, `market.cusip`), de `MarketScreen` a `Fondos13F` | `Mysql_13F.py` |
-| 2 | pendiente | El libro (`booktrading`, `ib_flex_trades`), de `RepositorioOportunidadesBuySell` a `BookTrading` | `Mysql_BookTrading.py` |
+| 2 | `25f1cae` | 23 métodos del libro (`booktrading`, `split`, `ib_flex_trades`), de `RepositorioOportunidadesBuySell` a `BookTrading` | `Mysql_BookTrading.py` |
 | 3 | pendiente | `order_trader`, de `RepositorioOportunidadesBuySell` a `OrderTrader` | `Mysql_OrderTrader.py` |
 
 **Paso 1:** `Mysql_Market.py` pasa de 2.154 a 1.448 líneas y `Mysql_13F.py` queda con 589. Se borran
@@ -443,6 +443,15 @@ nodos, 7.634 aristas y 196 comunidades. Los dos nodos con más aristas siguen si
 y `time` sale del import de `Mysql_Market.py`: solo lo usaban ellos. Fuera de los dos archivos cambian el import, la
 instancia y las llamadas en 5 archivos de la app y 8 scripts de `AppTest/`, y el docstring de `historia_13f`
 (`edgar_13f.py`), que citaba `MarketScreen.load_historia_13f`. La app arranca con el paso 1.
+
+**Paso 2:** `Mysql_Oportunidades.py` pasa de 2.982 a 1.370 líneas y `Mysql_BookTrading.py` queda con 1.609.
+`RepositorioOportunidadesBuySell` hereda de `BookTrading`, y `BookTrading` de `PlanInversion`, de donde el libro
+toma `update_otros_activos`, `insert_split`, `select_split`, `check_lotes_vs_position` y `_TOL_LOTES`.
+`BookTrading` lleva un `__init__` propio, copia del del repo, con el mismo logger `RepositorioOportunidades` que
+registra `Class_debugging`; instanciada sola usaría el `_conectar` de `PlanInversion`. Se borra
+`min_fec_booktrading`, que no tenía llamadores, y `pd`, `yf` y `traceback` salen del import de
+`Mysql_Oportunidades.py`. Fuera de los dos archivos cambian el comentario del logger en `Class_debugging.py` y
+`export_hijo.bat`, que copia `Mysql_BookTrading.py` a `setup_hijo\`. La app arranca con el paso 2.
 
 ---
 
@@ -512,3 +521,4 @@ La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` 
 | 1.15 | 2026-12-05 | Paso 3b hecho (`8cfb93f`): `MarketScreen` y `_COLS_HISTORIA_EMPRESA` salen a `Mysql_Market.py` y `Modulos_Mysql.py` pasa de 7.462 a 5.314 líneas. Verificado byte a byte contra HEAD |
 | 1.16 | 2026-12-05 | Paso 3c hecho (`746b697`): `PlanInversion` sale a `Mysql_Inversion.py` y `RepositorioOportunidadesBuySell` a `Mysql_Oportunidades.py`; `Modulos_Mysql.py` pasa de 5.314 a 872 líneas y queda solo con `BDsystem`. Verificado byte a byte contra HEAD. La app arranca con el 3c |
 | 1.17 | 2026-12-05 | Segundo corte diseñado, por decisión del usuario: el 13F sale con instancia directa, y el libro y `order_trader` por herencia, sin cambiar los llamadores. Paso 1 hecho (`7311bff`): 17 métodos del 13F salen a `Fondos13F` (`Mysql_13F.py`) y se borran 4 sin llamadores; `Mysql_Market.py` pasa de 2.154 a 1.448 líneas. Verificado byte a byte contra HEAD. La app arranca con el paso 1 |
+| 1.18 | 2026-12-05 | Paso 2 hecho (`25f1cae`): 23 métodos del libro salen a `BookTrading` (`Mysql_BookTrading.py`) y `RepositorioOportunidadesBuySell` hereda de ella; se borra `min_fec_booktrading`, sin llamadores. `Mysql_Oportunidades.py` pasa de 2.982 a 1.370 líneas. Verificado byte a byte contra HEAD y con la MRO de un import real. La app arranca con el paso 2 |
