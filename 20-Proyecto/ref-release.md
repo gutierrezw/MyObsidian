@@ -17,13 +17,18 @@ status: activo
 1. **`version.py`:** actualizar `VERSION = "10.x.x"` y `RELEASE_DATE = "YYYY-MM-DD"` y comitear.
 2. `git tag -a vX.X.X -m "vX.X.X — descripción"`
 3. `git push && git push --tags`
-4. `gh release create vX.X.X --title "AppOO vX.X.X" --notes "..." --repo gutierrezw/MyPython`
+4. `gh release create vX.X.X --draft --verify-tag --title "AppOO vX.X.X" --notes-file notas.md --repo gutierrezw/MyPython`.
+   Va como borrador hasta que estén los assets: un release publicado sin `hijo_estructura.sql` no instala.
+   `--notes-file` conserva las comillas y los bloques de código, que `--notes` pierde: las notas de v10.5.1
+   quedaron con el JSON de `main.json` sin comillas.
 5. `buildExe.bat` genera el binario en `deploy\AppOO.exe`. Sus rutas fijas no se tocan (`ref-buildexe` en la
    memoria).
 6. `AppTest\export_hijo.bat` arma `deploy\AppOO_hijo\` (exe y perfiles, con `hijo.json` como `main.json`) y
    `deploy\setup_hijo\` (archivos de instalación y los dos dumps). Pide la clave de MySQL dos veces, una por dump.
 7. `AppOO_hijo.zip` se arma a mano comprimiendo `deploy\AppOO_hijo\`: no lo genera ningún `.bat`.
 8. `gh release upload vX.X.X <archivos> --repo gutierrezw/MyPython --clobber`
+9. `gh release edit vX.X.X --draft=false --repo gutierrezw/MyPython` lo publica. Mientras es borrador, la URL
+   es `untagged-…`; al publicarse pasa a `releases/tag/vX.X.X`, la que cita `README.txt`.
 
 ## Antes de correr `export_hijo.bat`
 
@@ -43,6 +48,9 @@ status: activo
   `ia_mejoras`, `ia_trace`, `market_sentiment`, `market_sentiment_analysis`, `youtube_canales`,
   `youtube_candidatos` (2026-08-10), `symbol_decision_history` (2026-08-31), `ib_flex_trades` (2026-09-21) y
   `crypto_positioning` (2026-11-09).
+
+  Agregadas el 2026-12-05 para v11.0.0: la BD tiene 43 tablas y el dump las 43. `create_time` no es la fecha de
+  creación: un `ALTER` que reconstruye la tabla la mueve, así que la comparación se hace por nombre.
 
 ## Seguridad — `fin_banks` no va en los datos
 
@@ -84,7 +92,15 @@ Dos secciones, con los ajustes de la versión:
 - `### Novedades`: los cambios de esta versión.
 - `## Instalacion — Version Hijo`: los pasos completos, MySQL, BD, perfiles, credenciales, Binance y TradingView.
 
-## Estado al 2026-11-29
+## Estado al 2026-12-05
 
-`version.py` dice `10.6.0` del 2026-08-29, pero el último tag es `v10.5.1`: la versión se subió y el release no se
-hizo.
+**v11.0.0 taggeado y en borrador.** `version.py` dice `11.0.0` del 2026-12-05 (`a2429f2`) y el tag está en GitHub.
+El 10.6.0 del 2026-08-29 nunca tuvo tag ni release: v11.0.0 es el primero desde v10.5.1. Lleva la Fase 3 del
+refactor de la BD y los pasos 1 y 2 del segundo corte; el paso 3, `order_trader`, queda para después.
+`README.txt` y el dump `[3/4]` ya están actualizados. Faltan `buildExe.bat`, `export_hijo.bat`, el zip, la subida
+de los assets y la publicación.
+
+**Defecto que viene de antes, sin resolver:** `run_binance_import.py` no corre en una instalación hijo.
+Importa `Modulos_Mysql`, `Mysql_Oportunidades` y `Class_ApiBinnace`, que arrastran `Modulos_python` con todas las
+dependencias de la app, y `Modulos_Utilitarios.py` y `Class_ApiBinnace.py` no se copian a `setup_hijo\`. El paso 5
+del `README.txt` instala solo tres paquetes. Ya era así en v10.5.1.
