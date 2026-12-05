@@ -110,11 +110,6 @@ Inicializa el modelo, carga parámetros desde BD si existen.
 #### `_cargar_params_bd(self)`
 Carga parámetros personalizados desde tabla `modelos_ia`.
 
-#### `convertir_dataset_entrenamiento(self, datos) -> pd.DataFrame`
-Convierte datos de BD a DataFrame para entrenamiento.
-- Extrae `indicadores`, `profit`, `roi` del campo `json_detalle`
-- Elimina columnas innecesarias (id, tipo, timestamp, etc.)
-
 #### `aplanar_datos_tecnicos(self, df) -> pd.DataFrame`
 Extrae indicadores de la columna `datos_tecnicos` creando columnas individuales:
 - Por timeframe: `_d` (diario), `_w` (semanal), `_m` (mensual)
@@ -148,9 +143,9 @@ Guarda modelo y métricas como `.pkl` usando `define_FileCache`.
 #### `load_modelo(self, file="modelo_ia")`
 Carga modelo y métricas desde archivos `.pkl`.
 
-#### `run_entraminetoSell(self)`
-Ejecuta pipeline completo de entrenamiento para Sell. **Código muerto:** solo lo llama el `__main__` del módulo. El
-botón Entrenar entrena por otro camino (ver "Ciclo de Entrenamiento"). Candidato a borrar en la Fase 1-bis de
+**Borrados el 2026-12-05 (`fb319e8`):** `run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__` del módulo y
+`convertir_dataset_entrenamiento`, con el `CAMPOS_DETALLE` que solo leía ese método. Era un camino de entrenamiento
+que nadie llamaba; el botón Entrenar arma el dataset por su lado (ver "Ciclo de Entrenamiento"). Paso 1i de
 [[plan-refactor]].
 
 ---
@@ -172,13 +167,6 @@ Identificar activos con precio deprimido que representan oportunidades de compra
 ### Métodos
 Los mismos de la base, que usa `ModeloOportunidadesSell`. Lo propio de Buy está en sus atributos de clase:
 
-#### `convertir_dataset_entrenamiento(self, datos)`
-Extrae campos específicos de Buy:
-- `ganancia_precio`: % diferencia entre precio actual y objetivo
-- `ganancia_inversion`: Ganancia potencial
-- `dividend_yield`: Rendimiento por dividendo
-- `score`: Score de rebalanceo
-
 #### `cargar_datos(self, df, usar_timeframes=["d"], umbral_columnas=0.5)`
 Features específicas para Buy:
 ```python
@@ -191,10 +179,6 @@ Clasifica usando umbrales:
 - `buy`: confianza >= umbral_buy
 - `observacion`: confianza >= umbral_observacion
 - `descartar`: confianza < umbral_observacion
-
-#### `run_entrenamientoBuy(self)`
-Ejecuta pipeline completo de entrenamiento para Buy. **Código muerto:** no lo llama nadie, igual que
-`run_entraminetoSell`.
 
 ---
 
@@ -325,7 +309,7 @@ metrics = {
 ```
 
 **Corregido el 2026-12-02.** El diagrama mostraba `convertir_dataset_entrenamiento` y `aplanar_datos_tecnicos`,
-el camino de `run_entraminetoSell` / `run_entrenamientoBuy`, que nadie llama. El botón aplana con
+el camino de `run_entraminetoSell` / `run_entrenamientoBuy`, que nadie llamaba (borrado el 2026-12-05). El botón aplana con
 `obtener_dataframe_entrenamiento_IA` (`Class_DashBot.py`), una tercera forma de aplanar los indicadores además de
 `aplanar_datos_tecnicos`; la anota el estado de la Fase 1 de [[plan-refactor]].
 
@@ -429,14 +413,8 @@ from Modulos_Utilitarios import define_FileCache
 
 ## Uso desde CLI
 
-```python
-if __name__ == "__main__":
-    AiSell = ModeloOportunidadesSell()
-    AiSell.run_entraminetoSell()
-```
-
-**Código muerto** junto con `run_entraminetoSell` y `run_entrenamientoBuy`: candidato a borrar en la Fase 1-bis de
-[[plan-refactor]]. Se entrena con el botón Entrenar.
+No hay. El `__main__` que entrenaba Sell desde la línea de comandos se borró el 2026-12-05 (`fb319e8`) junto con
+`run_entraminetoSell` y `run_entrenamientoBuy`. Se entrena con el botón Entrenar.
 
 ---
 

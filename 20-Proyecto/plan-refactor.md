@@ -299,9 +299,12 @@ Se llamaba "Fase 1b" y chocaba con el paso 1b de la Fase 1; renombrada el 2026-1
    - **`ev`** (`Class_gestion.py:917` y `:928`): falso positivo. Es el evento que Tk pasa al callback.
    - **`run_entraminetoSell`, `run_entrenamientoBuy` y el `__main__`** (`Class_IA_modelos.py`): los dos métodos solo
      los llama el `__main__`. El botón Entrenar arma el dataset por otro camino (`obtener_dataframe_entrenamiento_IA`
-     y `entrenar_modelo`). Salió del 1e. Lo decide el usuario.
+     y `entrenar_modelo`). Salió del 1e. **Borrados el 2026-12-05 como paso 1i (`fb319e8`).** Con ellos quedaron sin
+     uso, y se borraron en el mismo commit, `convertir_dataset_entrenamiento` y el `CAMPOS_DETALLE` de las tres
+     clases, que solo leía ese método.
    - **`self.feature_names`** (`Class_IA_modelos.py`, `entrenar_modelo`): se asigna y nadie lo lee. La predicción usa
-     el `feature_names_in_` del modelo. Lo decide el usuario.
+     el `feature_names_in_` del modelo. **Borrado en el mismo paso 1i.** Los cuatro: −59 líneas, AST idéntico a HEAD
+     menos lo borrado.
 4. La lista confirmada va a § 3. **El usuario decide qué se borra.** Se borra por archivo, un commit cada uno.
 5. Si una columna de BD queda sin uso, se marca muerta en su comentario y se propone el `DROP`, que ejecuta el
    usuario.
@@ -433,3 +436,4 @@ La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` 
 | 1.10 | 2026-12-02 | Fases 1e (`9dc3d8a`) y 1f (`8ccdbe1`) hechas: los modelos Buy y Sell heredan de `_ModeloOportunidades` y `_call_claude` pasa a `call_claude`. Copias 13 → 3, duplicación exacta 303 → 270, −416 líneas. Del 1e salió el arreglo de la confianza de Buy (`0ad92d7`). Estado de la Fase 1: metas no alcanzadas, con lo que queda y por qué. Fase 1-bis: `run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__` y `self.feature_names` |
 | 1.11 | 2026-12-04 | Paso 1g hecho (`2091a90`, −6 líneas), por decisión del usuario: `_parse_date` de BBVA cuenta y Citi pasa a `parse_date_sin_anio`; Santander solo compartía el nombre. Verificado con huella. Se esperan 2 copias, falta medir |
 | 1.12 | 2026-12-04 | Paso 1h hecho (`f823b5b`, −26 líneas), por decisión del usuario: se borra la copia muerta de `seleccionar_item` y `_safe_date` y `_safe_float` pasan a módulo en `Class_Screener.py`. Se esperan 252 líneas duplicadas, todas de IB, falta medir |
+| 1.13 | 2026-12-05 | Paso 1i hecho (`fb319e8`, −59 líneas), por decisión del usuario: se borra el código muerto que dejó el 1e en `Class_IA_modelos.py` (`run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__`, `self.feature_names`) y lo que quedaba sin uso con eso (`convertir_dataset_entrenamiento`, `CAMPOS_DETALLE`). Verificado por AST contra HEAD |
