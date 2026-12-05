@@ -59,6 +59,13 @@ vs Performance Sector* el oro físico figuraba entre PFLT y PSEC. Hoy, si es fon
 (`Treasury +20years`), al que Yahoo no le da sector. La estrategia nunca se desvió: PHYS sigue en
 `P01 = Oro` y la vista por tipo de activo lo cuenta como Oro.
 
+Ese `'Oro'` igual no llegaba al gráfico: no estaba entre los sectores de `sectores()` (`Class_DataFrame.py`), así
+que PHYS caía en un sector sin nombre que el gráfico descartaba, aunque sumaba al total. Desde el 2026-12-05 el
+gráfico de sector decide el oro por la estrategia, como Tipo Activo: la fila `Oro` junta todo lo que está en `P01`
+(PHYS y la minera BTG, que Yahoo pone en Basic Materials) y su rendimiento es el de GLD. La regla es
+`sector_de_posicion()` (`Class_DataFrame.py`), que usa también el popup "Diversificación vs Performance
+Sector": los dos agrupan igual y con los nombres de FINVIZ (`Financial`, no `Financial Services`).
+
 `inversion.objetivo` queda como **espejo histórico, no como fuente** — lo escribe el panel con el valor
 ya resuelto.
 

@@ -134,6 +134,11 @@ flotantes que cambian por ruido de precio y anularian la deteccion en el sentido
 **Implementación actual**:
 - `_get_pesos_por_sector()` devuelve peso, objetivo, gap_pct y gap_valor
 - `_sector_necesitado()` evalúa subponderación **monetaria**
+- Los sectores son los de FINVIZ más dos filas propias, cada una con un ETF de referencia para el rendimiento:
+  `Treasury +20years` (TLT) y, desde el 2026-12-05, `Oro` (GLD). `Oro` es la estrategia `P01`, la misma de Tipo
+  Activo, así que BTG sale de Basic Materials. Ningún candidato trae `Oro` como sector de Yahoo, así que esa fila
+  no favorece compras por sector. La regla es `sector_de_posicion()` (`Class_DataFrame.py`), la misma del
+  popup del gráfico de sector
 
 **Estado**: ✅ Implementado con impacto real
 
