@@ -336,10 +336,13 @@ desinstala (`uv tool uninstall graphifyy`), se borra la salida y la fase se cier
 **Re-corridas:** `python AppTest/graphify_refresh.py`, que Claude corre como primer paso cada vez que va a usar
 el grafo (un refactor o un análisis de impacto). Rearma la copia con `git archive` del último commit que tocó los
 `.py` de AppOO, borrando antes la anterior para que un archivo movido no quede en el grafo, y corre
-`extract --code-only --force` y `cluster-only --no-label` sin claves de API en el entorno. Sella la salida con ese
-commit en `graphify-out/.appoo_commit`: si no cambió, no corre nada (`--forzar` lo salta). Lo sin comitear no
-entra, y el script avisa cuántos `.py` quedaron afuera. Tarda unos 30 segundos. Sin hook ni `--watch`: la
-condición 5 sigue.
+`extract --code-only --force` y `cluster-only --no-label` sin claves de API en el entorno. Cada comunidad lleva el
+nombre del `.py` que más nodos le aporta, más el segundo si aporta el 20 % y su nodo de más grado si el nombre se
+repite (`Class_customer.py · DataHub`). Lo arma el script en `.graphify_labels.json`, sin LLM, y una segunda pasada
+de `cluster-only` lo pasa al reporte y al html; `GRAPHIFY_NO_BACKUP=1` evita la copia por fecha que graphify haría
+en cada corrida. Sella la salida con ese commit en `graphify-out/.appoo_commit`: si no cambió, no corre nada
+(`--forzar` lo salta). Lo sin comitear no entra, y el script avisa cuántos `.py` quedaron afuera. Tarda unos 30
+segundos. Sin hook ni `--watch`: la condición 5 sigue.
 
 #### Resultado — 2026-12-01
 
@@ -548,3 +551,4 @@ lo que se borró: el código muerto del 1i y los 5 métodos sin llamadores del s
 | 1.19 | 2026-12-05 | Paso 3 hecho (`307a697`): 19 métodos de órdenes salen a `OrderTrader` (`Mysql_OrderTrader.py`) y `RepositorioOportunidadesBuySell` hereda de `(OrderTrader, BookTrading)`; no se borra nada. `Mysql_Oportunidades.py` pasa de 1.370 a 514 líneas. Verificado byte a byte contra HEAD y con la MRO de un import real. La app arranca con el paso 3. Cierra el segundo corte y el BACKLOG 121 |
 | 1.20 | 2026-12-05 | Seguimiento: filas de hito de `f823b5b` (1g + 1h: 2 copias y 252 líneas duplicadas, lo esperado) y `307a697` (1i, Fase 3 y segundo corte: 72 archivos, 78.333 líneas, vulture funciones 139) |
 | 1.21 | 2026-12-05 | Re-corridas de graphify con `AppTest/graphify_refresh.py`, antes de cada uso y no por horario: el grafo de las 09:30 era de antes del segundo corte. Primera corrida sellada en `307a697`: 72 archivos, 3.601 nodos, 7.631 aristas y 188 comunidades |
+| 1.22 | 2026-12-05 | Las comunidades del grafo llevan el nombre de su `.py` dominante en vez de `Community N`: 101 de 188 salen de un solo archivo y 139 tienen un archivo con el 80 % de los nodos. Los nombres los arma `graphify_refresh.py`, sin LLM |
