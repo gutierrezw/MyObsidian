@@ -1,9 +1,9 @@
 ---
 tipo: ref
 modulo: instalacion-hijo
-version: 1.0
-fecha: 2026-07-25
-status: activo
+version: 1.1
+fecha: 2026-12-05
+status: pausado
 ---
 
 # Instalación AppOO — Versión Hijo
@@ -11,6 +11,46 @@ status: activo
 Guía paso a paso para instalar la versión hijo.
 Requisitos mínimos: MySQL 8.x + ejecutable AppOO + Obsidian.
 No requiere IB Gateway, Node/server-api ni Binance testnet.
+
+---
+
+## Pausada el 2026-12-05 — cómo retomar
+
+La versión hijo está en pausa desde el 2026-12-05, por decisión del usuario: el destinatario no está interesado y
+el foco es la app. v11.0.0 se publicó sin los assets del hijo, así que el último release que los tiene es v10.5.1,
+y le falta `hijo_datos.sql` ([[ref-release]] § "Qué se sube"). Mientras dure la pausa los releases no corren
+`export_hijo.bat`, ni ese `.bat` ni `build_setup_hijo.bat` se mantienen al día con la app, y no se propone
+retomarla.
+
+Para retomarla, en este orden:
+
+1. **Elegir un solo camino de instalación.** Hay dos: `AppTest\export_hijo.bat`, el que usó v10.5.1, y
+   `AppTest\build_setup_hijo.bat`. Al `02_tables.sql` del segundo le faltan `ia_mejoras`, `ia_trace`,
+   `symbol_decision_history`, `crypto_positioning`, `valoracion_historia`, `app_metrics`, `fin_card_cycles` y
+   `fin_card_installments_due`, y `diaria_cnv` no está en ninguna de sus listas de estructura. Los dos `.bat`
+   están en `AppTest\`, fuera de git.
+2. **Definir cómo se actualiza una instalación que ya existe.** `hijo_estructura.sql` sale de `mysqldump`
+   `--no-data`, que antepone un `DROP TABLE` a cada `CREATE`: importado sobre la BD del hijo, borra sus datos.
+   Sirve solo para una instalación nueva. Para actualizar hacen falta las tablas nuevas sin `DROP` y las columnas
+   que se hayan agregado desde v10.5.1 a las tablas que ya tiene.
+3. **Poner al día el dump `[3/4]` de `export_hijo.bat`.** Al 2026-12-05 lleva las 43 tablas de la BD. Una tabla
+   creada después no entra sola: la lista se compara contra `SHOW TABLES`.
+4. **Hacer que `run_binance_import.py` corra en la PC del hijo.** Importa `Modulos_Mysql`, `Mysql_Oportunidades`
+   y `Class_ApiBinnace`, que arrastran `Modulos_python` con todas las dependencias de la app, y
+   `Modulos_Utilitarios.py` y `Class_ApiBinnace.py` no se copian a `setup_hijo\`. El PASO 11 instala solo tres
+   paquetes. Se elige entre un script autónomo o copiar los módulos con todas las dependencias. La lista de
+   `copy` sigue la herencia del repo (`RepositorioOportunidadesBuySell` → `BookTrading` → `PlanInversion`): el
+   paso 3 del segundo corte ([[plan-refactor]]) le suma `Mysql_OrderTrader.py`, que no se agrega durante la pausa.
+5. **Actualizar `AppTest\README.txt`.** Ya dice v11.0.0, con su URL y sus novedades: si se retoma en otra versión,
+   cambian el encabezado y la URL.
+6. **Armar y subir el release** con los pasos 5 a 9 de [[ref-release]], en la versión que esté en curso: v11.0.0
+   no se completa después.
+7. **Revisar este documento contra la app de ese momento.** Los pasos de abajo describen la instalación de
+   v10.5.1: el PASO 4, por ejemplo, lista los scripts de `SchemasSQL\` de entonces.
+
+Si en cambio se decide no retomarla nunca, se retiran `export_hijo.bat`, `build_setup_hijo.bat`,
+`profiles\hijo.json`, las reglas del hijo en `AppOO/CLAUDE.md` § "Procedimiento de release", los pasos del hijo
+en [[ref-release]] y este documento.
 
 ---
 
@@ -452,3 +492,4 @@ Cuando el padre libera un nuevo release:
 | Versión | Fecha | Cambio |
 |---------|-------|--------|
 | 1.0 | 2026-07-25 | Documento inicial — paso a paso + inventario servicios Claude |
+| 1.1 | 2026-12-05 | Versión hijo en pausa: sección "Pausada el 2026-12-05 — cómo retomar", con lo que hay que resolver antes de volver a armarla |

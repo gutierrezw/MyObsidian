@@ -98,12 +98,14 @@ Dos secciones, con los ajustes de la versión:
 2026-08-29 nunca tuvo tag ni release: v11.0.0 es el primero desde v10.5.1. Lleva la Fase 3 del refactor de la BD
 y los pasos 1 y 2 del segundo corte; el paso 3, `order_trader`, queda para después.
 
-**La versión hijo se abandonó el 2026-12-05,** por decisión del usuario: el destinatario no está interesado. El
-release se publicó sin los pasos 5 a 8 y sin la sección de instalación en las notas. `README.txt` y el dump
-`[3/4]` de `export_hijo.bat` quedaron actualizados para v11.0.0 antes de la decisión. Los pasos de este documento
-que arman la versión hijo no se borraron: retirarlos es una decisión aparte.
+**La versión hijo está en pausa desde el 2026-12-05,** por decisión del usuario: el destinatario no está
+interesado. El release se publicó sin los pasos 5 a 8 y sin la sección de instalación en las notas.
+`README.txt` y el dump `[3/4]` de `export_hijo.bat` quedaron actualizados para v11.0.0 antes de la decisión. Los
+pasos de este documento que arman la versión hijo no se borraron. El mismo día se la anotó como abandonada; el
+usuario pidió después dejar escrito cómo retomarla, y la lista está en [[ref-instalacion-hijo]] § "Pausada el
+2026-12-05 — cómo retomar".
 
-**Defecto que viene de antes, no se persigue con el hijo abandonado:** `run_binance_import.py` no corre en una instalación hijo.
-Importa `Modulos_Mysql`, `Mysql_Oportunidades` y `Class_ApiBinnace`, que arrastran `Modulos_python` con todas las
-dependencias de la app, y `Modulos_Utilitarios.py` y `Class_ApiBinnace.py` no se copian a `setup_hijo\`. El paso 5
-del `README.txt` instala solo tres paquetes. Ya era así en v10.5.1.
+**Defecto que viene de antes, no se persigue durante la pausa:** `run_binance_import.py` no corre en una
+instalación hijo. Importa `Modulos_Mysql`, `Mysql_Oportunidades` y `Class_ApiBinnace`, que arrastran
+`Modulos_python` con todas las dependencias de la app, y `Modulos_Utilitarios.py` y `Class_ApiBinnace.py` no se
+copian a `setup_hijo\`. El paso 5 del `README.txt` instala solo tres paquetes. Ya era así en v10.5.1.
