@@ -39,7 +39,7 @@ Es lo que el usuario planteó y es lo único que no tiene otro camino.
 
 ```
 market.consenso_suma / inst_score / fh_buy_ratio
-  → MarketScreen.load_consenso_features(account)      Mysql_Market.py:1396
+  → MarketScreen.load_consenso_features(account)      Mysql_Market.py:723
       → ModeloOportunidadesBuy.COLS_CONSENSO          Class_IA_modelos.py:552
           → scalar_features del modelo                Class_IA_modelos.py:710
 ```

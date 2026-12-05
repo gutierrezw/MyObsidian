@@ -749,7 +749,7 @@ Cómo quedó:
   barras viven en `_barras_rentabilidad`.
 - **`window_analisis`** (`Class_customer.py:5148`) parte `fg1` con un `gridspec` de 3 a 2: Rentabilidad a la
   izquierda y el radar polar a la derecha, con el título "Valoración dd/mm" de la foto.
-- **`load_radar(account, symbol=None, fotos=1)`** (`MarketScreen`, `Mysql_Market.py:2078`). Lee las últimas
+- **`load_radar(account, symbol=None, fotos=1)`** (`MarketScreen`, `Mysql_Market.py:1405`). Lee las últimas
   `fotos` fechas de `valoracion_historia`: sin `symbol` trae la cartera (`encartera = 'Y'`) y con `symbol` solo
   ese. Lo usará también la ventana de § 7.
 - **`draw_radar(ax, ejes, color)`** y **`color_senal(tag)`** (`Class_DataFrame.py:3170`). Un eje sin dato se

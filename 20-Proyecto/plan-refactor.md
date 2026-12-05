@@ -385,7 +385,8 @@ Decidido el 2026-12-05:
 - **El logger es el mismo:** cada archivo nuevo usa `logging.getLogger("Mysql")`, así que el panel Debugging no
   cambia.
 - **Segundo corte, aparte:** el libro y `order_trader` fuera de `RepositorioOportunidadesBuySell`, y el 13F fuera de
-  `MarketScreen` (§ Fase 2, Resultado). Se diseña con graphify corrido de nuevo después del 3c.
+  `MarketScreen` (§ Fase 2, Resultado). Se diseñó con graphify corrido de nuevo después del 3c: «Segundo corte»,
+  abajo.
 
 | Paso | Commit | Clases | Archivo nuevo |
 |---|---|---|---|
@@ -416,6 +417,32 @@ ubica `_COLS_HISTORIA_EMPRESA`. La app arranca con el 3b.
 estas dos clases. `np` y `Error` ya estaban sin uso antes de la Fase 3 y no se tocan. Fuera del archivo cambian solo
 líneas de import, en 19 archivos de la app y 26 scripts de `AppTest/`, y `export_hijo.bat` copia los dos archivos
 nuevos a `setup_hijo\`. La app arranca con el 3c.
+
+**Segundo corte — decidido el 2026-12-05,** con graphify corrido de nuevo después del 3c: 69 archivos, 3.596
+nodos, 7.634 aristas y 196 comunidades. Los dos nodos con más aristas siguen siendo `MarketScreen` (165) y
+`RepositorioOportunidadesBuySell` (112).
+
+- **El 13F sale con instancia directa:** `Fondos13F` en `Mysql_13F.py`, y cada consumidor la instancia.
+  `MarketScreen` y `Fondos13F` no guardan estado, así que `Fondos13F().metodo()` en línea es seguro.
+- **El libro y `order_trader` salen por herencia:** `BookTrading(PlanInversion)` en `Mysql_BookTrading.py`,
+  `OrderTrader(BDsystem)` en `Mysql_OrderTrader.py` y `RepositorioOportunidadesBuySell(OrderTrader, BookTrading)`.
+  Los 107 llamadores no cambian: los caminos de órdenes de `Class_DashBot.py` y `DashMain.py` tocan órdenes reales.
+- **Los métodos sin llamadores se borran en el commit de su dominio:** 4 en el 13F y `min_fec_booktrading` en el
+  libro.
+- **Cómo se verifica:** cada método movido y cada método que queda en la clase de origen es byte a byte el de HEAD,
+  ninguna llamada a un método movido queda sobre la clase vieja y ningún nombre global queda sin definir.
+
+| Paso | Commit | Qué sale | Archivo nuevo |
+|---|---|---|---|
+| 1 | `7311bff` | 17 métodos del 13F (`funds`, `fund_filings`, `fund_holdings`, `market.cusip`), de `MarketScreen` a `Fondos13F` | `Mysql_13F.py` |
+| 2 | pendiente | El libro (`booktrading`, `ib_flex_trades`), de `RepositorioOportunidadesBuySell` a `BookTrading` | `Mysql_BookTrading.py` |
+| 3 | pendiente | `order_trader`, de `RepositorioOportunidadesBuySell` a `OrderTrader` | `Mysql_OrderTrader.py` |
+
+**Paso 1:** `Mysql_Market.py` pasa de 2.154 a 1.448 líneas y `Mysql_13F.py` queda con 589. Se borran
+`update_fund_cik`, `load_top_funds_with_cik`, `save_fund_filing` y `upsert_fund_holding`, que no tenían llamadores,
+y `time` sale del import de `Mysql_Market.py`: solo lo usaban ellos. Fuera de los dos archivos cambian el import, la
+instancia y las llamadas en 5 archivos de la app y 8 scripts de `AppTest/`, y el docstring de `historia_13f`
+(`edgar_13f.py`), que citaba `MarketScreen.load_historia_13f`. La app arranca con el paso 1.
 
 ---
 
@@ -484,3 +511,4 @@ La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` 
 | 1.14 | 2026-12-05 | Fase 3 diseñada para `Modulos_Mysql.py` (BACKLOG 121), por decisión del usuario: una clase por archivo, movida tal cual, import directo y tres commits. Paso 3a hecho (`b599d7a`): las 5 clases chicas salen a su archivo y `Modulos_Mysql.py` pasa de 9.746 a 7.462 líneas. Verificado por AST contra HEAD |
 | 1.15 | 2026-12-05 | Paso 3b hecho (`8cfb93f`): `MarketScreen` y `_COLS_HISTORIA_EMPRESA` salen a `Mysql_Market.py` y `Modulos_Mysql.py` pasa de 7.462 a 5.314 líneas. Verificado byte a byte contra HEAD |
 | 1.16 | 2026-12-05 | Paso 3c hecho (`746b697`): `PlanInversion` sale a `Mysql_Inversion.py` y `RepositorioOportunidadesBuySell` a `Mysql_Oportunidades.py`; `Modulos_Mysql.py` pasa de 5.314 a 872 líneas y queda solo con `BDsystem`. Verificado byte a byte contra HEAD. La app arranca con el 3c |
+| 1.17 | 2026-12-05 | Segundo corte diseñado, por decisión del usuario: el 13F sale con instancia directa, y el libro y `order_trader` por herencia, sin cambiar los llamadores. Paso 1 hecho (`7311bff`): 17 métodos del 13F salen a `Fondos13F` (`Mysql_13F.py`) y se borran 4 sin llamadores; `Mysql_Market.py` pasa de 2.154 a 1.448 líneas. Verificado byte a byte contra HEAD. La app arranca con el paso 1 |
