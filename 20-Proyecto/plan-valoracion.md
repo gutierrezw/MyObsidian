@@ -496,7 +496,7 @@ ALTER TABLE valoracion_historia
 ### 5b. La marca "no la queremos de vuelta"
 
 **Qué hay hoy:** nada. No existe columna ni filtro que impida recomprar una ex-cartera. Y el único camino que
-propone compras solo, `select_candidatos_ia` (`Modulos_Mysql.py:9411`, contexto de `Agente_ClaudeIA` en
+propone compras solo, `select_candidatos_ia` (`Mysql_IaTrace.py:115`, contexto de `Agente_ClaudeIA` en
 `Class_DashBot.py:774`), filtra `encartera IS NULL OR encartera != 'Y'`: **incluye el universo entero**, lo
 que contradice la regla del criterio humano. Hoy devuelve 0 filas solo porque el universo no tiene
 `consenso_suma`, no porque lo filtre. Oportunidades BUY no compra: manda el TOP 5 a Telegram y decide una
@@ -622,7 +622,7 @@ Agente_ValoracionSemanal  (Class_AgentManager — solo coordina y loguea)
 | `load_universo_valoracion`, `insert_valoracion_historia`, `load_radar` | `MarketScreen` (`Modulos_Mysql.py`) | Lectura del universo, con el `fx_balance` de la **última foto** (`LEFT JOIN valoracion_historia`): el voto corre cada 5 min y no baja tipos de cambio. `sync_valoracion_semanal` lo pisa con la tasa del día. Upsert con `executemany … ON DUPLICATE KEY UPDATE`; lectura de la última foto y de la historia para la ventana |
 | `sync_valoracion_semanal` | `Class_Screener.py` | Orquesta, igual que `sync_dividend_status_screener` |
 | `refresh_consenso_tags` + `load_cartera_inst` | `Class_Screener.py:3258`, `Modulos_Mysql.py:2249` | `load_cartera_inst` suma un parámetro opcional `encartera="Y"`, así que sus otros 4 llamadores no cambian. `refresh_consenso_tags` lo llama dos veces: la cartera arma el contexto de percentiles y la ex-cartera (`encartera="N"`) se suma después. **Cambiado en la implementación:** el plan decía una tupla `("Y", "N")` en una sola llamada, pero entonces el contexto se armaría también con la ex-cartera |
-| `select_candidatos_ia` | `Modulos_Mysql.py:9411` | `encartera = 'N' AND reingreso IS NULL` (§ 5b) |
+| `select_candidatos_ia` | `Mysql_IaTrace.py:115` | `encartera = 'N' AND reingreso IS NULL` (§ 5b) |
 | `set_reingreso` | `MarketScreen` (`Modulos_Mysql.py`) | Pone o quita la marca con motivo y fecha. Acepta un símbolo o una lista. La llaman el menú del Screener y `dividends_en_market_stock` (`DashMain.py`), que borra la marca de lo que está en cartera en cada ciclo |
 | `Agente_ValoracionSemanal` | `Class_AgentManager.py` + `register_threads()` | `@wait_rate(604800, persist=True, desc="Foto semanal de valoración (7d)", nivel=2)`, con log en uno de los 7 `Agente.*`, que ya van a `agentes.log` |
 

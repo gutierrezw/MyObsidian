@@ -520,7 +520,7 @@ al paso 4.3 y la Fase 5.
 - **Invertido** es neto (suscripto − rescatado) y puede ser negativo. **Balance** = ingresos − gastos, con el % de ahorro.
 - **Antes del 2026-09-13** se sumaba el monto sin mirar `t.type` y lo que no tenía categoría contaba como gasto:
   agosto 2026 mostraba Gastos 745 / Invertido 726 cuando eran 689 / −157.
-- Vive en `FinanceScreen._SQL_GRUPO` / `_SQL_NETO` (`Modulos_Mysql.py`), compartida por `get_kpis`,
+- Vive en `FinanceScreen._SQL_GRUPO` / `_SQL_NETO` (`Mysql_Finanzas.py`), compartida por `get_kpis`,
   `_get_categories_by_type` y `get_monthly_evolution`.
 
 ### Mapa de categorías (E2, 2026-09-13)

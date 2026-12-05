@@ -373,6 +373,37 @@ fuera de los repos.
 - **Cada partición es su propio diseño, con su ítem de BACKLOG.** Mueve imports en toda la app, pero no cambia el
   comportamiento.
 
+#### `Modulos_Mysql.py` — BACKLOG 121
+
+Decidido el 2026-12-05:
+
+- **Una clase por archivo, `Mysql_<dominio>.py`, movida tal cual.** `BDsystem` se queda en `Modulos_Mysql.py`: es
+  la base de todas. Cada archivo nuevo la importa y hereda de ella; la configuración y el pool siguen siendo uno solo
+  porque son atributos de la clase.
+- **Import directo, sin reexportar.** Cada importador pasa a `from Mysql_X import Clase`. Un import viejo falla al
+  arrancar en vez de quedar escondido.
+- **El logger es el mismo:** cada archivo nuevo usa `logging.getLogger("Mysql")`, así que el panel Debugging no
+  cambia.
+- **Segundo corte, aparte:** el libro y `order_trader` fuera de `RepositorioOportunidadesBuySell`, y el 13F fuera de
+  `MarketScreen` (§ Fase 2, Resultado). Se diseña con graphify corrido de nuevo después del 3c.
+
+| Paso | Commit | Clases | Archivo nuevo |
+|---|---|---|---|
+| 3a | `b599d7a` | `IPerformance`, `DiariaCNV`, `EstrategiaInversion`, `FinanceScreen`, `IaTraceScreen` | `Mysql_Performance.py`, `Mysql_DiariaCNV.py`, `Mysql_Estrategia.py`, `Mysql_Finanzas.py`, `Mysql_IaTrace.py` |
+| 3b | pendiente | `MarketScreen`, `_COLS_HISTORIA_EMPRESA` | `Mysql_Market.py` |
+| 3c | pendiente | `PlanInversion`, `RepositorioOportunidadesBuySell`, que hereda de ella | `Mysql_Inversion.py`, `Mysql_Oportunidades.py` |
+
+**Cómo se verifica cada paso:**
+
+- el AST de cada clase movida es idéntico al de HEAD;
+- `Modulos_Mysql.py` es HEAD sin esas clases;
+- ningún archivo importa una clase movida desde `Modulos_Mysql`, y ningún nombre global queda sin definir;
+- `py_compile` y el import real pasan.
+
+**3a:** `Modulos_Mysql.py` pasa de 9.746 a 7.462 líneas. Del import solo salen `read_json_tmp` y `write_json_tmp`,
+que usaba únicamente `IPerformance`. Los scripts de `AppTest/` se actualizaron en local, porque la carpeta no se
+versiona. Falta arrancar la app.
+
 ---
 
 ## 3. Seguimiento
@@ -437,3 +468,4 @@ La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` 
 | 1.11 | 2026-12-04 | Paso 1g hecho (`2091a90`, −6 líneas), por decisión del usuario: `_parse_date` de BBVA cuenta y Citi pasa a `parse_date_sin_anio`; Santander solo compartía el nombre. Verificado con huella. Se esperan 2 copias, falta medir |
 | 1.12 | 2026-12-04 | Paso 1h hecho (`f823b5b`, −26 líneas), por decisión del usuario: se borra la copia muerta de `seleccionar_item` y `_safe_date` y `_safe_float` pasan a módulo en `Class_Screener.py`. Se esperan 252 líneas duplicadas, todas de IB, falta medir |
 | 1.13 | 2026-12-05 | Paso 1i hecho (`fb319e8`, −59 líneas), por decisión del usuario: se borra el código muerto que dejó el 1e en `Class_IA_modelos.py` (`run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__`, `self.feature_names`) y lo que quedaba sin uso con eso (`convertir_dataset_entrenamiento`, `CAMPOS_DETALLE`). Verificado por AST contra HEAD |
+| 1.14 | 2026-12-05 | Fase 3 diseñada para `Modulos_Mysql.py` (BACKLOG 121), por decisión del usuario: una clase por archivo, movida tal cual, import directo y tres commits. Paso 3a hecho (`b599d7a`): las 5 clases chicas salen a su archivo y `Modulos_Mysql.py` pasa de 9.746 a 7.462 líneas. Verificado por AST contra HEAD |
