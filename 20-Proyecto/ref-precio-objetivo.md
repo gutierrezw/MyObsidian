@@ -19,7 +19,7 @@ dato de Yahoo — el Screener persistía en `market`, el panel llamaba `ts_yfina
 propia cascada en memoria. Medido sobre las 41 posiciones activas: 31 idénticos, 6 con diferencia bajo
 el 1% (momentos de descarga distintos, no fórmulas distintas) y 4 que solo tenía el panel.
 
-`MarketScreen.load_target_prices(account)` (`Modulos_Mysql.py`) devuelve `{symbol: {objetivo, origen}}`
+`MarketScreen.load_target_prices(account)` (`Mysql_Market.py`) devuelve `{symbol: {objetivo, origen}}`
 con la cascada `targetMeanPrice → targetHighPrice → targetLowPrice → fiftyTwoWeekHigh`.
 `api_vehiculo_iteractive` la carga **una vez por ciclo**, antes del lazo de posiciones.
 

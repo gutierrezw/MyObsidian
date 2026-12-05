@@ -586,7 +586,7 @@ filas sin eso le daría al modelo ruido con signo en vez de una señal.
 
 | Archivo | Cambio |
 |---|---|
-| `Modulos_Mysql.py` | `load_consenso_features(account)` → `{symbol: {consenso_suma, inst_score, fh_buy_ratio}}`. **2026-11-08:** el `WHERE` filtra por **cualquiera** de las tres, no por `consenso_suma` sola |
+| `Mysql_Market.py` | `load_consenso_features(account)` → `{symbol: {consenso_suma, inst_score, fh_buy_ratio}}`. **2026-11-08:** el `WHERE` filtra por **cualquiera** de las tres, no por `consenso_suma` sola |
 | `Class_IA_modelos.py` | `ModeloOportunidadesBuy.COLS_CONSENSO`; `enriquecer_con_sentimiento` → `enriquecer_con_features(df, features, columnas)` (genérico, solo en la clase Buy); `scalar_features` sustituye las 4 de sentimiento por las 3 de Señal; llamada en `predecir_oportunidades` |
 | `Class_SystemStatus.py` | entrenamiento Buy del panel (`:3755`) — tiene que quedar **simétrico** con la predicción o hay desvío entre entrenamiento y servicio |
 

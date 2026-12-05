@@ -406,7 +406,7 @@ van:
 - desde el mismo día, lo que permite seguir la evolución de la empresa: calls y puts del 13F y su variación,
   propiedad (insiders, mayor tenedor, acciones emitidas), analistas (recomendación, media, cantidad, target alto y
   bajo), márgenes bruto y EBITDA, y `categoriaActivo`. La lista está en `_COLS_HISTORIA_EMPRESA`
-  (`Modulos_Mysql.py`). **Se guarda solo lo que no se puede volver a bajar**: precio, volumen y dividendos se
+  (`Mysql_Market.py`). **Se guarda solo lo que no se puede volver a bajar**: precio, volumen y dividendos se
   reconstruyen desde Yahoo.
 
 **Por qué los insumos crudos:** si mañana cambia una fórmula, la historia se recalcula sin volver a descargar
@@ -619,11 +619,11 @@ Agente_ValoracionSemanal  (Class_AgentManager — solo coordina y loguea)
 | `voto_valuacion` | `consenso_score.py` | `voto_valuacion(fila, pares)` devuelve `valoracion(fila, pares)["voto"]` en vez de traducir `categoriaActivo`. `fila` es la del universo de valoración, no la de la cartera: sin fila (ETF, par cripto) se abstiene |
 | Los tres armados de la serie y el gráfico | `Class_Screener.py:3332` y `:~1250`, `Class_customer.py:2930`, `Class_DataFrame.py:2293` | Llaman a `serie_rendimiento_anual` y a `valoracion`. El gráfico dibuja la banda que recibe |
 | `contexto_consenso` | `Class_Screener.py:3205` | Suma `valoracion` (el universo, por símbolo) y `pares` (`pares_por_grupo`, de donde salen las medianas por sector e industria). Se arman **una vez por pasada**, como ya pasa con los percentiles de Net y Flujo. La firma no cambió. Medido: 0,15 s |
-| `load_universo_valoracion`, `insert_valoracion_historia`, `load_radar` | `MarketScreen` (`Modulos_Mysql.py`) | Lectura del universo, con el `fx_balance` de la **última foto** (`LEFT JOIN valoracion_historia`): el voto corre cada 5 min y no baja tipos de cambio. `sync_valoracion_semanal` lo pisa con la tasa del día. Upsert con `executemany … ON DUPLICATE KEY UPDATE`; lectura de la última foto y de la historia para la ventana |
+| `load_universo_valoracion`, `insert_valoracion_historia`, `load_radar` | `MarketScreen` (`Mysql_Market.py`) | Lectura del universo, con el `fx_balance` de la **última foto** (`LEFT JOIN valoracion_historia`): el voto corre cada 5 min y no baja tipos de cambio. `sync_valoracion_semanal` lo pisa con la tasa del día. Upsert con `executemany … ON DUPLICATE KEY UPDATE`; lectura de la última foto y de la historia para la ventana |
 | `sync_valoracion_semanal` | `Class_Screener.py` | Orquesta, igual que `sync_dividend_status_screener` |
-| `refresh_consenso_tags` + `load_cartera_inst` | `Class_Screener.py:3258`, `Modulos_Mysql.py:2249` | `load_cartera_inst` suma un parámetro opcional `encartera="Y"`, así que sus otros 4 llamadores no cambian. `refresh_consenso_tags` lo llama dos veces: la cartera arma el contexto de percentiles y la ex-cartera (`encartera="N"`) se suma después. **Cambiado en la implementación:** el plan decía una tupla `("Y", "N")` en una sola llamada, pero entonces el contexto se armaría también con la ex-cartera |
+| `refresh_consenso_tags` + `load_cartera_inst` | `Class_Screener.py:3258`, `Mysql_Market.py:302` | `load_cartera_inst` suma un parámetro opcional `encartera="Y"`, así que sus otros 4 llamadores no cambian. `refresh_consenso_tags` lo llama dos veces: la cartera arma el contexto de percentiles y la ex-cartera (`encartera="N"`) se suma después. **Cambiado en la implementación:** el plan decía una tupla `("Y", "N")` en una sola llamada, pero entonces el contexto se armaría también con la ex-cartera |
 | `select_candidatos_ia` | `Mysql_IaTrace.py:115` | `encartera = 'N' AND reingreso IS NULL` (§ 5b) |
-| `set_reingreso` | `MarketScreen` (`Modulos_Mysql.py`) | Pone o quita la marca con motivo y fecha. Acepta un símbolo o una lista. La llaman el menú del Screener y `dividends_en_market_stock` (`DashMain.py`), que borra la marca de lo que está en cartera en cada ciclo |
+| `set_reingreso` | `MarketScreen` (`Mysql_Market.py`) | Pone o quita la marca con motivo y fecha. Acepta un símbolo o una lista. La llaman el menú del Screener y `dividends_en_market_stock` (`DashMain.py`), que borra la marca de lo que está en cartera en cada ciclo |
 | `Agente_ValoracionSemanal` | `Class_AgentManager.py` + `register_threads()` | `@wait_rate(604800, persist=True, desc="Foto semanal de valoración (7d)", nivel=2)`, con log en uno de los 7 `Agente.*`, que ya van a `agentes.log` |
 
 **Lo que informa el agente:** `len(filas)` enviadas, no el `rowcount`, porque en un upsert el `rowcount` cuenta
@@ -749,7 +749,7 @@ Cómo quedó:
   barras viven en `_barras_rentabilidad`.
 - **`window_analisis`** (`Class_customer.py:5148`) parte `fg1` con un `gridspec` de 3 a 2: Rentabilidad a la
   izquierda y el radar polar a la derecha, con el título "Valoración dd/mm" de la foto.
-- **`load_radar(account, symbol=None, fotos=1)`** (`MarketScreen`, `Modulos_Mysql.py:4006`). Lee las últimas
+- **`load_radar(account, symbol=None, fotos=1)`** (`MarketScreen`, `Mysql_Market.py:2078`). Lee las últimas
   `fotos` fechas de `valoracion_historia`: sin `symbol` trae la cartera (`encartera = 'Y'`) y con `symbol` solo
   ese. Lo usará también la ventana de § 7.
 - **`draw_radar(ax, ejes, color)`** y **`color_senal(tag)`** (`Class_DataFrame.py:3170`). Un eje sin dato se

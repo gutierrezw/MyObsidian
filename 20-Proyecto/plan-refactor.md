@@ -390,7 +390,7 @@ Decidido el 2026-12-05:
 | Paso | Commit | Clases | Archivo nuevo |
 |---|---|---|---|
 | 3a | `b599d7a` | `IPerformance`, `DiariaCNV`, `EstrategiaInversion`, `FinanceScreen`, `IaTraceScreen` | `Mysql_Performance.py`, `Mysql_DiariaCNV.py`, `Mysql_Estrategia.py`, `Mysql_Finanzas.py`, `Mysql_IaTrace.py` |
-| 3b | pendiente | `MarketScreen`, `_COLS_HISTORIA_EMPRESA` | `Mysql_Market.py` |
+| 3b | `8cfb93f` | `MarketScreen`, `_COLS_HISTORIA_EMPRESA` | `Mysql_Market.py` |
 | 3c | pendiente | `PlanInversion`, `RepositorioOportunidadesBuySell`, que hereda de ella | `Mysql_Inversion.py`, `Mysql_Oportunidades.py` |
 
 **Cómo se verifica cada paso:**
@@ -402,7 +402,12 @@ Decidido el 2026-12-05:
 
 **3a:** `Modulos_Mysql.py` pasa de 9.746 a 7.462 líneas. Del import solo salen `read_json_tmp` y `write_json_tmp`,
 que usaba únicamente `IPerformance`. Los scripts de `AppTest/` se actualizaron en local, porque la carpeta no se
-versiona. Falta arrancar la app.
+versiona. La app arranca con el 3a.
+
+**3b:** `Modulos_Mysql.py` pasa de 7.462 a 5.314 líneas y `Mysql_Market.py` queda con 2.154. El import de
+`Modulos_Mysql.py` no cambia: todo lo que usaba `MarketScreen` lo siguen usando las clases que quedan. Fuera del
+archivo cambian solo líneas de import, en 19 archivos de la app y 32 scripts de `AppTest/`, y `CLAUDE.md`, que
+ubica `_COLS_HISTORIA_EMPRESA`. Falta arrancar la app.
 
 ---
 
@@ -469,3 +474,4 @@ La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` 
 | 1.12 | 2026-12-04 | Paso 1h hecho (`f823b5b`, −26 líneas), por decisión del usuario: se borra la copia muerta de `seleccionar_item` y `_safe_date` y `_safe_float` pasan a módulo en `Class_Screener.py`. Se esperan 252 líneas duplicadas, todas de IB, falta medir |
 | 1.13 | 2026-12-05 | Paso 1i hecho (`fb319e8`, −59 líneas), por decisión del usuario: se borra el código muerto que dejó el 1e en `Class_IA_modelos.py` (`run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__`, `self.feature_names`) y lo que quedaba sin uso con eso (`convertir_dataset_entrenamiento`, `CAMPOS_DETALLE`). Verificado por AST contra HEAD |
 | 1.14 | 2026-12-05 | Fase 3 diseñada para `Modulos_Mysql.py` (BACKLOG 121), por decisión del usuario: una clase por archivo, movida tal cual, import directo y tres commits. Paso 3a hecho (`b599d7a`): las 5 clases chicas salen a su archivo y `Modulos_Mysql.py` pasa de 9.746 a 7.462 líneas. Verificado por AST contra HEAD |
+| 1.15 | 2026-12-05 | Paso 3b hecho (`8cfb93f`): `MarketScreen` y `_COLS_HISTORIA_EMPRESA` salen a `Mysql_Market.py` y `Modulos_Mysql.py` pasa de 7.462 a 5.314 líneas. Verificado byte a byte contra HEAD |

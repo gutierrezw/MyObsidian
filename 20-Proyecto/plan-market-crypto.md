@@ -39,7 +39,7 @@ Es lo que el usuario planteó y es lo único que no tiene otro camino.
 
 ```
 market.consenso_suma / inst_score / fh_buy_ratio
-  → MarketScreen.load_consenso_features(account)      Modulos_Mysql.py:3212
+  → MarketScreen.load_consenso_features(account)      Mysql_Market.py:1396
       → ModeloOportunidadesBuy.COLS_CONSENSO          Class_IA_modelos.py:552
           → scalar_features del modelo                Class_IA_modelos.py:710
 ```
@@ -432,7 +432,7 @@ los 19 nombres del log, y lo que recibe Yahoo no cambia.
   2026-11-08: se escribe `'C'`.** Dos motivos medidos, ninguno conocido al escribir el plan. Uno,
   la columna es **`char(4) NOT NULL`**: NULL no era una opción, y lo que quedaba era `''` o un
   valor. Dos, **`MarketScreen.insert` escribe `'N'` por default** cuando la categoría no viene en
-  `upd` (`Modulos_Mysql.py:2068`), y `'N'` es la categoría que toma GainsCapture — un par que
+  `upd` (`Mysql_Market.py:149`), y `'N'` es la categoría que toma GainsCapture — un par que
   entrara sin decisión nacía en la peor casilla. `'C'` sigue el criterio ya vigente de `'X'` para
   ETF: la columna mezcla valuación por dividendos (I/S/N) con tipo de activo (X) desde antes.
   **La fuente de GainsCapture no cambia**: `_gains_capture_categorias` (`Class_DashBot.py:1035`)

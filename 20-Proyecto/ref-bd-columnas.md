@@ -54,7 +54,7 @@ status: activo
 | valoracion_historia | `trailingAnnualDividendRate` | `DEFAULT NULL`, **no el `'0'` de `market`**: en la foto un 0 significa "no paga" y "sin dato" queda NULL (semántica 2026-11-23) |
 | valoracion_historia | `fx_balance` | Tipo de cambio `financialCurrency → currency` con que la foto convirtió `freeCashflow` y `totalDebt`. Lo baja `tipos_de_cambio` una vez por corrida. **NULL = misma moneda o sin tasa**: en los dos casos el componente no se convirtió (creada 2026-11-25) |
 | valoracion_historia | `inst_ownership_pct` / `fh_buy_ratio` / `fh_sell_ratio` / `fh_total_value` / `new_entrants` / `full_exits` | **Copia** de `market` el día de la foto, como `inst_score` y `fh_count`. Es la única historia de los valores del 13F: `market` los pisa en cada corrida. Cada foto lleva **la regla del 13F vigente ese día**, así que un cambio de regla deja una fecha de corte. `fh_total_value` está en USD en todas las fotos: la del 2026-11-23 lo trae NULL y la primera con dato es la del 2026-11-30, posterior al arreglo de `fund_holdings.value` (creadas 2026-11-28) |
-| valoracion_historia | `fh_call_shares` / `fh_put_shares` / `delta_call_shares` / `delta_put_shares` / `insider_ownership_pct` / `inst_top_holder` / `inst_top_holder_shares` / `sharesOutstanding` / `analyst_rec` / `analyst_mean` / `analyst_count` / `targetHighPrice` / `targetLowPrice` / `grossMargins` / `ebitdaMargins` / `categoriaActivo` | **Copia** de `market` el día de la foto, igual que las de arriba: opciones del 13F, propiedad, analistas, márgenes y categoría. La lista vive en `_COLS_HISTORIA_EMPRESA` (`Modulos_Mysql.py`), compartida por la lectura y el insert. **Criterio: se guarda lo que no se puede volver a bajar**; precio, volumen y dividendos se reconstruyen desde Yahoo y no entran. Las cantidades de acciones van en `bigint`, como `volume` en `market` (creadas 2026-11-28) |
+| valoracion_historia | `fh_call_shares` / `fh_put_shares` / `delta_call_shares` / `delta_put_shares` / `insider_ownership_pct` / `inst_top_holder` / `inst_top_holder_shares` / `sharesOutstanding` / `analyst_rec` / `analyst_mean` / `analyst_count` / `targetHighPrice` / `targetLowPrice` / `grossMargins` / `ebitdaMargins` / `categoriaActivo` | **Copia** de `market` el día de la foto, igual que las de arriba: opciones del 13F, propiedad, analistas, márgenes y categoría. La lista vive en `_COLS_HISTORIA_EMPRESA` (`Mysql_Market.py`), compartida por la lectura y el insert. **Criterio: se guarda lo que no se puede volver a bajar**; precio, volumen y dividendos se reconstruyen desde Yahoo y no entran. Las cantidades de acciones van en `bigint`, como `volume` en `market` (creadas 2026-11-28) |
 
 ## `market.encartera` — los caminos de baja y el dust
 
@@ -217,7 +217,7 @@ y con trailing 0 pasan del eje 0 a NULL.
 **`categoriaActivo = 'C'` — un par cripto necesita marca propia porque el default es la peor casilla**
 (2026-11-08). La etapa 4 de [[plan-market-crypto]] le da fila en `market` a los 12 pares de cartera, y
 la columna es `char(4) NOT NULL`: no hay "sin categoría". Lo que había que evitar es el default —
-`MarketScreen.insert` escribe `'N'` cuando la categoría no viene en `upd` (`Modulos_Mysql.py:2068`), y
+`MarketScreen.insert` escribe `'N'` cuando la categoría no viene en `upd` (`Mysql_Market.py:149`), y
 `'N'` es justo la categoría que consume GainsCapture, así que el par nacía en la peor casilla posible.
 `'C'` sigue el criterio **ya vigente** de `'X'` para ETF: la columna mezcla tipo de activo con
 valuación desde antes, no es un criterio nuevo.

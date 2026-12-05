@@ -237,7 +237,7 @@ Los XMLs 13F usan CUSIP como identificador. La resolución a ticker se hace en d
 |----------|-------------|-------------|
 | `floatShares` | Rotación | Hasta el 2026-11-07 también era la base del ownership propio de `sync_13f_scores` |
 | `sharesOutstanding` | — | Hasta el 2026-11-07, respaldo de `floatShares` para el ownership propio |
-| `fh_total_shares` | ninguno | Sin uso desde el 2026-11-07; el 2026-12-01 salió de `load_fund_holdings_stats` (`Modulos_Mysql.py`), que lo seguía sumando |
+| `fh_total_shares` | ninguno | Sin uso desde el 2026-11-07; el 2026-12-01 salió de `load_fund_holdings_stats` (`Mysql_Market.py`), que lo seguía sumando |
 | `analyst_rec` | Voto #3 Consenso | buy/strong_buy/hold/sell |
 | `analyst_mean` | Inst Señal | media recomendación numérica |
 | `analyst_count` | Consenso display | número de analistas |

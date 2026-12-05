@@ -351,7 +351,7 @@ menú de la columna Symbol del Screener, y recomprar la borra. Diseño y medici�
 | `ConvergIA/Scanner_Sentimiento.py` | Descarga noticias → clasifica con Haiku → `market_sentiment` |
 | `ConvergIA/Interprete_Sentimiento.py` | Lee historial → detecta patrón → `market_sentiment_analysis` |
 | `ConvergIA/ThemeMapper.py` | `voto_tech_alignment()` — convierte patrón a +1 / 0 / −1 |
-| `Modulos_Mysql.py` → `MarketScreen` | Lectura/escritura de sentimiento, `load_sentiment_features()` |
+| `Mysql_Market.py` → `MarketScreen` | Lectura/escritura de sentimiento, `load_sentiment_features()` |
 
 ---
 
