@@ -263,7 +263,7 @@ líneas, copias de 13 a 4.
     a `parse_date_sin_anio(text, cierre_anio, cierre_mes, mes_primero)`. BBVA cuenta deja `_parse_date` como envoltorio
     porque `_load_seccion_unica` recibe un callable de un argumento; Santander (`DD/MM/YY`) solo compartía el nombre y
     no se tocó. Verificado con 720.504 combinaciones contra el código anterior y las huellas de parsers (98 PDFs) y de
-    `load` (58 PDFs), idénticas. Falta medir con `metricas_codigo.py`: se esperan 2 copias.
+    `load` (58 PDFs), idénticas. Medido en `f823b5b`: quedan las 2 copias de arriba, como se esperaba.
 - **Quedan 270 líneas de duplicación exacta:**
   - 252 son de IB: `Class_ApiIBrks` contra `Class_Ibrks` (`market_data`, `_prepare_arguments_list`, `modify_order`,
     `place_orders` y 6 más), y `_data_ratings` contra `_data_events` dentro de `Class_Ibrks`. Van con el BACKLOG 58.
@@ -272,8 +272,8 @@ líneas, copias de 13 a 4.
     **Hecho el 2026-12-04 como paso 1h (`f823b5b`, −26 líneas).** La copia de `seleccionar_item` en
     `oportunidad_mejorar_buyDividends` estaba muerta: la tabla es un `CustomTreeview` sin doble clic desde antes del
     inicio del historial, así que se borró. `_safe_date` y `_safe_float`, copiado igual al lado con 6 líneas, pasan a
-    funciones de módulo que usan `sync_market` y `cleanup_market`. Verificado por AST contra HEAD. Falta medir: se
-    esperan 252 líneas, todas de IB.
+    funciones de módulo que usan `sync_market` y `cleanup_market`. Verificado por AST contra HEAD. Medido en
+    `f823b5b`: quedan 252 líneas, todas de IB, como se esperaba.
 - **Fuera de las dos métricas:** `Chatbot.obtener_dataframe_entrenamiento_IA` (`Class_DashBot.py`), que arma el
   dataset del botón Entrenar, aplana los indicadores con código propio, una tercera forma además de
   `aplanar_datos_tecnicos`. Tiene otro nombre y otro cuerpo, así que ninguna métrica lo cuenta.
@@ -496,8 +496,16 @@ ORDER BY fecha_codigo;
 | 2026-12-02 | Fase 1c | `826e053` | 61 | 78.853 | 2.269 | 182 | 45 / 11 / 13 | 303 | 14 | 145 |
 | 2026-12-02 | Fase 1d | `e26cbfe` | 61 | 78.853 | 2.268 | 182 | 45 / 11 / 13 | 303 | 13 | 145 |
 | 2026-12-02 | Fase 1e + 1f | `8ccdbe1` | 61 | 78.437 | 2.255 | 183 | 45 / 11 / 13 | 270 | 3 | 145 |
+| 2026-12-04 | Fase 1g + 1h | `f823b5b` | 61 | 78.405 | 2.252 | 183 | 45 / 11 / 13 | 252 | 2 | 145 |
+| 2026-12-05 | Fase 1i, Fase 3 y segundo corte | `307a697` | 72 | 78.333 | 2.250 | 183 | 45 / 11 / 13 | 252 | 2 | 139 |
 
 La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` y `82f6af1`, +15 líneas) y el 1f.
+
+La fila de `f823b5b` mide juntos el 1g (`2091a90`) y el 1h, y da lo esperado: 2 copias y 252 líneas duplicadas,
+todas de IB. La de `307a697` mide juntos el 1i (`fb319e8`), la Fase 3 (`b599d7a`, `8cfb93f` y `746b697`) y los
+tres pasos del segundo corte (`7311bff`, `25f1cae` y `307a697`). Los 11 archivos nuevos son la partición, que no
+mueve la complejidad ni la duplicación porque mueve los métodos tal cual. Las líneas y vulture funciones bajan por
+lo que se borró: el código muerto del 1i y los 5 métodos sin llamadores del segundo corte.
 
 **Metas:**
 
@@ -532,3 +540,4 @@ La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` 
 | 1.17 | 2026-12-05 | Segundo corte diseñado, por decisión del usuario: el 13F sale con instancia directa, y el libro y `order_trader` por herencia, sin cambiar los llamadores. Paso 1 hecho (`7311bff`): 17 métodos del 13F salen a `Fondos13F` (`Mysql_13F.py`) y se borran 4 sin llamadores; `Mysql_Market.py` pasa de 2.154 a 1.448 líneas. Verificado byte a byte contra HEAD. La app arranca con el paso 1 |
 | 1.18 | 2026-12-05 | Paso 2 hecho (`25f1cae`): 23 métodos del libro salen a `BookTrading` (`Mysql_BookTrading.py`) y `RepositorioOportunidadesBuySell` hereda de ella; se borra `min_fec_booktrading`, sin llamadores. `Mysql_Oportunidades.py` pasa de 2.982 a 1.370 líneas. Verificado byte a byte contra HEAD y con la MRO de un import real. La app arranca con el paso 2 |
 | 1.19 | 2026-12-05 | Paso 3 hecho (`307a697`): 19 métodos de órdenes salen a `OrderTrader` (`Mysql_OrderTrader.py`) y `RepositorioOportunidadesBuySell` hereda de `(OrderTrader, BookTrading)`; no se borra nada. `Mysql_Oportunidades.py` pasa de 1.370 a 514 líneas. Verificado byte a byte contra HEAD y con la MRO de un import real. La app arranca con el paso 3. Cierra el segundo corte y el BACKLOG 121 |
+| 1.20 | 2026-12-05 | Seguimiento: filas de hito de `f823b5b` (1g + 1h: 2 copias y 252 líneas duplicadas, lo esperado) y `307a697` (1i, Fase 3 y segundo corte: 72 archivos, 78.333 líneas, vulture funciones 139) |
