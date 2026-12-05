@@ -67,7 +67,7 @@ ya resuelto.
 Lo de arriba es Stock. En Crypto el objetivo vive en `otros_activos.objetivo` y **la fuente nunca
 estuvo mal: estaba congelada.** `insert_otros_activos` lo escribe con el `fiftyTwoWeekHigh` de Yahoo
 dentro de la rama `if not found` — o sea **una sola vez, en el alta del par** — y ningún camino lo
-vuelve a tocar: el único `UPDATE` de la columna en `Modulos_Mysql.py` es ese insert, y las cuatro
+vuelve a tocar: el único `UPDATE` de la columna en `Mysql_Inversion.py` es ese insert, y las cuatro
 llamadas a `update_otros_activos` nunca pasan `objetivo`.
 
 Medido el 2026-11-06 sobre los 12 pares activos: todos traían el máximo vigente el día del alta.

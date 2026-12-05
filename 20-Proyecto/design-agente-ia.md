@@ -517,7 +517,7 @@ validación por capas.
 
 ### Hallazgo 3 — `variablesplan.ditem`/`observaciones` truncan a 50 caracteres
 
-`update_variablesplan_item()` y `insert_variablesplan_item()` (`Modulos_Mysql.py:3766-3794`) truncan
+`update_variablesplan_item()` y `insert_variablesplan_item()` (`Mysql_Inversion.py:217-250`) truncan
 `ditem[:50]` y `observaciones[:50]`. `salida_emergencia` se inserta sin `observaciones`
 (`Class_gestion.py:1996`) → 50 chars totales por criterio. `_edit_riesgos()` limita a `MAX_FILAS = 10`
 (`Class_gestion.py:968`). Techo real: ~10 líneas × 50 chars ≈ 250 tokens — el costo/latencia del prompt
@@ -547,7 +547,7 @@ los símbolos, sin discriminar nada.
 portfolio**. Su lugar natural es junto a `gate_consenso_min` / `gate_inst_score_min` / `leverage_max`
 (`Class_DashBot.py:871-873`) como precondición evaluada en código antes de gastar la llamada API — no
 solo como prosa en el prompt. El gancho ya existe sin migración: `insert_variablesplan_item()` escribe
-`valor=0, unidad=''` hardcodeados (`Modulos_Mysql.py:3789`) y nadie los usa hoy — ahí va el umbral
+`valor=0, unidad=''` hardcodeados (`Mysql_Inversion.py:240`) y nadie los usa hoy — ahí va el umbral
 evaluable. Meterlo solo como texto es la decisión difícil de revertir después: en Fase 3 (ejecución
 automática) ese mismo texto sería lo único entre un criterio de pánico del usuario y una orden real, y
 un prompt no es un gate. **Decidir esto ahora, no en Fase 3.**
@@ -607,7 +607,7 @@ de revisar, es un problema aparte de esta propuesta puntual.
    ni propagar. Sin esto, cualquier paso de "probar en Crypto primero" da un falso verde (lectura
    vacía silenciosa, ver Hallazgo 2).
 2. Verificar el ancho real de `variablesplan.ditem` en MySQL y subir el truncado de 50 si aplica
-   (`Modulos_Mysql.py:3766`, `:3783`) — si hay migración, Capa 1 cambia.
+   (`Mysql_Inversion.py:217`, `:234`) — si hay migración, Capa 1 cambia.
 3. Definir el gate ejecutable de `salida_emergencia` sobre `valor`/`unidad` (aunque en Fase 1 solo se
    lea y no corte todavía) — no dejarlo solo como texto de prompt.
 
@@ -727,7 +727,7 @@ estilo de vida, contribución) y las demás visiones narrativas mostradas en "Ob
 (columna `proyecto`, texto libre con soporte de placeholder `{ingreso_pasivo}` resuelto en runtime
 por `_resolver_objetivo_texto()` contra `agente_ia.plan.ingreso_pasivo_pct`).
 
-| Acceso | Método (Modulos_Mysql.py) |
+| Acceso | Método (Mysql_Inversion.py) |
 |---|---|
 | Leer | `select_plan(idcuenta)` |
 | Actualizar texto narrativo | `update_plan_proyecto(id, proyecto)` |

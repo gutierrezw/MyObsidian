@@ -391,7 +391,7 @@ Decidido el 2026-12-05:
 |---|---|---|---|
 | 3a | `b599d7a` | `IPerformance`, `DiariaCNV`, `EstrategiaInversion`, `FinanceScreen`, `IaTraceScreen` | `Mysql_Performance.py`, `Mysql_DiariaCNV.py`, `Mysql_Estrategia.py`, `Mysql_Finanzas.py`, `Mysql_IaTrace.py` |
 | 3b | `8cfb93f` | `MarketScreen`, `_COLS_HISTORIA_EMPRESA` | `Mysql_Market.py` |
-| 3c | pendiente | `PlanInversion`, `RepositorioOportunidadesBuySell`, que hereda de ella | `Mysql_Inversion.py`, `Mysql_Oportunidades.py` |
+| 3c | `746b697` | `PlanInversion`, `RepositorioOportunidadesBuySell`, que hereda de ella | `Mysql_Inversion.py`, `Mysql_Oportunidades.py` |
 
 **Cómo se verifica cada paso:**
 
@@ -407,7 +407,15 @@ versiona. La app arranca con el 3a.
 **3b:** `Modulos_Mysql.py` pasa de 7.462 a 5.314 líneas y `Mysql_Market.py` queda con 2.154. El import de
 `Modulos_Mysql.py` no cambia: todo lo que usaba `MarketScreen` lo siguen usando las clases que quedan. Fuera del
 archivo cambian solo líneas de import, en 19 archivos de la app y 32 scripts de `AppTest/`, y `CLAUDE.md`, que
-ubica `_COLS_HISTORIA_EMPRESA`. Falta arrancar la app.
+ubica `_COLS_HISTORIA_EMPRESA`. La app arranca con el 3b.
+
+**3c:** `Modulos_Mysql.py` pasa de 5.314 a 872 líneas y queda solo con `BDsystem`; `Mysql_Inversion.py` queda con
+1.457 y `Mysql_Oportunidades.py` con 2.982. `RepositorioOportunidadesBuySell` hereda de `PlanInversion`, así que
+`Mysql_Oportunidades.py` la importa de `Mysql_Inversion.py`. Del import de `Modulos_Mysql.py` salen `pd`, `yf`,
+`datetime`, `math`, `time`, `timedelta`, `hashlib`, `traceback` y la línea de `Modulos_Utilitarios`: solo los usaban
+estas dos clases. `np` y `Error` ya estaban sin uso antes de la Fase 3 y no se tocan. Fuera del archivo cambian solo
+líneas de import, en 19 archivos de la app y 26 scripts de `AppTest/`, y `export_hijo.bat` copia los dos archivos
+nuevos a `setup_hijo\`. La app arranca con el 3c.
 
 ---
 
@@ -475,3 +483,4 @@ La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` 
 | 1.13 | 2026-12-05 | Paso 1i hecho (`fb319e8`, −59 líneas), por decisión del usuario: se borra el código muerto que dejó el 1e en `Class_IA_modelos.py` (`run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__`, `self.feature_names`) y lo que quedaba sin uso con eso (`convertir_dataset_entrenamiento`, `CAMPOS_DETALLE`). Verificado por AST contra HEAD |
 | 1.14 | 2026-12-05 | Fase 3 diseñada para `Modulos_Mysql.py` (BACKLOG 121), por decisión del usuario: una clase por archivo, movida tal cual, import directo y tres commits. Paso 3a hecho (`b599d7a`): las 5 clases chicas salen a su archivo y `Modulos_Mysql.py` pasa de 9.746 a 7.462 líneas. Verificado por AST contra HEAD |
 | 1.15 | 2026-12-05 | Paso 3b hecho (`8cfb93f`): `MarketScreen` y `_COLS_HISTORIA_EMPRESA` salen a `Mysql_Market.py` y `Modulos_Mysql.py` pasa de 7.462 a 5.314 líneas. Verificado byte a byte contra HEAD |
+| 1.16 | 2026-12-05 | Paso 3c hecho (`746b697`): `PlanInversion` sale a `Mysql_Inversion.py` y `RepositorioOportunidadesBuySell` a `Mysql_Oportunidades.py`; `Modulos_Mysql.py` pasa de 5.314 a 872 líneas y queda solo con `BDsystem`. Verificado byte a byte contra HEAD. La app arranca con el 3c |

@@ -294,7 +294,7 @@ sobre lo que dijo el broker, que es justamente lo único que `status` debe decir
 
 `SIN_CONFIRMAR` cuenta como comprometida a propósito: ante la duda el gate bloquea de más, nunca de
 menos — perder una venta es barato, comprometer acciones que no existen es lo que H5 existe para evitar.
-`resolve_unconfirmed_orders()` (`Modulos_Mysql.py`, llamada desde `Agente_SyncOrders` cada 300s) la
+`resolve_unconfirmed_orders()` (`Mysql_Oportunidades.py`, llamada desde `Agente_SyncOrders` cada 300s) la
 resuelve contra el broker del vehículo. No puede cruzar por `clientOrderId` — ese es el dato que falta,
 y por eso `sync_orders_from_ib()` nunca la encuentra —, así que cruza por símbolo y precio de disparo,
 igual que el reintento `[RETRY-OK]`. Tras una hora sin aparecer la marca `HUERFANA`: el broker publica
@@ -522,7 +522,7 @@ alternaba entre las dos unidades, y **sin socket quedaba fija en la de por acci�
 todo el tiempo que IB está caído. Hoy el llamador pasa `pos["dividendo"] * pos["position"]`.
 
 `p["dividendo"]` **sigue siendo por acción a propósito**: lo leen `amount_div` (que el websocket multiplica)
-y `update_inversion`, que en Stock persiste `dividendo * position` (`Modulos_Mysql.py:4507`). Pasarlo al total
+y `update_inversion`, que en Stock persiste `dividendo * position` (`Mysql_Inversion.py:557`). Pasarlo al total
 en origen duplicaría la multiplicación en los dos.
 
 **Corregido el 2026-11-24 — el dividendo de un ETF dependía de un precio de Yahoo que puede no venir.** En un ETF,

@@ -405,7 +405,8 @@ from sklearn.metrics import (
     f1_score,
     roc_auc_score,
 )
-from Modulos_Mysql import RepositorioOportunidadesBuySell, BDsystem
+from Modulos_Mysql import BDsystem
+from Mysql_Oportunidades import RepositorioOportunidadesBuySell
 from Modulos_Utilitarios import define_FileCache
 ```
 

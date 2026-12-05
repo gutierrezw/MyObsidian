@@ -211,7 +211,7 @@ DashMain.py
   └── procesa_execution_report_crypto()  ← INERTE: el stream no se suscribe
         └── repay_deuda_venta()
 
-Modulos_Mysql.py
+Mysql_Oportunidades.py
   └── sync_orders_from_binance()   ← detecta SELL→FILLED, devuelve (actualizadas, ventas)
 
 Class_ServiciosCrypto.py

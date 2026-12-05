@@ -369,7 +369,7 @@ pip install playwright
 playwright install chromium
 ```
 
-> **Carpeta de scripts:** los archivos `run_binance_import.py`, `config_import.json.template` y `Modulos_Mysql.py` vienen incluidos en `setup_hijo\`. Copiarlos a una carpeta de trabajo o usarlos directo desde ahí.
+> **Carpeta de scripts:** los archivos `run_binance_import.py`, `config_import.json.template`, `Modulos_Mysql.py`, `Mysql_Inversion.py` y `Mysql_Oportunidades.py` vienen incluidos en `setup_hijo\`. Copiarlos a una carpeta de trabajo o usarlos directo desde ahí.
 
 ---
 

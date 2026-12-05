@@ -279,7 +279,7 @@ como el candidato más directo.
 ### Dos bloqueadores antes de poder usar `variablesplan` para esto
 
 1. **`ditem` y `observaciones` truncan a 50 caracteres** (`insert_variablesplan_item()` /
-   `update_variablesplan_item()`, `Modulos_Mysql.py:3766-3794`), y `_edit_riesgos()` limita a
+   `update_variablesplan_item()`, `Mysql_Inversion.py:217-250`), y `_edit_riesgos()` limita a
    `MAX_FILAS = 10`. 50 chars alcanzan para un **título** ("caída fuerte del dólar"), no para un
    criterio de corte. Hay que verificar el ancho real de la columna en MySQL y migrar antes de
    escribir nada nuevo ahí. Ver Hallazgo 3 en [[design-agente-ia]].
