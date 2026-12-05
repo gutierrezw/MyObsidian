@@ -238,7 +238,8 @@ líneas, copias de 13 a 4.
   - Estaba invertido desde `e822594` (2026-01-20). Las métricas de entrenamiento estaban bien: `roc_auc_score` toma
     `classes_[1]` como positiva. Detalle en [[ref-modelos-ia]].
 - **Arreglo de la misma sesión, fuera del refactor (`82f6af1`):** una posición vendida seguía en Sell IA y en
-  Telegram (caso RELX). Detalle en [[ref-oportunidades]].
+  Telegram (caso RELX). El riesgo que dejaba abierto, una SELL de Stock sin posición que la cubra, lo cerró
+  `862a8fc` el 2026-12-05. Detalle en [[ref-oportunidades]].
 
 **1f hecho el 2026-12-02 (`8ccdbe1`).** El `_call_claude` de `AgentManager` y el de `ClassAgenteIA` pasan a
 `call_claude` (`Modulos_Utilitarios.py`), que recibe el logger de quien llama. El texto del log pasa de

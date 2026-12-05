@@ -669,6 +669,12 @@ en ganancia del mismo símbolo. Era H5 en
 que se excluye vía `excluir_order_id`; sin eso el agente se bloquearía a sí mismo cada ciclo y no
 volvería a subir su propio stop nunca.
 
+**Control de envío (2026-12-05, `862a8fc`).** `place_OrderStock` vuelve a mirar toda SELL de Stock antes de
+mandarla. A un STOP con intent `PRESERV` le exige solo `qty <= position` en `inversion`, sin sumar las ventas
+vivas, por el mismo motivo de arriba. Si la BD no responde, el STOP sale igual con ERROR en el log: es el
+único origen al que no se le bloquea la orden en ese caso. Detalle en [[ref-oportunidades]] § "Ninguna SELL de
+Stock sale sin posición que la cubra".
+
 El diseño completo — por qué la fuente es `order_trader` y no el broker, por qué se descartó OCA, y
 cómo se comporta en Crypto — vive en [[design-gains-capture]] § "Gate cruzado con Preservation", que
 es el agente con las dos puertas de emisión. Acá solo queda la parte que toca a Preservation.

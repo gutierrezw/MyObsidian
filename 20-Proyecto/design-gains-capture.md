@@ -504,6 +504,11 @@ qty_propuesta + qty_comprometida <= position
 `qty_comprometida` la calcula `DataHub.qty_comprometida_sell(account, vehiculo, symbol, ...)`
 (`Class_customer.py`): suma la `quantity` de las órdenes **SELL vivas** de ese símbolo.
 
+**La misma regla para las ventas sin agente (2026-12-05, `862a8fc`).** `place_OrderStock` la aplica a la
+venta manual, a la aprobada por Telegram y a la de la IA, que no tenían gate. A PRESERV y GAINS les exige solo
+`qty <= position`, porque ya pasaron el suyo. Detalle en [[ref-oportunidades]] § "Ninguna SELL de Stock sale
+sin posición que la cubra".
+
 ### Por qué `order_trader` y no el broker
 
 Es la única vista que ya unifica IB y Binance, y **conserva las GTC de días anteriores** — la API de
@@ -752,7 +757,9 @@ bloque `gains_capture` de BD es ignorado.
 
    Un detalle que se conservó tal cual: con `position == 0` el tope duro **no** corta y manda la
    cantidad del escenario completa. Es el comportamiento previo — sin posición del broker contra qué
-   topear, no hay con qué recortar.
+   topear, no hay con qué recortar. **Desde el 2026-12-05 (`862a8fc`) esa orden no sale en Stock:**
+   `place_OrderStock` bloquea toda SELL mayor que la posición de `inversion` ([[ref-oportunidades]]
+   § "Ninguna SELL de Stock sale sin posición que la cubra"). El helper no cambió.
 
    **El refresco no toca `pendiente_ts`.** El TTL mide cuánto lleva el usuario sin decidir, no cuánto
    hace del último refresco; reiniciarlo volvería inmortal a la propuesta. `GC_PENDIENTE_TTL` pasó a

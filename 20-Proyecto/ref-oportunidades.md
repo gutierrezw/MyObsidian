@@ -287,10 +287,33 @@ Desde `82f6af1`, `TickerInfo.oportunidades_sell()` (`Class_customer.py`) barre a
 
 Verificado con un DataHub falso; falta la prueba en la app con una venta total.
 
-> ⚠️ **Riesgo abierto — Aprobar en Telegram no mira la posición viva en Stock.** El camino es
-> `put_order_stockTelegram` → `put_order` → `QremoteOrder` → `schedule_order_remote` → `put_completa_orden` →
-> `place_OrderStock`, y ninguno compara la cantidad con lo que hay en cartera. Crypto sí lo hace, con
-> `crypto_spot_asegura`. El barrido cierra la causa que llevó RELX a la tarjeta, no el envío de una tarjeta vieja.
+> ✅ **Riesgo cerrado el 2026-12-05 (`862a8fc`) — Aprobar en Telegram no miraba la posición viva en Stock.**
+> El camino es `put_order_stockTelegram` → `put_order` → `QremoteOrder` → `schedule_order_remote` →
+> `put_completa_orden` → `place_OrderStock`, y ninguno comparaba la cantidad con lo que hay en cartera. Crypto
+> sí lo hacía, con `crypto_spot_asegura`. El barrido cerraba la causa que llevó RELX a la tarjeta, no el envío
+> de una tarjeta vieja. Lo cierra el guard de abajo.
+
+### Ninguna SELL de Stock sale sin posición que la cubra (2026-12-05)
+
+En una cuenta con margen, IB acepta una SELL sin acciones y abre un corto. Desde `862a8fc`,
+`place_OrderStock` llama `MyOrders._venta_sin_posicion()` (`Class_customer.py`) antes de enviar cualquier
+SELL. La posición es la de `inversion`, la misma que leen Preservation y GainsCapture.
+
+| Origen | Qué exige | Si la BD no responde |
+|---|---|---|
+| `PRESERV` | `qty <= posición` | Sale igual, con ERROR en el log: una protección no se queda sin salir por un error de lectura |
+| `GAINS` | `qty <= posición` | Bloquea |
+| `MANUAL` (UI), `IA_*` (Telegram), orden remota sin intent | `qty + qty_comprometida_sell <= posición` (H5) | Bloquea |
+
+- **Posición 0 o sin fila en `inversion` bloquea**, también en GainsCapture, que con `position == 0` mandaba
+  la cantidad del escenario.
+- **PRESERV y GAINS no suman las ventas vivas acá:** ya pasaron su gate H5, y Preservation reemplaza su propio
+  STOP, así que contarlo la bloquearía a sí misma.
+- **Al bloquear:** ERROR `place_OrderStock: SELL bloqueada`, alerta por Telegram (`tipo="orden"`) con el
+  motivo y, si son ventas vivas, qué orden cancelar antes (`qty_comprometida_sell(..., con_detalle=True)`).
+  La orden no sale y `place_OrderStock` devuelve vacío, igual que cuando IB no responde.
+
+Verificado con BD y órdenes falsas (11 casos); falta la prueba en la app.
 
 ### Tabla de la tarjeta — una fila por decisión (2026-11-19)
 
