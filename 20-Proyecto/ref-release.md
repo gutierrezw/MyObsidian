@@ -94,13 +94,16 @@ Dos secciones, con los ajustes de la versión:
 
 ## Estado al 2026-12-05
 
-**v11.0.0 taggeado y en borrador.** `version.py` dice `11.0.0` del 2026-12-05 (`a2429f2`) y el tag está en GitHub.
-El 10.6.0 del 2026-08-29 nunca tuvo tag ni release: v11.0.0 es el primero desde v10.5.1. Lleva la Fase 3 del
-refactor de la BD y los pasos 1 y 2 del segundo corte; el paso 3, `order_trader`, queda para después.
-`README.txt` y el dump `[3/4]` ya están actualizados. Faltan `buildExe.bat`, `export_hijo.bat`, el zip, la subida
-de los assets y la publicación.
+**v11.0.0 publicado, sin assets.** `version.py` dice `11.0.0` del 2026-12-05 (`a2429f2`). El 10.6.0 del
+2026-08-29 nunca tuvo tag ni release: v11.0.0 es el primero desde v10.5.1. Lleva la Fase 3 del refactor de la BD
+y los pasos 1 y 2 del segundo corte; el paso 3, `order_trader`, queda para después.
 
-**Defecto que viene de antes, sin resolver:** `run_binance_import.py` no corre en una instalación hijo.
+**La versión hijo se abandonó el 2026-12-05,** por decisión del usuario: el destinatario no está interesado. El
+release se publicó sin los pasos 5 a 8 y sin la sección de instalación en las notas. `README.txt` y el dump
+`[3/4]` de `export_hijo.bat` quedaron actualizados para v11.0.0 antes de la decisión. Los pasos de este documento
+que arman la versión hijo no se borraron: retirarlos es una decisión aparte.
+
+**Defecto que viene de antes, no se persigue con el hijo abandonado:** `run_binance_import.py` no corre en una instalación hijo.
 Importa `Modulos_Mysql`, `Mysql_Oportunidades` y `Class_ApiBinnace`, que arrastran `Modulos_python` con todas las
 dependencias de la app, y `Modulos_Utilitarios.py` y `Class_ApiBinnace.py` no se copian a `setup_hijo\`. El paso 5
 del `README.txt` instala solo tres paquetes. Ya era así en v10.5.1.
