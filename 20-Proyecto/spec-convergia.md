@@ -146,7 +146,7 @@ Cada activo recibe votos de múltiples dimensiones. Cada señal emite:
 | **Market Cap Trend** | Subió >10% en 30d → +1 / bajó > -20% → -1 | +1/0/-1 |
 | **Dominancia BTC** | BTC.dominance < 45% (altseason) → +1 para altcoins | +1/0/-1 |
 | **Trending** | En CoinGecko trending top7 → +1 | +1/0/None |
-| **Fear & Greed** | < 25 (Fear extremo) → +1 / > 80 (Greed) → -1 | +1/0/-1 |
+| **Fear & Greed** | < 25 (Fear extremo) → +1 / > 80 (Greed) → -1. **Medido y descartado el 2026-12-06** (BACKLOG #106): con el índice cripto de alternative.me, sobre 8 años, el signo es el contrario (después de la codicia la cartera rinde más) y lo pone casi solo 2021. Describe el régimen, no lo anticipa. El `setup_fear_greed()` de la app es el de CNN, de acciones: no sirve para este voto | +1/0/-1 |
 | **On-Chain** | (futuro) Whale accumulation, exchange outflows | +1/0/-1 |
 
 ### 5.4 Señal Tecnológica (nueva — aplica ambos)
