@@ -489,7 +489,7 @@ para verificar si los fundamentos apoyan de forma **independiente** la señal t�
 | `Agente_ConsensoCache` | `Class_DashBot.py` | `@wait_rate(300)` — refresca tags cada 5 min |
 | Gate BUY | `Agente_message_Manager_Buy` | Bloquea si tag ∉ {UNANIME, CONSENSO, TENDENCIA} |
 | Gate SELL | `Agente_message_Manager_sell` | Bloquea si tag ∉ {ALERTA, SALIDA} |
-| Filtro del usuario | `_filtro_senal_ok()` | Menú Telegram 🎯 Señal — set vacío = todas; `SD` = símbolo sin señal |
+| Filtro del usuario | `_filtro_senal_ok()` | Menú Telegram 🎯 Señal — set vacío = todas; `SD` = símbolo sin señal. Vale también para el TOP10 (`_top_con_senal`) |
 
 **Los dos gates no coincidían nunca — corregido 2026-11-04.** `senal_consenso()` devuelve la etiqueta
 **ya formateada** (`"▲ CONSENSO"`) y `refresh_consenso_tags()` la persiste tal cual, pero los sets de
@@ -503,6 +503,13 @@ se veía porque `modo_etiquetado_buy` saltea el gate. Hoy todo consumidor normal
 (casilla `5_gate_menu`) y `oportunity_handler_buy`, justo por eso: `modo_etiquetado_buy` saltea el gate y
 la preferencia del usuario tiene que valer igual. El Top10 queda exento por construcción —
 `send_top10_telegram()` llama al `_message_sell` directo —, que es lo correcto: se pide a mano.
+
+**Revertido el 2026-12-06: el TOP10 respeta el filtro.** "Se pide a mano" era cierto solo para el botón del
+menú: `Agente_ManagerTop10` también lo manda solo cuando cambia el ranking. Con el filtro en UNÁNIME, CONSENSO
+y TENDENCIA llegó `TOP Buy: XRPUSDT` con `→ NEUTRO`. Hoy `get_top_sell` y `get_top_buy` pasan el ranking por
+`_top_con_senal()`, que filtra antes del corte, así que siguen saliendo 5 por lado. La detección de cambio de
+ranking lee las mismas listas. Un par cripto no emite UNÁNIME, CONSENSO ni SALIDA (un solo eje), así que con
+ese filtro entra solo con TENDENCIA.
 
 **TV y Telegram mostraban otra Señal que el Screener — corregido 2026-11-17.** Los votos se armaban en
 tres copias (Desglose, ventana Señales y `refresh_consenso_tags`) y la que persiste en `market` nunca

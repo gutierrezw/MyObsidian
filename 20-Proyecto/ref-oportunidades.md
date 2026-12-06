@@ -161,6 +161,8 @@ tendencia_ema_sell = 1.0 si EMA20<EMA50<EMA100
 
 **Umbral de entrada TOP10:** `score >= 0.25`
 **Candidatos sin confianza** (origen system): solo entran si `score_rebalanceo >= MinScoreBuy AND ganancia_precio >= MinGananciaPrecio`.
+**Filtro de Señal del menú:** desde el 2026-12-06 el ranking pasa por `_top_con_senal()` antes del corte de 5,
+igual que los envíos de Buy y Sell. Hasta entonces el TOP10 lo salteaba. Detalle en `spec-consenso.md` § Implementación.
 
 ---
 
