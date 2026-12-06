@@ -36,6 +36,14 @@ Uso: `ttk.Button(parent, text="Guardar", style="Flat.TButton", command=...)`. Re
 - `tk.Button(...)` sin estilo, gris de sistema (Editar Vehículo)
 - el `tk.Button(bg="#444444", ...)` hardcodeado repetido en cada popup (Diversificación)
 
+Excepciones, acordadas al migrar la familia Setup (2026-12-06):
+- **El botón de solo icono queda `tk.Button(image=..., bg=bgcolor, relief=FLAT)`.** No lleva texto visible y
+  tiene que fundirse con el fondo de la barra, que `Flat.TButton` pinta de gris.
+- **El encabezado de una grilla Courier queda `TButton` deshabilitado.** Es parte de la grilla (Regla 1), no un
+  botón: así los encabezados del plan en la pantalla de Gestión.
+- **Un botón deshabilitado que solo muestra texto pasa a `tk.Label`.** En `tk.Button` el estado `disabled` pinta
+  el texto con `disabledforeground`, gris, y anula el `fg="white"`: le pasaba a "Precio a Pagar" en Riesgos.
+
 ## Regla 3 — Entry / Text
 
 `bg=<color de fondo del contenedor>, fg="white", insertbackground="white"` — siempre explícito,
@@ -135,8 +143,20 @@ diferencia entre ambos es justamente el dGyP del día. El label grande de dGyP s
 | Editar Plan (`Class_gestion.py::edit_plan`) | Segoe UI 9 | `Flat.TButton` | bg=bgcolor | ✅ 4 sesiones | ✅ migrado 2026-08-15 |
 | Editar Vehículo (`DashMain.py`) | Segoe UI 9 | `Flat.TButton` | bg=bgcolor | n/a (sin sesiones) | ✅ migrado 2026-08-15 |
 | Diversificación vs Dividendos (`DashMain.py::detalle_graph`) | Segoe UI 8 (botón) | `Flat.TButton` | n/a | n/a | ✅ botón migrado 2026-08-15 |
-| Variables de Entorno / "Envs" (`DashMain.py`) | Segoe UI 9 | n/a (sin botones a migrar) | bg=bgcolor | ✅ 4 sesiones + 1 subsección | ✅ migrado 2026-08-15 |
-| Resto de la app (Screener, Consenso, popups de órdenes, Setup general, etc.) | mixto | mixto | mixto | — | ⏳ backlog, ver `BACKLOG.md` |
+| Variables de Entorno / "Envs" (`DashMain.py`) | Segoe UI 9 | `Flat.TButton` (Guardar/Cancel, 2026-12-06) | bg=bgcolor | ✅ 4 sesiones + 1 subsección | ✅ migrado 2026-08-15 |
+| Riesgos (`Class_gestion.py::detalle_plan`) | Segoe UI 10 bold en las barras | `Flat.TButton` | n/a | ✅ 2 barras con colores de `session` | ✅ migrado 2026-12-06 |
+| Editar Riesgos y Objetivos (`_edit_riesgos`, `_make_editable_list`) | Segoe UI 8/9 | `Flat.TButton` | bg=bgcolor | ✅ 5 sesiones con colores de `session` | ✅ migrado 2026-12-06 |
+| Gestión de Inversión, pantalla principal (`GestionInversion.__init__`) | Courier 8 (grilla del plan) | iconos y encabezados de grilla: excepción de la Regla 2 | n/a | n/a | ✅ revisada 2026-12-06, sin cambios |
+| Cuadros de mensaje (`Class_customer.py::MyMessageBox`: `showinfo`, `askquestion`, `askvalue`, `askchoice`) | Segoe UI 9 | `Flat.TButton` | bg=bgcolor | n/a | ✅ migrado 2026-12-06 |
+| Resto de la app (Screener, Consenso, popups de órdenes, etc.) | mixto | mixto | mixto | — | ⏳ se migra cuando se toque por otro motivo (BACKLOG 79 cerrado el 2026-12-06) |
+
+**Corrección 2026-12-06:** la fila de Variables de Entorno decía "sin botones a migrar", pero Guardar y Cancel
+seguían como `tk.Button` gris de sistema. Se migraron con la familia Setup.
+
+**`MyMessageBox` deja el celeste (decisión del usuario, 2026-12-06).** Era `skyblue` con texto negro, botones grises
+y la barra de botones blanca (`W.TFrame`). Ahora toma `bgcolor` y `fgcolor` de `DataHub.colors` al crearse,
+así que sigue a la paleta configurada. Cambia la cara de sus 83 llamadas, confirmaciones de órdenes incluidas.
+Quien necesite otro color lo pasa en `bg`/`fg`; hoy no lo pasa ninguna.
 
 ## Actualización 2026-08-15 (tarde)
 

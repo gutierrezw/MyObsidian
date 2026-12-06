@@ -27,7 +27,6 @@ Historial de versiones al final del archivo.
 | 71 | **FCI/BrowserFCI** | **Primera automatización ejecución FCI** — Santander: traspaso directo entre fondos vía Playwright. BBVA: rescate + suscripción separados. Canal Telegram como aprobador (propuesta → /ok → ejecuta). Candidato destino por `select_fci_rf_candidato` (más deprimido). Todo en `Class_BrowserFCI.py`, reutilizando perfiles Chrome y credenciales existentes. **Pendiente:** guide & capture de ambos bancos + separar señal RV-captura vs RF-acumulación. Idea en `10-Memoria/idea-fci-browser-ejecucion.md`. | Alta |
 | 72 | **FCI/IA** | **Contexto FCI en Claude IA** — agregar bloque FCI en `_armar_contexto_ia()` (`Class_DashBot.py`): spread actual por fondo (vs_piso, vs_techo, señal), candidato RF más deprimido (`select_fci_rf_candidato`), señales RV con ganancia + destino de rotación sugerido. Requiere método en `AnalisisFCI` que devuelva dict de contexto sin abrir ventana. Objetivo: Claude puede recomendar rotación específica ("rotá hacia FBA Renta Pesos, está 24.5% bajo el piso"). Primer producto para cuenta supervisada. | Alta |
 | 62 | **Infraestructura/Migración** | Mantenimiento versiones Node.js — definir proceso equivalente a Python: evaluar `nvm-windows` como gestor de versiones, documentar versión mínima requerida por `server-api`, validar PM2 + dependencias npm tras cada upgrade. Ref: [[ref-instalacion]] | Baja |
-| 79 | **UI/Style Guide** | **Migrar resto de la app a `Flat.TButton` + Segoe UI 9 + Entry con bg/fg explícitos + `ui_section_bar()` para sesiones** — hoy migradas Editar Plan, Editar Vehículo, botón Cancel de Diversificación y Variables de Entorno completa (ver `spec-style-guide.md`). Migrar el resto (Screener, Consenso, popups de órdenes, Setup general, etc.) de a una, cuando se toquen por otro motivo — no es un sprint de refactor dedicado. | Baja |
 | 80 | **UI/Style Guide** | **Mover `font_base`/`btn`/`entry` al JSON de `DataHub.colors` en BD** — hoy `Flat.TButton` y el font Segoe UI 9 son constantes en `style_app()` (`Modulos_Utilitarios.py`), no forman parte del JSON configurable de la sesión `DataHub` (ver [[ref-datahub]]). Requiere `UPDATE` sobre esa sesión en producción — evaluar antes de hacerlo. | Baja |
 | 81 | **IA/Agente_ClaudeIA** | **Correcciones previas a integrar riesgos/`salida_emergencia` en Capa 4** — bloqueado hasta resolver, tras revisión crítica independiente ([[prompt-revision-opus-riesgos-salida-emergencia]], ver [[debate-2026-08-19-integracion-tabs-datahub]]). (1) **Corregir modelo mental del rollout** — `Agente_ClaudeIA` corre solo en Stock (`Class_DashBot.py:93,100-102,545,570,861,2615`), no hay 3 vehículos entre los que "propagar"; el plan de rollout debe partir de eso. (2) **Verificar ancho real de columna `variablesplan.ditem`/`observaciones`** — hoy truncados a 50 chars en `Modulos_Mysql.py` (`update_variablesplan_item()` líneas 3766-3772, `insert_variablesplan_item()` líneas 3783-3790); insuficiente para un criterio de decisión (~250 tokens máx sumando ambos campos), evaluar subir el límite (posible migración de columna). (3) **Definir el gate ejecutable de `salida_emergencia`** — sobre las columnas `valor`/`unidad` de `variablesplan` (hoy hardcodeadas a `0`/`''` en el insert), no solo como texto en el prompt; debe decidirse antes de tocar `_armar_contexto_ia()`/`_claude_ia_eval()`, con vista a dónde engancha (antes de `_claude_ia_eval()` en Fase 1, antes de `execute_order()` en Fase 3). (4) **Trazabilidad real, no fake** — `gates_ok` hoy es `{}` literal (`Class_DashBot.py:575`); si se agrega, debe ser un campo que el propio modelo declare en el JSON de salida (ej. `riesgos_aplicados`, contrato en líneas 878-880), no algo recalculado en Python post-hoc a partir de lo que se envió al prompt. **Colateral, no bloqueante:** verificar si el callback Telegram `ia_ejecutar\|{trace_id}` (Fase 2 "Voz", `Class_DashBot.py:589`) realmente ejecuta algo o el botón "✅ Ejecutar" no hace nada todavía. | **Alta** |
 
@@ -63,6 +62,16 @@ Historial de versiones al final del archivo.
 ---
 
 ## Historial
+
+### v7.1 — 2026-12-06
+
+**#79 — Migrar la app a la guía de estilo — CERRADO.**
+- Se migraron la familia Setup (`454968f`: Riesgos, su editor y los botones de Variables de Entorno, que la
+  guía daba por migrados) y `MyMessageBox` (`c095815`), que deja el celeste por `bgcolor`/`fgcolor` de
+  `DataHub.colors`: decisión del usuario, cambia la cara de sus 83 llamadas.
+- El resto de la app (popups de órdenes, Screener y Consenso, System, BotCryptoUI, WidgetVehiculo, la barra de
+  DashMain, Análisis, Finanzas y el Chatbot) no tiene ítem propio: se migra cuando se toque por otro motivo,
+  con las reglas y las excepciones de [[spec-style-guide]].
 
 ### v7.0 — 2026-12-05
 
