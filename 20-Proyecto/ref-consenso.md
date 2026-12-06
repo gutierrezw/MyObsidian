@@ -173,8 +173,11 @@ La ventana de cripto **no inventa un score**. Ordena y colorea por la posición 
 52 semanas, que es la dimensión con la que ya se valúa el vehículo —el objetivo de la cartera es el máximo de
 52 semanas—, y lo dice en el encabezado: *"el Consenso 13F/analistas no aplica a cripto"*.
 
-Cuando existan votos nativos de cripto (Dominancia BTC, Market Cap Trend, Fear & Greed — `spec-convergia.md`
-§5.3, BACKLOG 106) la columna Señal entra en esa ventana. Hoy no se dibuja una columna vacía.
+~~Cuando existan votos nativos de cripto (Dominancia BTC, Market Cap Trend, Fear & Greed — `spec-convergia.md`
+§5.3, BACKLOG 106) la columna Señal entra en esa ventana. Hoy no se dibuja una columna vacía.~~ → **Corregido el
+2026-12-06:** la columna Señal entró con el voto de divergencia (§ "La Señal cripto compara cada par contra su
+propia historia"), no con esos tres. Los tres quedaron descartados al cerrar el BACKLOG 106: son votos de mercado,
+el Fear & Greed medido sobre 8 años no anticipa, y los otros dos no tienen historia suficiente para medirse.
 
 > Las cuatro subsecciones que siguen se movieron el 2026-11-29 desde `AppOO/CLAUDE.md` § "Señal — dos ventanas",
 > donde quedan solo las reglas vigentes.
