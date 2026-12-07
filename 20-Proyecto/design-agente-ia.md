@@ -797,6 +797,15 @@ consumidor en todo el código hoy) quedaron sin conectar — unidades ambiguas/i
 barras existentes, no se fuerza una conversión sin confirmar el significado real. `UnP&L vs
 Capital` se dejó en su ±20% fijo actual por la misma razón.
 
+**Conectados el 2026-12-07:** `leverage_max` y `risk_real_max` sí tenían consumidor, pero en duro: el
+simulador de apalancamiento del tab Análisis (`AnalisisStock`, `Class_Analisis.py`) usaba 1.8 en
+`_LEVERAGE_PARAMS` y 2.0 como límite del riesgo real y en el leverage dinámico `2 / β`. Son las mismas
+unidades que el plan (múltiplo de NetLiq y Lev × β), así que no hubo conversión. Hoy los lee
+`_limites_apalancamiento()` de la sesión Stock, y 1.8 / 2.0 quedan solo como default si el plan no los
+tiene. El naranja del riesgo real arranca al 75% del límite (1.5 con el 2.0 actual). Las barras del panel KPI
+siguen con `deuda_max_pct`; ninguno de los dos bloquea compras: el simulador los muestra como semáforo y el
+agente IA recibe `leverage_max` como texto en el contexto.
+
 ---
 
 ## Idea — uso de `variablesplan` en modo autónomo (sin fecha, sesión 2026-08-19)

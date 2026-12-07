@@ -36,6 +36,13 @@ costo financiero (intereses) - Ajustar riesgo según volatilidad (Beta)
 }
 ```
 
+**Dónde viven hoy (2026-12-07).** El simulador del tab Análisis (`AnalisisStock`, `Class_Analisis.py`) lee
+`max_leverage` y el límite del riesgo real del plan: `leverage_max` y `risk_real_max` de `agente_ia` en la
+sesión Stock, los que se editan en Gestión → Editar Plan (`_limites_apalancamiento()`). 1.8 y 2.0 son solo el
+default si el plan no los tiene. El 2.0 del riesgo combinado y del leverage dinámico de abajo es
+`risk_real_max`. `max_monthly_interest_pct`, los dos de beta y `tasa_ib` siguen fijos en `_LEVERAGE_PARAMS`.
+Las reglas de este documento son del simulador: pintan el semáforo, no bloquean compras.
+
 ------------------------------------------------------------------------
 
 ## ⚙️ Métricas Clave
