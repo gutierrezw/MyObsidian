@@ -1105,7 +1105,7 @@ la cadena de la Visa lo cubre con el cierre del resumen previo.
 con `is_active = 0`, igual que `196-004699/4` y `196-003750/1` de BBVA. Las nueve consultas de resolución filtran
 `AND is_active=1`, así que para el import una cuenta apagada es indistinguible de una inexistente.
 
-**Corregido el mismo 2026-09-24: acá se había escrito que la cuenta "no existe en `fin_accounts`"** (`46a90ad`).
+**Corregido el mismo 2026-09-24: acá se había escrito que la cuenta "no existe en `fin_accounts`"** (`188c62b`).
 Es falso, y el error fue creerle al mensaje: los ocho `raise` dicen `Cuenta no encontrada`, y el de
 `Class_Finance.py:4213` agrega *"creala en fin_accounts primero"*. Seguir ese consejo sobre una cuenta apagada
 **crea la segunda cuenta del mismo producto** — el historíco partido que la identidad por producto viene a

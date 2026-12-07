@@ -79,6 +79,19 @@ Historial de versiones al final del archivo.
   - Los `.sql` adjuntos a los releases v10.1.0, v9.1.0-hijo y v10.5.1 siguen trayendo la cuenta, porque están
     fuera de git.
 
+**Historia del vault (`MyObsidian`, público) reescrita el mismo día: tampoco trae la cuenta de IB.**
+- **Hallazgo:** desde el 2026-06-22 la punta traía la cuenta de Stock en 11 docs y otra cuenta de IB en
+  `ref-datahub.md`. El enmascarado de ese día había cubierto solo los commits sin subir.
+- **Primero se tapó la punta,** con un commit propio que redactó las 18 apariciones: `<cuenta_ib>` en código, y texto
+  donde Obsidian ocultaría el marcador como HTML (`00-Home.md` y un título de `design-agente-ia.md`).
+- **Después, `git filter-repo`** con las mismas expresiones que MyPython.
+- **Verificado:** 0 coincidencias en todos los objetos; el árbol de `main`, los paths y los 355 commits quedaron
+  iguales.
+- **Cambiaron todos los SHA,** porque la cuenta estaba desde el primer commit. Los citados se corrigieron con el
+  `commit-map`: 23 referencias en 4 archivos.
+- ⚠️ **`obsidian-git`** hace pull al arrancar y push cada 6 minutos. Un clon del vault en otro dispositivo no se
+  actualiza: se vuelve a clonar.
+
 **#58 — Consolidar la integración con IB en una sola clase — CERRADO (`42a6f93` y `4af27ac`).**
 - El ítem pedía migrar `Class_Ibrks.py` a la librería oficial de IB. El usuario lo redefinió: primero sacar los
   métodos duplicados y dejar una sola clase, la de hoy. El cambio de librería y de autenticación queda en el 120.
@@ -486,15 +499,15 @@ del día anterior.
 - **Verificado el mismo día, parcialmente.** Tras reiniciar a las 20:13, el `ech+hb` sale **cada 60 segundos exactos** (20:16:19, 20:17:19, 20:18:19, 20:19:19, 20:20:19) y el orden de los frames confirma que el thread arranca antes de la suscripción. El gateway registra los frames del cliente como `user message received from front-end: <frame>` en `gw.<fecha>.log` — **no** en `gw.message.<fecha>.log`, que solo tiene HTTP.
 - **Falta la prueba de fondo, que necesita mercado abierto.** Sobre el log del 2026-09-23, contando `front-end: sor+{}` (uno por conexión que llega a suscribirse): entre 00h y 06h **hoy 57, esperado 0** (valida el watchdog, no necesita rueda) y entre 12h y 16h ART **hoy 6, esperado 0–1** (valida el heartbeat).
 - **Qué NO se cierra con esto:** (1) el **backoff fijo de 30 s** del loop de reconexión, que durante el corte de red produjo 45 intentos inútiles en 28 minutos — sin escalado, no se tocó; (2) los `time.sleep(3)` de `subscribe_get_order()` y `subscribe_to_idsymbol()` **dentro de `on_open`**, que retrasan 6 s el arranque de la lectura de frames en cada conexión y no esperan nada (`on_open` se invoca con el handshake ya terminado). No son la causa de nada de lo anterior y se dejaron para no volver ambigua la verificación de mañana.
-- **Commits:** `7171bc4` y `14a4046` (MyPython); `68dcbee` y `f2cd460` (vault). **Doc:** `20-Proyecto/ref-datahub.md`.
+- **Commits:** `7171bc4` y `14a4046` (MyPython); `1952fe8` y `5b21f92` (vault). **Doc:** `20-Proyecto/ref-datahub.md`.
 - **Estado:** CERRADO por implementación y verificado el envío del heartbeat. La validación de que el corte desaparece queda para el 2026-09-23 con la rueda abierta.
 
 ### v5.5 — 2026-09-09
 **GainsCapture y Preservation salen de observación — ítems 53 y 76 CERRADOS:**
 - ✅ **ítem 🧪 53 — `Agente_GainsCapture`.** Desbloqueado el 2026-08-29 (H5 cerrado con el gate cruzado). El único punto que quedaba abierto era calibrar `min_ganancia`, resuelto hoy: Stock baja de **200 a 150** en `sesion.parameters`. Medido con `AppTest/run_booktrading_roi.py` sobre la ventana vigente (12m, 61 órdenes): la cobertura pasa de **4 órdenes (6,6%) a 10 (16,4%)** — B ×2, HASI ×2, PBR ×2, de 157 a 196 USD y ROI 33–85%, ninguna marginal. El valor cargó en vivo a las **06:43:18** (`config cargada | min_roi=20% | min_gan=150.0 | modo=SUPERVISADO`). Crypto queda en 300, sin tocar.
   ⚠️ **Se cierra sin una sola orden emitida, y eso queda dicho.** GainsCapture no produjo ninguna venta en 12 meses. La corrida de las 06:43, ya con 150, sigue en cero: de **13 candidatos** `categoriaActivo='N'`, **10 mueren en `min_roi` y 3 en `min_ganancia`**. Lo que se cierra es la implementación, no la prueba de que el mandato dispare. **El gate que hoy manda es `min_roi=20%`**, no la ganancia — si el agente sigue mudo, ese es el parámetro a mirar, y el hilo vive en el ítem 83.
-  **Doc:** `20-Proyecto/design-gains-capture.md` § "Calibrado 2026-09-09" — `e46d6d2` (vault).
-- ✅ **ítem 🧪 76 — Preservation Fase 1 mejorada.** Los cinco puntos del ítem están implementados y los cinco hallazgos que la revisión independiente abrió sobre él quedaron cerrados el 2026-08-27 (H3 ratchet, H4 cancel+send, H6 Crypto en DRY-RUN, H7 `PRECIO_MINIMO` eliminado, H8 fallback SMA20). Se suma hoy el reorden del gate del techo, que evita el contexto de Claude en los símbolos que igual se descartan sin cambiar ninguna decisión — `a83e3ad` (MyPython), `f858d54` (vault).
+  **Doc:** `20-Proyecto/design-gains-capture.md` § "Calibrado 2026-09-09" — `8db3fd5` (vault).
+- ✅ **ítem 🧪 76 — Preservation Fase 1 mejorada.** Los cinco puntos del ítem están implementados y los cinco hallazgos que la revisión independiente abrió sobre él quedaron cerrados el 2026-08-27 (H3 ratchet, H4 cancel+send, H6 Crypto en DRY-RUN, H7 `PRECIO_MINIMO` eliminado, H8 fallback SMA20). Se suma hoy el reorden del gate del techo, que evita el contexto de Claude en los símbolos que igual se descartan sin cambiar ninguna decisión — `a83e3ad` (MyPython), `eb8698e` (vault).
   ⚠️ **Se cierra con el módulo en DRY-RUN y con el reorden sin correr una sola vez.** `_preservation_dry_run = True` para los dos vehículos (`Class_AgentManager.py:67`) y el log todavía no tiene ninguna línea `→ SKIP (sin consultar a Claude)`: la app corre el código anterior y necesita reinicio con `__pycache__` limpio. **El hilo de salir de DRY-RUN no muere con este ítem** — queda anclado al ítem 84, que es su bloqueante.
 - **Qué NO se cierra con esto:** el ítem **83** (calibración por ventana — sigue abierto para Crypto, para Oportunidades y para el `min_roi` de GainsCapture) y el ítem **84** (el EXIT cancela en el broker aunque Preservation simule).
 - **Estado:** CERRADOS por implementación completa y sin bloqueantes. La validación en vivo de los dos módulos continúa bajo los ítems 83 y 84, no bajo estos.
@@ -524,7 +537,7 @@ del día anterior.
   **Defecto encontrado y corregido en la misma sesión, a raíz de que el usuario pidió sustentar el volumen de escrituras:** `Agente_ManagerSell` **no tiene `@wait_rate`** — corre dentro de `agentesIA()` con `time.sleep(15)` todo el día → **5.760 ciclos/día** × 23 filas del CSV = **~132.000 UPDATE/día** si se escribe en cada pasada. El candado `_capas_ultimo` firmaba `json.dumps(capas)` **incluyendo el `dato`**, y el dato de la capa 1 lleva ROI y ganancia vivos que se mueven con cada tick: la firma cambiaba casi siempre y el candado no frenaba nada — exactamente las escrituras que decía evitar. Corregido: la firma toma **sólo los `ok`**. **Consecuencia aceptada:** el `dato` guardado es una foto del momento en que el veredicto cambió por última vez, no un valor vivo; para valores vivos están `roi` y `profit` en el mismo `json_detalle`, que sí se refrescan en cada corrida.
   **Verificado en vivo tras reinicio (2026-09-03):** la fila 658 (PBR 33%) escribió capas 1–3 con `3_evaluar_oportunidades_sell_con_IA` en `false` (`confianza 0.57 vs umbral 0.65`) y **dejó el `timestamp` intacto** en 02:14:40. Las capas 4–7 no aparecen porque la corrida se corta en la 3, que es el comportamiento esperado. Las filas anteriores al cambio quedan sin capas — no se rellenan hacia atrás.
 - **Doc:** `20-Proyecto/ref-oportunidades.md` v2.3 — secciones nuevas **§8 Camino único de predicción** y **§9 Trazabilidad — json_detalle.capas**.
-- **Estado:** comiteado y pusheado el 2026-09-03 — `6ca5a56` (MyPython) y `4e5f294` (vault). *(El título decía "SIN COMITEAR": era cierto al escribirlo, quedó superado ese mismo día.)*
+- **Estado:** comiteado y pusheado el 2026-09-03 — `6ca5a56` (MyPython) y `7710c92` (vault). *(El título decía "SIN COMITEAR": era cierto al escribirlo, quedó superado ese mismo día.)*
 
 ### v5.1 — 2026-08-30
 **TWR real, deriva del reloj, ganancias realizadas Crypto y monitoreo de schema — CERRADOS:**
