@@ -77,10 +77,11 @@ Historial de versiones al final del archivo.
   los 15 grupos de ARS y el de VES con `idtrans` repetido no son duplicados.
 - TLRY 937 y 2024 tampoco son un duplicado: son dos trades, y la 2024 lleva el execID de la 937. Es el caso (b)
   del 92, que sigue abierto.
-- **Queda en ADA, anterior a este arreglo:** ventas por 32,76 sin imputar a ningún lote. `recalculate_lots_chain`
-  corregiría 13 filas; no cambia stock ni costo, y se le ofreció al usuario como paso opcional
-  (`AppTest/run_recalc_lots.py --apply`). `diaria_performance` de ADA conserva los 45,2 de más desde el
-  2024-04-30, unos 5,5 USD de valor: no se reconstruye.
+- **En ADA había además, de antes de este arreglo, ventas por 32,76 sin imputar a ningún lote.** El usuario
+  corrió `AppTest/run_recalc_lots.py --apply` el 2026-12-07: 13 filas corregidas, el `sell` imputado es igual a
+  las ventas (1980,60) y los lotes vivos al neto de la cadena (2890,24). No cambia stock ni costo. Los 63,38 de
+  diferencia contra el broker son staking, que el libro no registra. `diaria_performance` de ADA conserva los
+  45,2 de más desde el 2024-04-30, unos 5,5 USD de valor: no se reconstruye.
 
 ### v7.2 — 2026-12-06
 
