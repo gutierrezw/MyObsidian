@@ -106,6 +106,13 @@ cuarentena, pero el agujero existe para cualquier otra causa de cuarentena.
 **Cerrado el 2026-12-07:** ahora `carry_forward` suma la ganancia y la comisión de los movimientos de cada
 fecha (BACKLOG 116).
 
+**Corregido el 2026-12-07 — la pasada Crypto validaba la cuenta de Stock (BACKLOG 108 y 115).**
+`Agente_PerformaValidator` recorre Stock y Crypto, pero pasaba siempre la cuenta de la instancia, que es la de
+Stock: cada detección de Stock salía dos veces en `agentes.log`, la segunda como Crypto, reseteaba `diaria_Crypto`
+sin nada roto, y la diaria de Crypto no se validaba nunca. Hoy cada pasada toma su cuenta con
+`get_sesion_by_vehiculo`. Antes de activarlo se corrieron en solo lectura las consultas del validador contra la
+cuenta de Crypto: no había nada que purgar.
+
 ## Un hueco interior no lo rellena nadie: el validador lo reporta y no purga (2026-11-25)
 
 **`performa_inversion` de Stock quedó cortada en el 11-13 durante 11 días, y esta vez no hubo ningún precio
@@ -149,6 +156,11 @@ Medido con la función real contra la consulta vieja, en las 5 cuentas:
 **Punto de atención: la suma del filtro sigue ahí.** Si la única fila del mes de un símbolo es esa venta, el
 símbolo sale entero de la consulta hasta que cambia el mes, y su costo desaparece del `costo_base`. No se
 corrigió: va al BACKLOG.
+**Cerrado el 2026-12-07 (BACKLOG 114).** La consulta trae la posición y los movimientos del mes en filas separadas
+(`UNION ALL`, sin la suma exterior): la fila de la posición decide si el símbolo sigue vivo y la del movimiento solo
+agrega su fecha. Medida con la consulta vieja en fechas de muestra del último año, sacaba con posición viva a ABEV,
+PBR y SWK en Stock, a FBA Horizonte en BBVA y a Supergestión MIX VI en Santander. No dejó daño: en los días hábiles
+esos símbolos tienen fila en la diaria y en la performa, y las demás fechas eran fines de semana.
 
 **La reconstrucción escribía el día de la corrida.** `detalle_book` no recortaba el libro, y con `accion="cartera"`
 —el camino de `AppTest/run_rebuild_diaria_cartera.py` y de `Batch_reproceso_insert_performan.py`— recibe el libro
