@@ -11,6 +11,7 @@ a la vista de conjunto antes de partir los archivos gigantes.
 - `_preservation_run_vehiculo` (F 102) y `_gains_capture_run` (F 101) sin un diseño propio en
   [[design-preservation]] y [[design-gains-capture]]: deciden órdenes reales.
 - Los overrides de `IB` idénticos a su padre `IBClient`: van con el BACKLOG 58, que reemplaza `Class_Ibrks.py`.
+  **Hecho el 2026-12-07 con el 58 (`6921084`):** `IB` deja de heredar y `Class_Ibrks.py` se borra.
 
 Relacionado: [[spec-autoremediation]] (la serie larga de métricas: `app_metrics`, BACKLOG 18, 19 y 22) ·
 [[ref-modelos-ia]] · [[spec-finanzas]]
@@ -79,6 +80,7 @@ Medida sobre los `.py` de AppOO del commit `63ccc3f` (`git archive`), sin `AppTe
 Dentro de los overrides, `_prepare_arguments_list`, `modify_order`, `place_orders` y
 `portfolio_account_positions` de `IB` (`Class_ApiIBrks.py`) son idénticos a los de `IBClient` (`Class_Ibrks.py`).
 Borrarlos no cambia nada en teoría, pero tocan órdenes reales y el padre se reemplaza en el BACKLOG 58: van ahí.
+**Hecho el 2026-12-07 (`6921084`):** con la base borrada, la copia que queda es la de `IB`.
 
 ### 1.4 Sin medir todavía
 
@@ -267,6 +269,11 @@ líneas, copias de 13 a 4.
 - **Quedan 270 líneas de duplicación exacta:**
   - 252 son de IB: `Class_ApiIBrks` contra `Class_Ibrks` (`market_data`, `_prepare_arguments_list`, `modify_order`,
     `place_orders` y 6 más), y `_data_ratings` contra `_data_events` dentro de `Class_Ibrks`. Van con el BACKLOG 58.
+    **Hecho el 2026-12-07 con el 58 (`6921084` y `718c919`).** `Class_ApiIBrks.IB` queda como única clase: toma de
+    la base los 5 métodos que la app usaba y `Class_Ibrks.py` y `clientportal.py` se borran. Los métodos de
+    fundamentals de la base no se rescatan: contra el gateway autenticado, `iserver/fundamentals` contesta 400 y
+    `fundamentals/landing` y `tws.proxy/fundamentals` contestan 404. Medido sin guardar en `718c919`: 0 líneas
+    duplicadas.
   - 18 son dos funciones anidadas copiadas dentro de su archivo, 9 líneas cada una: `seleccionar_item`
     (`Class_customer.py`) y `_safe_date` (`Class_Screener.py`). La métrica de copias no las ve porque mira métodos.
     **Hecho el 2026-12-04 como paso 1h (`f823b5b`, −26 líneas).** La copia de `seleccionar_item` en
@@ -509,6 +516,7 @@ ORDER BY fecha_codigo;
 | 2026-12-02 | Fase 1e + 1f | `8ccdbe1` | 61 | 78.437 | 2.255 | 183 | 45 / 11 / 13 | 270 | 3 | 145 |
 | 2026-12-04 | Fase 1g + 1h | `f823b5b` | 61 | 78.405 | 2.252 | 183 | 45 / 11 / 13 | 252 | 2 | 145 |
 | 2026-12-05 | Fase 1i, Fase 3 y segundo corte | `307a697` | 72 | 78.333 | 2.250 | 183 | 45 / 11 / 13 | 252 | 2 | 139 |
+| 2026-12-07 | BACKLOG 58 (IB) | `718c919` | 70 | 76.649 | 2.185 | 182 | 45 / 11 / 13 | 0 | 2 | 98 |
 
 La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` y `82f6af1`, +15 líneas) y el 1f.
 
@@ -518,10 +526,15 @@ tres pasos del segundo corte (`7311bff`, `25f1cae` y `307a697`). Los 11 archivos
 mueve la complejidad ni la duplicación porque mueve los métodos tal cual. Las líneas y vulture funciones bajan por
 lo que se borró: el código muerto del 1i y los 5 métodos sin llamadores del segundo corte.
 
+La fila de `718c919` se midió con `--sin-guardar`, así que no está en `app_metrics`. Mide juntos el BACKLOG 58
+(`6921084` y `718c919`) y los 15 commits de otros frentes que hubo desde `307a697`. La duplicación exacta llega a 0
+y vulture funciones baja de 139 a 98 por la base de IB, que se borró entera.
+
 **Metas:**
 
-- Copias: 0, sin contar los overrides de `IB`, que van al BACKLOG 58.
-- Duplicación exacta: 0 líneas.
+- Copias: 0, sin contar los overrides de `IB`, que van al BACKLOG 58. Los overrides ya no existen desde el
+  2026-12-07: `IB` no hereda.
+- Duplicación exacta: 0 líneas. **Cumplida en `718c919`.**
 - Funciones F: menos de 13, sin tocar Preservation ni GainsCapture.
 - Líneas: sin meta propia. Bajan como consecuencia.
 
@@ -555,3 +568,4 @@ lo que se borró: el código muerto del 1i y los 5 métodos sin llamadores del s
 | 1.21 | 2026-12-05 | Re-corridas de graphify con `AppTest/graphify_refresh.py`, antes de cada uso y no por horario: el grafo de las 09:30 era de antes del segundo corte. Primera corrida sellada en `307a697`: 72 archivos, 3.601 nodos, 7.631 aristas y 188 comunidades |
 | 1.22 | 2026-12-05 | Las comunidades del grafo llevan el nombre de su `.py` dominante en vez de `Community N`: 101 de 188 salen de un solo archivo y 139 tienen un archivo con el 80 % de los nodos. Los nombres los arma `graphify_refresh.py`, sin LLM |
 | 1.23 | 2026-12-05 | Sin copia permanente de los `.py`: la copia que lee graphify vive en la carpeta temporal de Windows solo mientras corre el script y se borra al terminar. En `Documents\graphify-appoo` queda solo `graphify-out`. Antes había dos copias (`AppOO` y `AppOO-fase2`) que confundían con el código real |
+| 1.24 | 2026-12-07 | BACKLOG 58 hecho (`6921084` y `718c919`): `Class_ApiIBrks.IB` queda como única clase de IB y se borran `Class_Ibrks.py` y `clientportal.py`. Duplicación exacta 252 → 0, meta cumplida. Fila de hito medida sin guardar. Probado en la app con una BUY limit ejecutada |
