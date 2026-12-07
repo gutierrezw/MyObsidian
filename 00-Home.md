@@ -87,7 +87,7 @@
 
 ## Estado del proyecto
 
-- **Cuenta stock:** <cuenta_ib>
+- **Cuenta stock:** se lee de `sesion` (`vehiculo = 'Stock'`): el número no va en el vault, que es público
 - **Cuenta crypto:** B0000001 / B0000002
 - **DB:** MySQL 8.x — schema `bdinv`
 - **Rama de trabajo:** `main` en MyPython y en el vault. `Appoo` es la historia anterior (último commit 2026-04-04) — `main` no deriva de ella

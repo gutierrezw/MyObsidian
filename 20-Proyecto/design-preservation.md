@@ -279,7 +279,7 @@ de repetir la fórmula inline. La rama Stock de ese método no cambió.
 
 | Campo | Valor | Propósito |
 |-------|-------|----------|
-| `account` | "<cuenta_ib>" | Cuenta destino |
+| `account` | `<cuenta_ib>` | Cuenta destino |
 | `vehiculo` | "Stock" o "Crypto" | Tipo vehículo |
 | `symbol` | "BP" | Símbolo |
 | `conid` | 5171 | Contract ID |

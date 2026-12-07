@@ -660,7 +660,7 @@ cachear en `DataHub` para un agente de 24h (Capa 2) — ambas correctas en la ve
 > desactualizado en versiones previas de este doc). `BDsystem.get_sesion_by_vehiculo()` /
 > `update_sesion_parameters()` (Modulos_Mysql.py) son el único punto de lectura/escritura.
 
-### Stock (<cuenta_ib>)
+### Stock
 ```json
 {
   "preservation": {
