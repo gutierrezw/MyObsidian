@@ -28,8 +28,11 @@ rama por categoría, así que valen para los cuatro vehículos:
 | `datos is None or datos.empty` | Yahoo no devuelve nada para la ventana pedida |
 
 **Arreglar sólo la cuarentena dejaba la mitad del agujero abierto.** Hoy las dos registran el símbolo
-en `pendientes` y `carry_forward()` le escribe su fila al cierre del recorrido: **cantidad y costo del
-booktrading, el último `AdjClose` conocido de `diaria_performance`, `gyp_dia` 0**. Las fechas son las
+en `pendientes`, con todas sus filas del libro, y `carry_forward()` le escribe su fila al cierre del recorrido.
+En cada fecha usa **la cantidad y el costo de la fila del libro vigente ese día, la ganancia y la comisión de
+sus movimientos, y el último `AdjClose` conocido de `diaria_performance`**. Pasado el último movimiento, sigue
+solo si queda posición abierta. Hasta el 2026-12-07 escribía la última fila del libro con `gyp_dia` 0: el motivo
+del cambio está más abajo, en "Corregido el 2026-12-07". Las fechas son las
 que escribieron los símbolos sanos (`fechas_escritas`), filtradas a las **posteriores** a la última
 fila del símbolo — los huecos interiores son trabajo de una reconstrucción, no de la corrida diaria.
 
@@ -49,6 +52,15 @@ Medido tras reconstruir octubre y noviembre (`AppTest/run_rebuild_diaria_cartera
 2026-10-01`): **41 símbolos todos los días** y el costo continuo. El caso en vivo fue **PBR**, en
 cuarentena desde 0,6 h antes de la corrida: aportó sus **29 filas** con su último cierre (20,87) en
 vez de desaparecer del 10-01 al 11-10.
+
+**Corregido el 2026-12-07 — esas 29 filas tenían la cantidad equivocada (BACKLOG 116).** `carry_forward`
+recibía solo la última fila del libro y la copiaba en todas las fechas. En la corrida diaria eso son uno o dos
+días. En la reconstrucción, en cambio, PBR quedó del 10-01 al 11-10 con 22 unidades y 431,59 de costo, que es el
+estado posterior a la compra del 11-09. El libro tenía 20 unidades, la venta total del 10-14 y las compras del
+10-26 y del 11-04. Fueron 27 días distintos, y además faltaban los 150,98 de ganancia de la venta. Hoy cada
+fecha toma la fila vigente, como en el camino con precio. Se probó con la cuarentena simulada: PBR sigue al
+libro (20 → 0 → 5 → 13 → 22) y registra la venta. La reconstrucción `--desde 2026-10-01` del mismo día dejó a
+PBR igual al libro, fila por fila.
 
 **Punto de atención — el valor queda congelado mientras la cuarentena se renueve.** El costo es
 correcto, el `value` no se mueve. A PBR la renueva `Agente_PerformaValidator` por un `ratio=2.44x`
@@ -91,6 +103,8 @@ de FIRY— y con el filtro quedan **0**. Crypto y BotCrypto ya estaban en 0.
 **Punto de atención — sigue abierto que un símbolo en cuarentena el día de una venta pierde su
 `gprealizadas`:** `carry_forward` escribe `gyp_dia` 0 por diseño. Con este arreglo FIRY no entra en
 cuarentena, pero el agujero existe para cualquier otra causa de cuarentena.
+**Cerrado el 2026-12-07:** ahora `carry_forward` suma la ganancia y la comisión de los movimientos de cada
+fecha (BACKLOG 116).
 
 ## Un hueco interior no lo rellena nadie: el validador lo reporta y no purga (2026-11-25)
 
