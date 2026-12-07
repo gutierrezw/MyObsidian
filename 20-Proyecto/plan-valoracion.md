@@ -550,8 +550,11 @@ las columnas quedan listas para la etapa 2b, sin primera marca.
   y Análisis), con un parámetro `extras`. "No recomprar…" solo aparece en una ex-cartera sin marca, y "Permitir
   recompra" solo en una marcada. `set_reingreso` marca solo filas con `encartera = 'N'`, así que la regla no
   depende de la UI.
+  **Agregado el 2026-12-07:** la columna Cart muestra `✗` en vez de `N` en una ex-cartera marcada
+  (`_CART_NO_REINGRESO`, `Class_Screener.py`). Hasta entonces la marca no se veía en la grilla.
 - **Quién la respeta:** `select_candidatos_ia` pasa a `encartera = 'N' AND reingreso IS NULL`. Solo
-  ex-cartera y sin veto.
+  ex-cartera y sin veto. Oportunidades BUY (`oportunidades_buy`) y el ranking de Rebalanceo no necesitan el
+  filtro: recorren solo las posiciones vivas, así que nunca proponen una ex-cartera (verificado el 2026-12-07).
 - **Recomprar a mano borra la marca.** Si una persona vuelve a comprar, ya decidió de nuevo. El `UPDATE` de
   `dividends_en_market_stock` que sube `encartera` a `'Y'` también pone `reingreso` en NULL. Sin eso, un veto
   de 2022 volvería a aplicarse en silencio a la próxima venta. **Confirmado por el usuario el 2026-11-21:**

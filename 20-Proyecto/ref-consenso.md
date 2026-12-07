@@ -339,7 +339,7 @@ Medido en PSEC:
 | Universo | NULL | No | No: una empresa nueva entra a cartera solo por criterio humano |
 
 `select_candidatos_ia` filtra `encartera = 'N' AND reingreso IS NULL`. La marca la pone una persona desde el
-menú de la columna Symbol del Screener, y recomprar la borra. Diseño y medición en `plan-valoracion.md` § 5b y
+menú de la columna Symbol del Screener, se ve como `✗` en la columna Cart y recomprar la borra. Diseño y medición en `plan-valoracion.md` § 5b y
 § 9.4.
 
 ---
