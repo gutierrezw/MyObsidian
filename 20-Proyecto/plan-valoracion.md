@@ -555,6 +555,11 @@ las columnas quedan listas para la etapa 2b, sin primera marca.
 - **Quién la respeta:** `select_candidatos_ia` pasa a `encartera = 'N' AND reingreso IS NULL`. Solo
   ex-cartera y sin veto. Oportunidades BUY (`oportunidades_buy`) y el ranking de Rebalanceo no necesitan el
   filtro: recorren solo las posiciones vivas, así que nunca proponen una ex-cartera (verificado el 2026-12-07).
+  **Agregado el 2026-12-07 — Re-entry Scanner (BACKLOG 56):** `Agente_ReentryScanner` avisa por Telegram, una
+  vez por día, una ex-cartera que vuelve a ser oportunidad, con el mismo filtro y `reentrada=True`: Señal
+  `consenso_suma >= 3`, ganancia realizada en el libro, precio bajo el costo medio de compra y sector no
+  saturado en la cartera (`RebalanceEngine.sector_saturado`, `design-rebalanceo.md` § 5.2). Es un aviso, no una
+  compra: decide una persona. Mientras califique se recuerda cada 7 días, y corta comprándola o marcándola `✗`.
 - **Recomprar a mano borra la marca.** Si una persona vuelve a comprar, ya decidió de nuevo. El `UPDATE` de
   `dividends_en_market_stock` que sube `encartera` a `'Y'` también pone `reingreso` en NULL. Sin eso, un veto
   de 2022 volvería a aplicarse en silencio a la próxima venta. **Confirmado por el usuario el 2026-11-21:**

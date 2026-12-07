@@ -342,6 +342,10 @@ Medido en PSEC:
 menú de la columna Symbol del Screener, se ve como `✗` en la columna Cart y recomprar la borra. Diseño y medición en `plan-valoracion.md` § 5b y
 § 9.4.
 
+**Re-entry Scanner (2026-12-07):** con el mismo filtro, `Agente_ReentryScanner` avisa por Telegram la ex-cartera
+con Señal `consenso_suma >= 3` (no el 4 del agente IA) que salió con ganancia, cotiza bajo su costo medio de compra
+y no es de un sector saturado. Respeta el filtro de Señal de Telegram (`_filtro_senal_ok`).
+
 ---
 
 ## 8. Archivos clave

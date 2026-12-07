@@ -134,11 +134,21 @@ flotantes que cambian por ruido de precio y anularian la deteccion en el sentido
 **Implementación actual**:
 - `_get_pesos_por_sector()` devuelve peso, objetivo, gap_pct y gap_valor
 - `_sector_necesitado()` evalúa subponderación **monetaria**
-- Los sectores son los de FINVIZ más dos filas propias, cada una con un ETF de referencia para el rendimiento:
-  `Treasury +20years` (TLT) y, desde el 2026-12-05, `Oro` (GLD). `Oro` es la estrategia `P01`, la misma de Tipo
-  Activo, así que BTG sale de Basic Materials. Ningún candidato trae `Oro` como sector de Yahoo, así que esa fila
-  no favorece compras por sector. La regla es `sector_de_posicion()` (`Class_DataFrame.py`), la misma del
-  popup del gráfico de sector
+- **Los sectores son los internos, ni los de Yahoo ni los de FINVIZ.** Los arma `sector_de_posicion()`
+  (`Class_DataFrame.py`), la misma regla del gráfico de sector y su popup: traduce el sector de Yahoo con
+  `sectores()` (`Financial Services` → `Financial`) y suma dos filas propias, cada una con un ETF de referencia
+  para el rendimiento: `Treasury +20years` (TLT) y, desde el 2026-12-05, `Oro` (GLD). `Oro` es la estrategia
+  `P01`, la misma de Tipo Activo, así que BTG sale de Basic Materials
+- **El ranking compara contra el mismo sector (corregido el 2026-12-07).** `_extract_metadata` lee
+  `DataHub.info[symbol]["sector"]`, que `ts_oportunidades` (`Class_customer.py`) ahora escribe con
+  `sector_de_posicion()`. Antes era el sector crudo de Yahoo: `Financial Services` y las posiciones de oro no
+  encontraban su peso y nunca contaban como sector necesitado
+- **Sector saturado (2026-12-07):** `sector_saturado(symbol, sector, estrategia)` es el `▲ sobreponderado` del texto
+  de rebalanceo del agente IA: el sector interno pesa más que el objetivo de equiponderación más `BANDA_EQUILIBRIO`
+  (3 puntos). La banda es una sola constante (`rebalance_engine.py`) que comparten `_rebalanceo_txt` y el Re-entry
+  Scanner, que no avisa una ex-cartera de un sector saturado. Arma el sector interno con `sector_de_posicion()`; la
+  `estrategia` sale de la fila de `inversion` de la ex-cartera, NULL si ya no existe. Un sector que la cartera no
+  tiene nunca está saturado
 
 **Estado**: ✅ Implementado con impacto real
 

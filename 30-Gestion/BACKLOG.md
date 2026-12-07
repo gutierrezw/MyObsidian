@@ -22,7 +22,6 @@ Historial de versiones al final del archivo.
 | 39 | **BotCrypto/Analytics** | `run_bot_analytics.py`: parsear JSON técnico en `booktrading` (RSI/MACD/ATR/Fibonacci × 3 timeframes diaria/semanal/mensual) de trades cerrados → tabla correlación condición→WR; identificar patrones de entrada ganadores/perdedores para mejorar reglas del scoring | Media |
 | 51 | **IA/Investigación** | Revisar agentes financieros que ofrece Claude (Managed Agents API) y evaluar integración al proyecto de inversiones — análisis de portafolio, señales, alertas u otros casos de uso relevantes | Media |
 | 52 | **Infraestructura/Agentes** | Panel Agentes — niveles jerárquicos: N1 Datos (MarketScreener, EdgarFunds, FundFilings, 13FHoldings, Sentimiento, YouTubeScanner), N2 Señales (13FScores, InstitucionalScore, ConsensoCache, InterpreteSentimiento, ClasificadorETF, StockBeta), N3 Decisiones (ManagerPreservation, SyncOrders, LtvControl, OrderEodCleanup), N4 Soporte (PriceSync, PerformaValidator, SplitsControl, ExtractosWatcher, AuditPortfolio, ApiCostTracker). Agregar campo `nivel` en `AGENTES_SCHEDULE`, agrupar por nivel en treeview con separador visual, ajustar columnas del panel (ancho + orden). | Media |
-| 56 | **Stock/Oportunidades** | Re-entry Scanner — detectar ex-activos con condiciones mejores que la entrada original: ROI histórico > 0 + consenso favorable + precio actual < avgcost histórico. `get_reentry_candidates()` en `PlanInversion` + `Agente_ReentryScanner` @24h → `DataHub.system_alerts`. Diseño en `Doc/reentry_scanner_design.md`. | Media |
 | 58 | **Infraestructura/IB** | Migrar `Class_Ibrks.py` legacy a librería oficial de IB — intento anterior revertido por complejidad. Arrancar en rama separada, validar con `AppTest/run_ib_websocket.py` antes de tocar main. La reconexión automática (`_tickle_loop`) debe quedar igual que hoy. | Baja |
 | 71 | **FCI/BrowserFCI** | **Primera automatización ejecución FCI** — Santander: traspaso directo entre fondos vía Playwright. BBVA: rescate + suscripción separados. Canal Telegram como aprobador (propuesta → /ok → ejecuta). Candidato destino por `select_fci_rf_candidato` (más deprimido). Todo en `Class_BrowserFCI.py`, reutilizando perfiles Chrome y credenciales existentes. **Pendiente:** guide & capture de ambos bancos + separar señal RV-captura vs RF-acumulación. Idea en `10-Memoria/idea-fci-browser-ejecucion.md`. | Alta |
 | 72 | **FCI/IA** | **Contexto FCI en Claude IA** — agregar bloque FCI en `_armar_contexto_ia()` (`Class_DashBot.py`): spread actual por fondo (vs_piso, vs_techo, señal), candidato RF más deprimido (`select_fci_rf_candidato`), señales RV con ganancia + destino de rotación sugerido. Requiere método en `AnalisisFCI` que devuelva dict de contexto sin abrir ventana. Objetivo: Claude puede recomendar rotación específica ("rotá hacia FBA Renta Pesos, está 24.5% bajo el piso"). Primer producto para cuenta supervisada. | Alta |
@@ -56,6 +55,22 @@ Historial de versiones al final del archivo.
 ## Historial
 
 ### v7.3 — 2026-12-07
+
+**#56 — Re-entry Scanner: aviso por Telegram de una ex-cartera que vuelve a ser oportunidad — CERRADO.**
+- `Agente_ReentryScanner` (`Class_DashBot.py`, 24 h) avisa una ex-cartera con Señal `consenso_suma >= 3`, sin la
+  marca de no reingreso, que no es ETF, que salió con ganancia realizada y que hoy cotiza bajo su costo medio de
+  compra. El umbral 3 lo decidió el usuario; el agente IA sigue usando `gate_consenso_min` (4).
+- No avisa una ex-cartera cuyo sector está saturado en la cartera, pedido del usuario: saturado es el `▲
+  sobreponderado` que ya ve el agente IA, más de 3 puntos sobre el objetivo de equiponderación
+  (`BANDA_EQUILIBRIO`, `RebalanceEngine.sector_saturado`). Sin los pesos por sector cargados, el turno espera.
+- El sector que compara es el interno (`sector_de_posicion`), pedido del usuario: ni el de Yahoo ni el de FINVIZ.
+  De paso se corrigió el ranking del motor de rebalanceo, que leía el sector crudo de Yahoo: `Financial Services`
+  (2 de 40 posiciones) y el oro no encontraban su peso.
+- El filtro es `select_candidatos_ia(..., reentrada=True)`, que suma el libro de esa salida. No hizo falta
+  `get_reentry_candidates()` en `PlanInversion` ni `DataHub.system_alerts` (no existe): el aviso entra por
+  `add_alert`, con `dedup_key` por símbolo y recordatorio semanal mientras siga calificando. Corta comprándola o
+  marcándola `✗`. El `Doc/reentry_scanner_design.md` que citaba el ítem no existía.
+- Hoy califica una sola: ACI, 37% bajo el costo, en un sector que no está saturado.
 
 **#117 — `diaria_cnv` sin precios del 2026-11-06, el 11-09 y el 11-10 — CERRADO, sin código.**
 - CNV no publicó planillas con datos de esos días: su página lista 3.236 planillas desde 2020 y salta del 5 al 11
