@@ -681,8 +681,6 @@ cachear en `DataHub` para un agente de 24h (Capa 2) — ambas correctas en la ve
     "risk_real_max": 2.0,
     "gate_consenso_min": 4,
     "gate_inst_score_min": 0.5,
-    "concentracion_sector_max": 30,
-    "concentracion_region_max": 40,
     "plan": {
       "meta_capital": "20.0M USD",
       "meta_año": "2035",
@@ -694,15 +692,22 @@ cachear en `DataHub` para un agente de 24h (Capa 2) — ambas correctas en la ve
 }
 ```
 
-`agente_ia.plan` (Misión IA) y las 5 `Restricciones de cartera` (`leverage_max`, `deuda_max_pct`,
-`risk_real_max`, `concentracion_sector_max`, `concentracion_region_max`) se editan desde
+`agente_ia.plan` (Misión IA) y las 3 `Restricciones de cartera` (`leverage_max`, `deuda_max_pct`,
+`risk_real_max`) se editan desde
 **Gestión → Editar Plan** (`Class_gestion.py::edit_plan()`) — es el único punto de escritura de
 este blob desde la UI. `_load_ia_plan()` es el único punto de lectura para poblar ese formulario.
+
+**Retiradas el 2026-12-07: `concentracion_sector_max` (30) y `concentracion_region_max` (40).** Se
+editaban y se replicaban, pero ningún camino de compra las leía. La concentración por tipo de activo,
+por sector y por región ya la mide el motor como equiponderación dinámica: el objetivo es 1/n de lo que
+la cartera tiene (hoy 5 tipos, 20%) y se recalcula solo si cambia n. El agente IA lo recibe como gap en
+el contexto de rebalanceo. Un techo fijo escrito a mano habría sido una segunda copia que se desfasa, y
+como freno duro al 20% habría parado toda compra de acciones (Stock pesa ~60%).
 
 **Un único plan por cuenta (2026-08-19):** `plan` y `restricciones` son compartidos por los 3
 vehículos de trading — no tiene sentido que Stock y Crypto persigan metas distintas. Al guardar,
 `edit_plan()` escribe en Stock (fuente canónica leída por `_load_ia_plan()`) y
-`_sync_plan_restricciones()` replica `agente_ia.plan` + las 5 restricciones a Crypto y BotCrypto,
+`_sync_plan_restricciones()` replica `agente_ia.plan` + las 3 restricciones a Crypto y BotCrypto,
 dejando intacto el resto de cada `agente_ia` (`activo`, `modo`, `monto_por_trade`, `gate_*`, que sí
 son propios de cada vehículo — ritmo y gates de entrada pueden diferir aunque la meta sea la misma).
 
