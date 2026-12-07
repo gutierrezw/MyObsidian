@@ -170,6 +170,43 @@ fila del 11-25, y la diaria siguiente no les habría escrito el 11-24, porque es
 Hoy `detalle_book` descarta los movimientos posteriores a `f_hasta`. En `diaria_app` no cambia nada, porque la
 consulta ya recorta.
 
+## La performa de los últimos 30 días se corrige sola si la diaria cambia (2026-12-07)
+
+**La performa podía quedar escrita con un día incompleto, y nada la corregía (BACKLOG 115).**
+`proceso_update_performance` escribe solo fechas posteriores a su última fila. Si la diaria de un día estaba
+incompleta cuando se escribió la performa, y después se completó, la performa conservaba el valor incompleto.
+Medido el 2026-12-07, la performa difiere de la diaria del mismo día en:
+
+- **Stock:** del 2025-12-08 al 2026-05-15, 110 días, con un costo entre 1.527 y 4.776 USD menor.
+- **Crypto:** del 2025-12-18 al 2026-01-08. El 2025-12-18 tenía 7 de las 12 posiciones del libro.
+- **Santander:** 10 días de julio y agosto.
+- **BotCrypto:** 1 día.
+
+**Esas diferencias no se reconstruyen**, por decisión del usuario.
+
+**Corrección:** en cada ciclo, antes de escribir, el escritor compara el `costo_base` de la performa guardada en
+los últimos 30 días (`_DIAS_REVISION_PERFORMA`) con la suma de la diaria del mismo día. Por construcción son
+iguales, y la tolerancia es del 1%. Desde el primer día distinto borra la performa con
+`purgar_desde(..., diaria=False)` y la reescribe en la misma pasada. Deja un WARNING en `DiariaPerforma` con la
+fecha y las filas borradas.
+
+- **No borra sin el índice de referencia:** sin él, el loop salta todas las fechas y la performa quedaría cortada.
+- **Sin borrado no retrocede:** `performa_inversion` no tiene clave única por fecha, y el insert duplicaría.
+
+**Por qué en el escritor y no en el validador:**
+
+- El validador recorre solo Stock y Crypto; el escritor corre en todos los vehículos, los dos bancos y BotCrypto
+  incluidos.
+- Reescribe en la misma pasada, sin retroceder `diaria_{vehiculo}` en el schedule.
+- Corre una vez por cierre, así que no puede entrar en el lazo de borrar y reescribir cada hora que tuvo el
+  validador con los huecos.
+
+**Por qué no el filtro de cobertura del 80% de `actualiza_performa_inversion`:** el escritor escribe solo fechas
+posteriores a su última fila, así que un día salteado quedaría como hueco permanente.
+
+Antes de activarlo, el chequeo se corrió en solo lectura sobre las 5 cuentas: no había nada que borrar. Con un día
+de Stock alterado en memoria, detecta el de hace 5 días e ignora los de 31 días o más.
+
 ## Gráfico de performance — la fuente es `performa_inversion`, no un recálculo (2026-11-11)
 
 **Reversión de `9986292` (2026-03-08), que cambió la fuente sin declarar motivo.** Ese commit hizo
