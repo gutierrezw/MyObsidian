@@ -677,6 +677,15 @@ guard se limita a `("Stock", "ETF", "Crypto")` y **va con `symbol`**: ARS y VES 
 del banco (15 y 1 grupos repetidos con fecha, cantidad y precio distintos) y Crypto trae `idtrans` correlativos
 `1..21` de cargas manuales repetidos entre pares.
 
+**Ampliado el 2026-12-06 — ARS y VES entran al guard (BACKLOG 103).** Lo que se repetía en ARS y VES no era un
+número del banco: era el `advNo`, el número del anuncio P2P de Binance, que el mismo comerciante reúsa entre
+compras distintas. Desde el 2026-12-06 `get_trader_insert_fiat` (`DashMain.py`) guarda el `orderNumber` de la
+orden y el guard pasó a `("Stock", "ETF", "Crypto", "ARS", "VES")`. Sin eso entró la id 5346: la orden de la
+5329 releída el 2026-11-02 con la hora corrida una hora, mismo `advNo` y otro hash. Las filas anteriores
+conservan el `advNo`, así que un `idtrans` repetido en una fila vieja de ARS o VES no es un duplicado. Los dos
+duplicados reales (ADA 984 y ARS 5346) se borran con `AppTest/run_fix_bt_duplicado.py`, que recalcula la cadena
+entera.
+
 Dos tramos mas del mismo hecho, cerrados el 2026-10-10:
 
 - **`recalculate_cost_chain` sella `otros_activos.avgcost`.** El panel de Crypto lee el costo base de ahi, asi
