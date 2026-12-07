@@ -144,7 +144,7 @@ habría aparecido un paso después, como ERROR de `_classify_batch`.
    cumplido → **panel de agentes en verde**.
 4. Los consumidores no se quejan: el modelo rellena 0.0 y los dos sin ventana sirven el dato viejo.
 
-**Corregido 2026-11-06** (`37bf825`): fuente a `yf.Search`; el agente levanta incidencia cuando hay
+**Corregido 2026-11-06** (`9bd2532`): fuente a `yf.Search`; el agente levanta incidencia cuando hay
 símbolos y ninguno trae noticias (`dedup_key="sentimiento_sin_fuente"`, `renotify=86400`); y
 `scan_sentimiento` loguea ese caso a **ERROR** en vez de WARNING.
 

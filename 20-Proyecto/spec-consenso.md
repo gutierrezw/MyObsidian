@@ -561,7 +561,7 @@ Ver `Doc/modelo_buyv01.md` y `Doc/modelo_sellv01.md` para el estado actual de fe
 ## VOTO FUTURO: TECH ALIGNMENT (Descartado el 2026-11-30)
 
 > **Descartado el 2026-11-30 (BACKLOG #55): perdió vigencia.** El lugar del voto en el Consenso lo ocupa `Sent`,
-> el sentimiento de noticias por símbolo (`d59957c`, `378a8f7`), que conserva el nombre `voto_tech_alignment` como
+> el sentimiento de noticias por símbolo (`975bf26`, `6890400`), que conserva el nombre `voto_tech_alignment` como
 > alias en `ConvergIA/ThemeMapper.py`. Del diseño por RSS de abajo no se construyó nada; queda como registro.
 
 ### Qué mide

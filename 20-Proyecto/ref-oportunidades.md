@@ -198,8 +198,8 @@ BD oportunidades (tipo='buy' / tipo='sell')
 > botón usa el de arriba. Detalle en [[ref-modelos-ia]].
 
 **La confianza es la probabilidad de la clase del modelo** (`buy` o `sell`), no la columna 1 de
-`predict_proba`. Hasta `0ad92d7` (2026-12-02) Buy tomaba la columna 1, que en su modelo es `wait`, así que
-mostraba la probabilidad de esperar desde `e822594` (2026-01-20). En la `json_detalle.Confianza` de las filas
+`predict_proba`. Hasta `0f1cb89` (2026-12-02) Buy tomaba la columna 1, que en su modelo es `wait`, así que
+mostraba la probabilidad de esperar desde `176175f` (2026-01-20). En la `json_detalle.Confianza` de las filas
 `buy` anteriores se lee 1 − Confianza. Caso y medición en [[ref-modelos-ia]] § "Clase base".
 
 ---
@@ -280,7 +280,7 @@ anterior no la trae y la tarjeta no debe caerse por eso. No entra como feature d
 borraba. Una posición vendida sale de `self.positions`, así que su foto de antes de la venta seguía en el
 CSV de Sell, en el panel Sell IA y en Telegram. Caso RELX: vendida entera, se seguía ofreciendo vender 18.
 
-Desde `82f6af1`, `TickerInfo.oportunidades_sell()` (`Class_customer.py`) barre al final de cada vuelta el
+Desde `a6d245d`, `TickerInfo.oportunidades_sell()` (`Class_customer.py`) barre al final de cada vuelta el
 `"sell"` de las entradas de su vehículo que no recibieron lotes en esa vuelta:
 
 - **Compara la entrada, no el nombre:** en Crypto dos claves comparten entrada (`ETH-USD`, `ETHUSDT`).
@@ -289,7 +289,7 @@ Desde `82f6af1`, `TickerInfo.oportunidades_sell()` (`Class_customer.py`) barre a
 
 Verificado con un DataHub falso; falta la prueba en la app con una venta total.
 
-> ✅ **Riesgo cerrado el 2026-12-05 (`862a8fc`) — Aprobar en Telegram no miraba la posición viva en Stock.**
+> ✅ **Riesgo cerrado el 2026-12-05 (`50007a2`) — Aprobar en Telegram no miraba la posición viva en Stock.**
 > El camino es `put_order_stockTelegram` → `put_order` → `QremoteOrder` → `schedule_order_remote` →
 > `put_completa_orden` → `place_OrderStock`, y ninguno comparaba la cantidad con lo que hay en cartera. Crypto
 > sí lo hacía, con `crypto_spot_asegura`. El barrido cerraba la causa que llevó RELX a la tarjeta, no el envío
@@ -297,7 +297,7 @@ Verificado con un DataHub falso; falta la prueba en la app con una venta total.
 
 ### Ninguna SELL de Stock sale sin posición que la cubra (2026-12-05)
 
-En una cuenta con margen, IB acepta una SELL sin acciones y abre un corto. Desde `862a8fc`,
+En una cuenta con margen, IB acepta una SELL sin acciones y abre un corto. Desde `50007a2`,
 `place_OrderStock` llama `MyOrders._venta_sin_posicion()` (`Class_customer.py`) antes de enviar cualquier
 SELL. La posición es la de `inversion`, la misma que leen Preservation y GainsCapture.
 
@@ -418,7 +418,7 @@ el veredicto, el volumen queda acotado por los cambios de estado, no por los cic
 ## Historial
 | Versión | Fecha | Cambio |
 |---------|-------|--------|
-| 2.6 | 2026-12-02 | Barrido del sell de posiciones vendidas (`82f6af1`, RELX); confianza Buy = P(buy) (`0ad92d7`); § 6 corregido al camino real del botón Entrenar |
+| 2.6 | 2026-12-02 | Barrido del sell de posiciones vendidas (`a6d245d`, RELX); confianza Buy = P(buy) (`0f1cb89`); § 6 corregido al camino real del botón Entrenar |
 | 2.5 | 2026-11-19 | Tabla de la tarjeta depurada: `Queda` (sell) y `Costo` (buy) reemplazan 6 filas; cantidades cripto sin truncar |
 | 2.4 | 2026-11-04 | `Objetivo` en la tarjeta de venta — `inversion.objetivo` propagado por la cadena del sell |
 | 2.3 | 2026-09-03 | Camino único de predicción (panel = agente) + traza de las 7 capas en `json_detalle.capas` |

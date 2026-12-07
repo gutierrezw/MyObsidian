@@ -209,7 +209,7 @@ de Stock alterado en memoria, detecta el de hace 5 días e ignora los de 31 día
 
 ## Gráfico de performance — la fuente es `performa_inversion`, no un recálculo (2026-11-11)
 
-**Reversión de `9986292` (2026-03-08), que cambió la fuente sin declarar motivo.** Ese commit hizo
+**Reversión de `cb3dea4` (2026-03-08), que cambió la fuente sin declarar motivo.** Ese commit hizo
 que la rama Stock/Crypto de `performa_asset` recalculara la serie leyendo `diaria_performance` fila
 por fila en vez de leer `performa_inversion`, la tabla que ya guarda el cierre diario del vehículo.
 

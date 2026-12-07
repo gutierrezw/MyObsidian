@@ -505,7 +505,7 @@ al paso 4.3 y la Fase 5.
 
 | Etapa | Contenido | Objetivos | Estado |
 |-------|-----------|-----------|--------|
-| E1 | Números correctos: los KPIs respetan entradas y salidas (regla abajo) + corrección de datos de la categoría Financiación | base de todo | Hecho. Código `24a8ddc`; los datos de Financiación se corrigieron con el mapa de categorías (2026-09-13) |
+| E1 | Números correctos: los KPIs respetan entradas y salidas (regla abajo) + corrección de datos de la categoría Financiación | base de todo | Hecho. Código `42756f1`; los datos de Financiación se corrigieron con el mapa de categorías (2026-09-13) |
 | E2 | Categorías y reglas: árbol, tipos, las 38 reglas con sufijo de origen (0 aciertos), `TRANSFERENCIA` demasiado amplia, marca fijo / variable / extraordinario | 2, 6 | En curso. Mapa y marca hechos en BD (2026-09-13). Pendiente: reglas e importadores (lista en "Mapa de categorías") |
 | E3 | Saldos, conciliación, cobertura y alta de cuentas nuevas | 5, 1 | Pendiente — falta la lista de cuentas |
 | E4 | Mínimo esfuerzo: IA para lo que no matchea, cola de revisión, alertas y resumen mensual por Telegram | 3 | Pendiente |
@@ -732,7 +732,7 @@ extracto de Santander.
        lo mismo.
      - Promo de MODO (2314, +10.000 el 25/06) → Reintegros y bonificaciones, con regla #502 `PROMOMODO`: la #72
        `PROMO MODO` no la ve porque la transferencia escribe la palabra junta. Ejecutado.
-     - La 2079 (100.000 el 29/07, "Transferencia no gravada") → Entre cuentas propias. Se importó antes de `ddb99fb`
+     - La 2079 (100.000 el 29/07, "Transferencia no gravada") → Entre cuentas propias. Se importó antes de `2d77270`
        y quedó con el pie legal como detalle; las otras 15 "no gravadas" de Santander van todas a nombre del usuario.
        Con el parser corregido una fila así trae su detalle y la toma la #497. Ejecutado.
      - Las BBVA CAP chicas (1696, 1852, 1957) quedan como están.
@@ -1043,7 +1043,7 @@ dígitos del importe.
 |---|---|---|
 | `BbvaArCuenta` (y `BbvaArAhorro`, que hereda) | las líneas que `_extract_rows()` ya recorre — sin reabrir el PDF | verificado |
 | `SantanderArTarjetaResumen` | `_extract_balances()`: hoja 1 + última hoja | verificado, 15/15 |
-| `SantanderAr` (PDF unificado) | por sección, dentro del state machine de `_extract_all()` (`22da1b3`) | verificado en BD, 4 imports (`6cae2a6`) |
+| `SantanderAr` (PDF unificado) | por sección, dentro del state machine de `_extract_all()` (`036113b`) | verificado en BD, 4 imports (`d169c5f`) |
 | `CitibankUs` | `_saldo_linea()`: `Beginning`/`Ending Balance` de la hoja 2, por sección (2026-09-27) | verificado sobre 9 PDF, 18 saldos |
 | `BdvVes` (y `BanescoVes`) | `SALDO MES ANTERIOR`, con importe | **sin implementar** |
 
@@ -1052,7 +1052,7 @@ publica saldo o el import es anterior a la captura*, nunca un descuadre: su `SAL
 `RE_SALDO_PREV` y no se escribe a ciegas. `CitibankUs` quedó cerrado el 2026-09-27 — ver la entrada al pie del
 paso 4.
 
-**`SantanderAr` — el saldo se ata a su sección, y el signo no viaja en el importe** (`22da1b3`). El PDF unificado trae
+**`SantanderAr` — el saldo se ata a su sección, y el signo no viaja en el importe** (`036113b`). El PDF unificado trae
 las dos cuentas en un solo archivo, así que el saldo no puede salir de una función que mire el documento entero:
 `_saldo_linea()` se llama desde el state machine de `_extract_all()`, con `state` diciendo a qué sección pertenece la
 línea, y `_balances` se resetea ahí mismo para que una segunda pasada sobre el mismo PDF no arrastre el saldo de la
@@ -1078,7 +1078,7 @@ hace dudar de volver a soltar un extracto. El resello vive en el camino de alta 
 además acotado por `import_id`, no por cuenta. La advertencia del script sigue valiendo **para el script**, donde los
 resúmenes viejos sí entran como altas nuevas.
 
-**Verificado sobre el PDF con `run_saldo_probe.py`** (`6cae2a6`). El probe no podía medir esta clase: leía por
+**Verificado sobre el PDF con `run_saldo_probe.py`** (`d169c5f`). El probe no podía medir esta clase: leía por
 `parse_balances()`, y ese camino no pasa por el state machine, así que el único modo de ver el saldo del unificado era
 escribir en la BD. Hoy, cuando el adaptador detectado es `santander`, corre `_extract_all()` y muestra `prev`/`curr`
 por sección sin abrir conexión. Sobre el extracto de agosto: `cuenta_ars` −211.225,16 → −315.051,05 —negativo, que es

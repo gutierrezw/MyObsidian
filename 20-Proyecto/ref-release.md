@@ -94,7 +94,7 @@ Dos secciones, con los ajustes de la versión:
 
 ## Estado al 2026-12-05
 
-**v11.0.0 publicado, sin assets.** `version.py` dice `11.0.0` del 2026-12-05 (`a2429f2`). El 10.6.0 del
+**v11.0.0 publicado, sin assets.** `version.py` dice `11.0.0` del 2026-12-05 (`bfbc4cd`). El 10.6.0 del
 2026-08-29 nunca tuvo tag ni release: v11.0.0 es el primero desde v10.5.1. Lleva la Fase 3 del refactor de la BD
 y los pasos 1 y 2 del segundo corte; el paso 3, `order_trader`, queda para después.
 

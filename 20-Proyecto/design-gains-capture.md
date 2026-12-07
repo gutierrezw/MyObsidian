@@ -504,7 +504,7 @@ qty_propuesta + qty_comprometida <= position
 `qty_comprometida` la calcula `DataHub.qty_comprometida_sell(account, vehiculo, symbol, ...)`
 (`Class_customer.py`): suma la `quantity` de las órdenes **SELL vivas** de ese símbolo.
 
-**La misma regla para las ventas sin agente (2026-12-05, `862a8fc`).** `place_OrderStock` la aplica a la
+**La misma regla para las ventas sin agente (2026-12-05, `50007a2`).** `place_OrderStock` la aplica a la
 venta manual, a la aprobada por Telegram y a la de la IA, que no tenían gate. A PRESERV y GAINS les exige solo
 `qty <= position`, porque ya pasaron el suyo. Detalle en [[ref-oportunidades]] § "Ninguna SELL de Stock sale
 sin posición que la cubra".
@@ -604,7 +604,7 @@ Verificado contra la BD real: `inversion.ticket` y `order_trader.symbol` usan el
 cae fuera del `stepSize` (`0.281 - 0.105 = 0.17600000000000005`) y Binance rechaza esa cantidad. En
 Stock no se nota porque `quantiza_qty` hace `int()`.
 
-**Commits:** `4803517`, `e258c3d`, `049b18e`, `1328647`, `61f61e2`.
+**Commits:** `f623ebf`, `d88a5d7`, `6252784`, `03916e7`, `9ad0ccd`.
 
 ---
 
@@ -757,7 +757,7 @@ bloque `gains_capture` de BD es ignorado.
 
    Un detalle que se conservó tal cual: con `position == 0` el tope duro **no** corta y manda la
    cantidad del escenario completa. Es el comportamiento previo — sin posición del broker contra qué
-   topear, no hay con qué recortar. **Desde el 2026-12-05 (`862a8fc`) esa orden no sale en Stock:**
+   topear, no hay con qué recortar. **Desde el 2026-12-05 (`50007a2`) esa orden no sale en Stock:**
    `place_OrderStock` bloquea toda SELL mayor que la posición de `inversion` ([[ref-oportunidades]]
    § "Ninguna SELL de Stock sale sin posición que la cubra"). El helper no cambió.
 

@@ -15,7 +15,7 @@ Relacionado: [[spec-consenso]] · [[ref-modelos-ia]] · [[design-sentimiento]] �
 
 El argumento que circulaba era *"`market` sin símbolos Crypto deja `categoriaActivo` NULL y eso
 bloquea GainsCapture"*. **Ya no vale:** [[plan-crypto-gainscapture]] tiene las 5 etapas **cerradas
-el 2026-08-23**, y la Etapa 0 se cerró el 22-08 con la **opción (b)** (`2868fe8`) —
+el 2026-08-23**, y la Etapa 0 se cerró el 22-08 con la **opción (b)** (`e5e48d4`) —
 `categoriaActivo` de Crypto vive en **`inversion`**, la escribe `update_inversion()` en `'N'`, y
 `_gains_capture_categorias(vehiculo, positions)` la resuelve desde `positions` para todo lo que no
 es Stock. Cobertura 25/25. Crypto emite órdenes LIMIT reales en Binance desde esa fecha.
@@ -69,7 +69,7 @@ contado sobre la muestra real:
 Esos 5 pares son la prueba de que el CSV ya trae cripto y de que sus features valen 0.0. **La etapa
 0 del plan queda validada sin encender la app.**
 
-Es **el mismo defecto que se corrigió esta mañana** en `efe52a3`, donde las 4 features de
+Es **el mismo defecto que se corrigió esta mañana** en `d3970cf`, donde las 4 features de
 sentimiento del modelo Buy valían 0. Cargar filas sin arreglar lo que sigue lo repite.
 
 > **Punto de atención — `0.0` es un valor legítimo.** Hay símbolos con `consenso_suma = 0`, así que
@@ -284,7 +284,7 @@ Es la alternativa que la etapa 2 ya tenía anotada. Con la etapa 1 cerrada el hu
 
 El veredicto **no medible** de la fila de long/short + open interest sigue siendo cierto por el motivo
 que decía: Binance sirve **31 días**, un solo régimen. Lo que cambió es que ahora **se guarda**
-(`2b02e5d`): tabla `crypto_positioning` con upsert por `(symbol, fecha)`, `Agente_CryptoPositioning`
+(`27a1bf7`): tabla `crypto_positioning` con upsert por `(symbol, fecha)`, `Agente_CryptoPositioning`
 cada 24 h, y el backfill de los 31 días que el endpoint expone. **No se construyó para medir** —se
 construyó porque la **Señal Cripto** necesitaba un eje con signos mezclados entre pares, y la
 divergencia `ls_top_pos - ls_cuentas` es el único de los cinco candidatos que lo tiene.
@@ -399,7 +399,7 @@ modelo leería como una Señal neutral medida.
 ### 6.1 La etapa 4 destapó un `-1121` en los 19 pares — la conversión no era nueva, el vehículo sí
 
 `dividends_en_market_stock` convierte el ticket en la primera línea de su lazo
-(`ticket = convierte_ticket_crypto(symbol)`, `DashMain.py:1949`, vivo desde `0ad6bb8`) y le pasaba
+(`ticket = convierte_ticket_crypto(symbol)`, `DashMain.py:1949`, vivo desde `e754cd8`) y le pasaba
 ese nombre a `ts_yfinance_symbol`. Para Stock es inocuo: la función solo transforma `VRLA` →
 `VRLAF`. Al dejar entrar a Crypto al método, el nombre ya convertido llegó a la rama de Binance —
 pero **`get_yfinance` convierte sola**: nombre Yahoo para `yf.Ticker`, par original para

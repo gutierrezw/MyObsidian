@@ -5,7 +5,7 @@ Módulo que implementa modelos de Machine Learning (RandomForestClassifier) para
 - `ModeloOportunidadesSell`: Detecta oportunidades de venta
 - `ModeloOportunidadesBuy`: Detecta oportunidades de compra
 
-Desde el 2026-12-02 (`9dc3d8a`) las dos heredan de `_ModeloOportunidades`, que tiene todo lo común. Cada subclase
+Desde el 2026-12-02 (`6be847e`) las dos heredan de `_ModeloOportunidades`, que tiene todo lo común. Cada subclase
 declara solo lo propio. Hasta ese día eran dos clases sin base con los mismos métodos copiados.
 
 ---
@@ -49,8 +49,8 @@ Lo que cada subclase declara, como atributo de clase:
 `predict_proba` que corresponde a `classes_.index(TIPO)`. sklearn ordena `classes_` alfabéticamente: en Sell es
 (`hold`, `sell`) y en Buy (`buy`, `wait`), así que la columna 1 no significa lo mismo en los dos modelos.
 
-- **Corregido el 2026-12-02 (`0ad92d7`).** Hasta ese día tomaba siempre la columna 1, que en Buy es `wait`: la compra
-  salía cuando el modelo prefería esperar. Estaba invertido desde `e822594` (2026-01-20).
+- **Corregido el 2026-12-02 (`0f1cb89`).** Hasta ese día tomaba siempre la columna 1, que en Buy es `wait`: la compra
+  salía cuando el modelo prefería esperar. Estaba invertido desde `176175f` (2026-01-20).
 - **El histórico no se reescribe:** el `json_detalle.Confianza` de las filas `buy` de `oportunidadesbuysell`
   anteriores al arreglo guarda P(`wait`). Quien lo lea como P(`buy`) tiene que usar 1 − Confianza.
 - **Las métricas de entrenamiento estaban bien:** `roc_auc_score` toma `classes_[1]` como clase positiva, así que ahí
@@ -143,7 +143,7 @@ Guarda modelo y métricas como `.pkl` usando `define_FileCache`.
 #### `load_modelo(self, file="modelo_ia")`
 Carga modelo y métricas desde archivos `.pkl`.
 
-**Borrados el 2026-12-05 (`fb319e8`):** `run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__` del módulo y
+**Borrados el 2026-12-05 (`1661236`):** `run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__` del módulo y
 `convertir_dataset_entrenamiento`, con el `CAMPOS_DETALLE` que solo leía ese método. Era un camino de entrenamiento
 que nadie llamaba; el botón Entrenar arma el dataset por su lado (ver "Ciclo de Entrenamiento"). Paso 1i de
 [[plan-refactor]].
@@ -414,7 +414,7 @@ from Modulos_Utilitarios import define_FileCache
 
 ## Uso desde CLI
 
-No hay. El `__main__` que entrenaba Sell desde la línea de comandos se borró el 2026-12-05 (`fb319e8`) junto con
+No hay. El `__main__` que entrenaba Sell desde la línea de comandos se borró el 2026-12-05 (`1661236`) junto con
 `run_entraminetoSell` y `run_entrenamientoBuy`. Se entrena con el botón Entrenar.
 
 ---
@@ -593,13 +593,13 @@ filas sin eso le daría al modelo ruido con signo en vez de una señal.
 
 **El modelo vigente todavía no tiene las 3 features.** `modelo_buyv01.pkl`
 (`deploy/tmp/`, no `AppOO/tmp/`) es del **2026-11-05 05:37** y lleva **16** features, las 12 de
-precio más las 4 de sentimiento: precede en un día a `efe52a3` (2026-11-06), el commit que pegó
+precio más las 4 de sentimiento: precede en un día a `d3970cf` (2026-11-06), el commit que pegó
 el enriquecido al entrenamiento del panel. Las 3 columnas se descartan en
 `X_nuevo = df[self.modelo.feature_names_in_]`. La tabla de arriba describe el **próximo**
 entrenamiento, no el pkl en disco — por eso el pendiente 3 sigue abierto.
 
 **La clase Sell no se tocó.** Conserva `enriquecer_con_sentimiento` y sus 4 features de
-sentimiento; la decisión de arriba se evaluó sobre Buy. **Actualizado el 2026-12-02 (`9dc3d8a`):**
+sentimiento; la decisión de arriba se evaluó sobre Buy. **Actualizado el 2026-12-02 (`6be847e`):**
 `enriquecer_con_sentimiento` ya no existe; Sell usa `enriquecer_con_features` con `COLS_SENTIMIENTO`, con las
 mismas 4 features.
 

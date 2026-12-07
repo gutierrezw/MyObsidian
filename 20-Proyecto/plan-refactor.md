@@ -11,7 +11,7 @@ a la vista de conjunto antes de partir los archivos gigantes.
 - `_preservation_run_vehiculo` (F 102) y `_gains_capture_run` (F 101) sin un diseño propio en
   [[design-preservation]] y [[design-gains-capture]]: deciden órdenes reales.
 - Los overrides de `IB` idénticos a su padre `IBClient`: van con el BACKLOG 58, que reemplaza `Class_Ibrks.py`.
-  **Hecho el 2026-12-07 con el 58 (`6921084`):** `IB` deja de heredar y `Class_Ibrks.py` se borra.
+  **Hecho el 2026-12-07 con el 58 (`42a6f93`):** `IB` deja de heredar y `Class_Ibrks.py` se borra.
 
 Relacionado: [[spec-autoremediation]] (la serie larga de métricas: `app_metrics`, BACKLOG 18, 19 y 22) ·
 [[ref-modelos-ia]] · [[spec-finanzas]]
@@ -38,7 +38,7 @@ graphify entra después de la Fase 1, para decidir **por dónde partir** los arc
 
 ## 1. Línea base — 2026-11-29
 
-Medida sobre los `.py` de AppOO del commit `63ccc3f` (`git archive`), sin `AppTest/`. Es la primera fila de
+Medida sobre los `.py` de AppOO del commit `d24aef1` (`git archive`), sin `AppTest/`. Es la primera fila de
 `app_metrics` con este código.
 
 ### 1.1 Tamaño y complejidad
@@ -80,7 +80,7 @@ Medida sobre los `.py` de AppOO del commit `63ccc3f` (`git archive`), sin `AppTe
 Dentro de los overrides, `_prepare_arguments_list`, `modify_order`, `place_orders` y
 `portfolio_account_positions` de `IB` (`Class_ApiIBrks.py`) son idénticos a los de `IBClient` (`Class_Ibrks.py`).
 Borrarlos no cambia nada en teoría, pero tocan órdenes reales y el padre se reemplaza en el BACKLOG 58: van ahí.
-**Hecho el 2026-12-07 (`6921084`):** con la base borrada, la copia que queda es la de `IB`.
+**Hecho el 2026-12-07 (`42a6f93`):** con la base borrada, la copia que queda es la de `IB`.
 
 ### 1.4 Sin medir todavía
 
@@ -141,7 +141,7 @@ python metricas_codigo.py --sin-guardar   # mide y muestra, sin escribir en la B
 
 **Verificación:**
 
-- `63ccc3f` reproduce § 1: 60 archivos, 78.640 líneas, radon 6,13 y 44 / 11 / 13, 339 líneas duplicadas,
+- `d24aef1` reproduce § 1: 60 archivos, 78.640 líneas, radon 6,13 y 44 / 11 / 13, 339 líneas duplicadas,
   8 / 13 / 22 / 22 nombres repetidos y 251 hallazgos de vulture.
 - Los commits de la rama `Appoo` vigentes en las corridas W12 (`d191e0e`) y W13 (`caa623c`) reproducen exacto sus
   JSON: 50.279 y 51.633 líneas, 1.294 y 1.351 funciones, y 63 y 64 hallazgos de vulture al 80 %. Por eso los
@@ -163,7 +163,7 @@ Orden por riesgo, de menor a mayor.
 
 **Metas:** 21 nombres copiados a 0 y 339 líneas de duplicación exacta a 0.
 
-**1a hecho el 2026-12-01 (`159493f`).** `_is_date` y `_words_to_lines` pasan a funciones de módulo, y el `preview`
+**1a hecho el 2026-12-01 (`4a8292a`).** `_is_date` y `_words_to_lines` pasan a funciones de módulo, y el `preview`
 de `SantanderAr` y `CitibankUs` comparte `_preview_secciones`. `SantanderAr` conserva su tolerancia con
 `Y_TOL = 4.0`. Verificado con la huella de lo que extraen los 98 PDFs de extractos: idéntica antes y después.
 Contra su commit padre: −45 líneas, duplicación exacta de 339 a 303, copias de 21 a 18.
@@ -174,7 +174,7 @@ Contra su commit padre: −45 líneas, duplicación exacta de 339 a 303, copias 
   `BbvaArCuenta` (0,86). No estaba en ningún paso. A decidir si entra como paso propio de la Fase 1.~~ Entró como
   paso 1a2.
 
-**1a2 hecho el 2026-12-02 (`cbb541e`).** `_load_seccion_unica` junta el `load` de `BbvaArTarjeta` y `BbvaArCuenta`
+**1a2 hecho el 2026-12-02 (`6f2ff89`).** `_load_seccion_unica` junta el `load` de `BbvaArTarjeta` y `BbvaArCuenta`
 (`BbvaArAhorro` hereda de la segunda): `con_ciclo` es lo propio de la tarjeta (ciclo y `billing_date`) y `parse_date`
 el parser del período de la cuenta. `_load_secciones` junta el de `SantanderAr` y `CitibankUs`, y `sellar_cierre` es
 el sellado final que solo hace Santander. Contra su commit padre: −110 líneas.
@@ -186,7 +186,7 @@ el sellado final que solo hace Santander. Contra su commit padre: −110 líneas
 - **Las copias siguen en 18:** la métrica agrupa por nombre, y el grupo `load` es override porque `BinanceC2cApi`
   hereda de `BinanceC2c`. Lo que baja este paso son líneas.
 
-**1b hecho el 2026-12-02 (`bae12e9`).** `_tabla_con_scroll` arma el Treeview con su scroll, encabezados, alineación y colores
+**1b hecho el 2026-12-02 (`57e8c27`).** `_tabla_con_scroll` arma el Treeview con su scroll, encabezados, alineación y colores
 por tag. La usan `_TxnTable`, `_CoverageTable`, `_CommitmentsTable`, `_FlowTable` y la vista previa de reglas de
 `_CategoryEditPopup`, y los colores de cada tabla quedan en su constante `TAGS`. Contra su commit padre: −43 líneas,
 copias de 18 a 17. La duplicación exacta sigue en 303 porque cuenta funciones enteras idénticas, y los `_build`
@@ -199,7 +199,7 @@ diferían en los tags y la alineación: eran casi copia.
   bindings. Las 5 son idénticas antes y después. Lo único que cambia entre corridas es el nombre del callback de Tcl
   (`<id()>yview`), que se normaliza.
 
-**1c hecho el 2026-12-02 (`826e053`).** `_centrar` (`Class_Finance.py`) y `disable_mousewheel` (`Class_customer.py`)
+**1c hecho el 2026-12-02 (`45a6ca9`).** `_centrar` (`Class_Finance.py`) y `disable_mousewheel` (`Class_customer.py`)
 pasan a funciones de módulo, y el `obtener_resumen` de `AnalisisCrypto` y `AnalisisStock` sube a `AnalisisBase`.
 Contra su commit padre: −33 líneas, copias de 17 a 14. La duplicación exacta sigue en 303: `_center` y
 `disable_mousewheel` tienen menos de 8 líneas, y los dos `obtener_resumen` diferían en el docstring.
@@ -209,7 +209,7 @@ Contra su commit padre: −33 líneas, copias de 17 a 14. La duplicación exacta
 - **Cómo se verificó:** una huella con el resumen de los 3 análisis, sin lotes y con lotes en USD y en ARS, y la
   posición de los 2 popups en una ventana fija. Idéntica antes y después.
 
-**1d hecho el 2026-12-02 (`e26cbfe`).** El `_initialize_socket` de `BinanceStreamClient` y `BinanceWSApiClient`, que
+**1d hecho el 2026-12-02 (`0b2ce1c`).** El `_initialize_socket` de `BinanceStreamClient` y `BinanceWSApiClient`, que
 marca el hilo del socket como daemon antes de `start()`, pasa a la clase `_SocketDaemon` (`Class_ApiBinnace.py`),
 primera en las bases de las dos. Contra su commit padre: 0 líneas, porque el docstring de la clase nueva ocupa lo que
 se sacó, y copias de 14 a 13.
@@ -219,7 +219,7 @@ se sacó, y copias de 14 a 13.
 - **Pendiente:** la prueba de reconexión, que pide cortar internet unos segundos y ver `counter=2` en el log. El
   mensaje del commit dice "probado en la app", pero en ese momento solo se había probado la conexión.
 
-**1e hecho el 2026-12-02 (`9dc3d8a`).** Sell y Buy heredan de `_ModeloOportunidades` (`Class_IA_modelos.py`), que
+**1e hecho el 2026-12-02 (`6be847e`).** Sell y Buy heredan de `_ModeloOportunidades` (`Class_IA_modelos.py`), que
 tiene lo común: carga, entrenamiento, aplanado, predicción y métricas. Cada subclase declara solo lo propio, en
 atributos de clase (`TIPO`, `SUBTIPO`, `SCALAR_FEATURES`, `COLS_OBLIGATORIAS`) y en `_features_externas`, que
 devuelve el sentimiento en Sell y el Consenso en Buy. `enriquecer_con_sentimiento` desaparece: el botón Entrenar de
@@ -231,19 +231,19 @@ líneas, copias de 13 a 4.
   niveles de Fibonacci que ningún modelo usaba.
 - **Las copias bajan a 4 y no a 3:** `_features_externas` es el hook de las dos subclases, y la métrica lo cuenta como
   casi copia (0,86) porque son hermanas y ninguna hereda de la otra. Es un falso positivo.
-- **Arreglo que salió del paso (`0ad92d7`): la confianza de Buy era la probabilidad de esperar.**
+- **Arreglo que salió del paso (`0f1cb89`): la confianza de Buy era la probabilidad de esperar.**
   `predecir_oportunidades` tomaba la columna 1 de `predict_proba`, y sklearn ordena `classes_` alfabéticamente: en
   Sell (`hold`, `sell`) la columna 1 es `sell`, pero en Buy (`buy`, `wait`) es `wait`. Ahora toma la columna de
   `classes_.index(TIPO)`.
   - Medido sobre los mismos CSV: Sell sin cambio, y en Buy cada fila da 1 − la confianza anterior. Con los umbrales
     por defecto, de 15 filas, 9 pasan de descartar a `buy` y 1 de `buy` a descartar.
-  - Estaba invertido desde `e822594` (2026-01-20). Las métricas de entrenamiento estaban bien: `roc_auc_score` toma
+  - Estaba invertido desde `176175f` (2026-01-20). Las métricas de entrenamiento estaban bien: `roc_auc_score` toma
     `classes_[1]` como positiva. Detalle en [[ref-modelos-ia]].
-- **Arreglo de la misma sesión, fuera del refactor (`82f6af1`):** una posición vendida seguía en Sell IA y en
+- **Arreglo de la misma sesión, fuera del refactor (`a6d245d`):** una posición vendida seguía en Sell IA y en
   Telegram (caso RELX). El riesgo que dejaba abierto, una SELL de Stock sin posición que la cubra, lo cerró
-  `862a8fc` el 2026-12-05. Detalle en [[ref-oportunidades]].
+  `50007a2` el 2026-12-05. Detalle en [[ref-oportunidades]].
 
-**1f hecho el 2026-12-02 (`8ccdbe1`).** El `_call_claude` de `AgentManager` y el de `ClassAgenteIA` pasan a
+**1f hecho el 2026-12-02 (`4f04dd1`).** El `_call_claude` de `AgentManager` y el de `ClassAgenteIA` pasan a
 `call_claude` (`Modulos_Utilitarios.py`), que recibe el logger de quien llama. El texto del log pasa de
 `_call_claude(` a `call_claude(`. Contra su commit padre: −15 líneas, copias de 4 a 3.
 
@@ -261,26 +261,26 @@ líneas, copias de 13 a 4.
   - `_features_externas` (Sell, Buy): falso positivo de la métrica, ver el 1e.
   - `_parse_date` ×3 (`BbvaArCuenta`, `SantanderAr` y `CitibankUs`, en `Class_Finance.py`), casi copia al 0,96. Estaba
     en la línea base y ningún paso lo tomó: era el nombre que le faltaba a la tabla para llegar a 21. **Hecho el
-    2026-12-04 como paso 1g (`2091a90`, −6 líneas).** La copia real eran BBVA cuenta (`DD/MM`) y Citi (`MM/DD`): pasan
+    2026-12-04 como paso 1g (`0e46776`, −6 líneas).** La copia real eran BBVA cuenta (`DD/MM`) y Citi (`MM/DD`): pasan
     a `parse_date_sin_anio(text, cierre_anio, cierre_mes, mes_primero)`. BBVA cuenta deja `_parse_date` como envoltorio
     porque `_load_seccion_unica` recibe un callable de un argumento; Santander (`DD/MM/YY`) solo compartía el nombre y
     no se tocó. Verificado con 720.504 combinaciones contra el código anterior y las huellas de parsers (98 PDFs) y de
-    `load` (58 PDFs), idénticas. Medido en `f823b5b`: quedan las 2 copias de arriba, como se esperaba.
+    `load` (58 PDFs), idénticas. Medido en `1b80327`: quedan las 2 copias de arriba, como se esperaba.
 - **Quedan 270 líneas de duplicación exacta:**
   - 252 son de IB: `Class_ApiIBrks` contra `Class_Ibrks` (`market_data`, `_prepare_arguments_list`, `modify_order`,
     `place_orders` y 6 más), y `_data_ratings` contra `_data_events` dentro de `Class_Ibrks`. Van con el BACKLOG 58.
-    **Hecho el 2026-12-07 con el 58 (`6921084` y `718c919`).** `Class_ApiIBrks.IB` queda como única clase: toma de
+    **Hecho el 2026-12-07 con el 58 (`42a6f93` y `4af27ac`).** `Class_ApiIBrks.IB` queda como única clase: toma de
     la base los 5 métodos que la app usaba y `Class_Ibrks.py` y `clientportal.py` se borran. Los métodos de
     fundamentals de la base no se rescatan: contra el gateway autenticado, `iserver/fundamentals` contesta 400 y
-    `fundamentals/landing` y `tws.proxy/fundamentals` contestan 404. Medido sin guardar en `718c919`: 0 líneas
+    `fundamentals/landing` y `tws.proxy/fundamentals` contestan 404. Medido sin guardar en `4af27ac`: 0 líneas
     duplicadas.
   - 18 son dos funciones anidadas copiadas dentro de su archivo, 9 líneas cada una: `seleccionar_item`
     (`Class_customer.py`) y `_safe_date` (`Class_Screener.py`). La métrica de copias no las ve porque mira métodos.
-    **Hecho el 2026-12-04 como paso 1h (`f823b5b`, −26 líneas).** La copia de `seleccionar_item` en
+    **Hecho el 2026-12-04 como paso 1h (`1b80327`, −26 líneas).** La copia de `seleccionar_item` en
     `oportunidad_mejorar_buyDividends` estaba muerta: la tabla es un `CustomTreeview` sin doble clic desde antes del
     inicio del historial, así que se borró. `_safe_date` y `_safe_float`, copiado igual al lado con 6 líneas, pasan a
     funciones de módulo que usan `sync_market` y `cleanup_market`. Verificado por AST contra HEAD. Medido en
-    `f823b5b`: quedan 252 líneas, todas de IB, como se esperaba.
+    `1b80327`: quedan 252 líneas, todas de IB, como se esperaba.
 - **Fuera de las dos métricas:** `Chatbot.obtener_dataframe_entrenamiento_IA` (`Class_DashBot.py`), que arma el
   dataset del botón Entrenar, aplana los indicadores con código propio, una tercera forma además de
   `aplanar_datos_tecnicos`. Tiene otro nombre y otro cuerpo, así que ninguna métrica lo cuenta.
@@ -306,7 +306,7 @@ Se llamaba "Fase 1b" y chocaba con el paso 1b de la Fase 1; renombrada el 2026-1
    - **`ev`** (`Class_gestion.py:917` y `:928`): falso positivo. Es el evento que Tk pasa al callback.
    - **`run_entraminetoSell`, `run_entrenamientoBuy` y el `__main__`** (`Class_IA_modelos.py`): los dos métodos solo
      los llama el `__main__`. El botón Entrenar arma el dataset por otro camino (`obtener_dataframe_entrenamiento_IA`
-     y `entrenar_modelo`). Salió del 1e. **Borrados el 2026-12-05 como paso 1i (`fb319e8`).** Con ellos quedaron sin
+     y `entrenar_modelo`). Salió del 1e. **Borrados el 2026-12-05 como paso 1i (`1661236`).** Con ellos quedaron sin
      uso, y se borraron en el mismo commit, `convertir_dataset_entrenamiento` y el `CAMPOS_DETALLE` de las tres
      clases, que solo leía ese método.
    - **`self.feature_names`** (`Class_IA_modelos.py`, `entrenar_modelo`): se asigna y nadie lo lee. La predicción usa
@@ -357,7 +357,7 @@ script avisa cuántos `.py` quedaron afuera. Tarda unos 30 segundos. Sin hook ni
 **Pasa el criterio, en parte.** Las ocho condiciones se cumplieron:
 
 - versión 0.9.124, instalada con `uv tool` (la 0.9.28 estaba instalada desde el 2026-07-27);
-- staging en `%USERPROFILE%\graphify-appoo`, armado con `git archive` de `6438a29`: 61 `.py`, sin `AppTest/`;
+- staging en `%USERPROFILE%\graphify-appoo`, armado con `git archive` de `d1b821b`: 61 `.py`, sin `AppTest/`;
 - `graphify extract --code-only` y `graphify cluster-only --no-label`, con `OPENAI_API_KEY` vacía en la sesión;
 - costo de tokens 0.
 
@@ -408,9 +408,9 @@ Decidido el 2026-12-05:
 
 | Paso | Commit | Clases | Archivo nuevo |
 |---|---|---|---|
-| 3a | `b599d7a` | `IPerformance`, `DiariaCNV`, `EstrategiaInversion`, `FinanceScreen`, `IaTraceScreen` | `Mysql_Performance.py`, `Mysql_DiariaCNV.py`, `Mysql_Estrategia.py`, `Mysql_Finanzas.py`, `Mysql_IaTrace.py` |
-| 3b | `8cfb93f` | `MarketScreen`, `_COLS_HISTORIA_EMPRESA` | `Mysql_Market.py` |
-| 3c | `746b697` | `PlanInversion`, `RepositorioOportunidadesBuySell`, que hereda de ella | `Mysql_Inversion.py`, `Mysql_Oportunidades.py` |
+| 3a | `83ce883` | `IPerformance`, `DiariaCNV`, `EstrategiaInversion`, `FinanceScreen`, `IaTraceScreen` | `Mysql_Performance.py`, `Mysql_DiariaCNV.py`, `Mysql_Estrategia.py`, `Mysql_Finanzas.py`, `Mysql_IaTrace.py` |
+| 3b | `5a91708` | `MarketScreen`, `_COLS_HISTORIA_EMPRESA` | `Mysql_Market.py` |
+| 3c | `be0ce0f` | `PlanInversion`, `RepositorioOportunidadesBuySell`, que hereda de ella | `Mysql_Inversion.py`, `Mysql_Oportunidades.py` |
 
 **Cómo se verifica cada paso:**
 
@@ -452,9 +452,9 @@ nodos, 7.634 aristas y 196 comunidades. Los dos nodos con más aristas siguen si
 
 | Paso | Commit | Qué sale | Archivo nuevo |
 |---|---|---|---|
-| 1 | `7311bff` | 17 métodos del 13F (`funds`, `fund_filings`, `fund_holdings`, `market.cusip`), de `MarketScreen` a `Fondos13F` | `Mysql_13F.py` |
-| 2 | `25f1cae` | 23 métodos del libro (`booktrading`, `split`, `ib_flex_trades`), de `RepositorioOportunidadesBuySell` a `BookTrading` | `Mysql_BookTrading.py` |
-| 3 | `307a697` | 19 métodos de órdenes (`order_trader`, `symbol_decision_history`), de `RepositorioOportunidadesBuySell` a `OrderTrader` | `Mysql_OrderTrader.py` |
+| 1 | `faef055` | 17 métodos del 13F (`funds`, `fund_filings`, `fund_holdings`, `market.cusip`), de `MarketScreen` a `Fondos13F` | `Mysql_13F.py` |
+| 2 | `7f56b36` | 23 métodos del libro (`booktrading`, `split`, `ib_flex_trades`), de `RepositorioOportunidadesBuySell` a `BookTrading` | `Mysql_BookTrading.py` |
+| 3 | `59e0123` | 19 métodos de órdenes (`order_trader`, `symbol_decision_history`), de `RepositorioOportunidadesBuySell` a `OrderTrader` | `Mysql_OrderTrader.py` |
 
 **Paso 1:** `Mysql_Market.py` pasa de 2.154 a 1.448 líneas y `Mysql_13F.py` queda con 589. Se borran
 `update_fund_cik`, `load_top_funds_with_cik`, `save_fund_filing` y `upsert_fund_holding`, que no tenían llamadores,
@@ -489,8 +489,8 @@ la fila de hito acá abajo.
 
 **Serie previa, cargada desde git.** Arranca en octubre de 2025: antes, `AppOO/` no tenía `.py`. Hasta el
 2026-04-04 sale de la rama `Appoo` y después de `main`. Se mide el último commit de cada mes más los de las corridas
-semanales viejas (W12, W13, W19, W24 y W28). Cargada el 2026-11-29: 20 commits, de `b652ffd` (2025-10-25) a
-`63ccc3f`. El único error de lectura es `tempCodeRunnerFile.py` en `b652ffd`, versionado ese día y sin parsear.
+semanales viejas (W12, W13, W19, W24 y W28). Cargada el 2026-11-29: 20 commits, de `1d92bac` (2025-10-25) a
+`d24aef1`. El único error de lectura es `tempCodeRunnerFile.py` en `1d92bac`, versionado ese día y sin parsear.
 
 Lo que muestra, de octubre de 2025 a la línea base: las líneas se multiplican por 3,2 (24.581 → 78.640), radon
 promedio sube de 4,16 a 6,13, las funciones F pasan de 0 a 13 y vulture funciones de 86 a 145. La duplicación exacta
@@ -507,34 +507,34 @@ ORDER BY fecha_codigo;
 
 | Fecha | Hito | Commit | Archivos | Líneas | Funciones | > 100 lín | D / E / F | Dup. exacta (lín) | Copias (de 21) | vulture funciones |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 2026-11-29 | Línea base | `63ccc3f` | 60 | 78.640 | 2.254 | 182 | 44 / 11 / 13 | 339 | 21 | 145 |
-| 2026-12-01 | Fase 1a | `159493f` | 61 | 79.036 | 2.273 | 182 | 45 / 11 / 13 | 303 | 18 | 145 |
-| 2026-12-02 | Fase 1a2 | `cbb541e` | 61 | 78.926 | 2.275 | 182 | 45 / 11 / 13 | 303 | 18 | 145 |
-| 2026-12-02 | Fase 1b | `bae12e9` | 61 | 78.886 | 2.272 | 182 | 45 / 11 / 13 | 303 | 17 | 145 |
-| 2026-12-02 | Fase 1c | `826e053` | 61 | 78.853 | 2.269 | 182 | 45 / 11 / 13 | 303 | 14 | 145 |
-| 2026-12-02 | Fase 1d | `e26cbfe` | 61 | 78.853 | 2.268 | 182 | 45 / 11 / 13 | 303 | 13 | 145 |
-| 2026-12-02 | Fase 1e + 1f | `8ccdbe1` | 61 | 78.437 | 2.255 | 183 | 45 / 11 / 13 | 270 | 3 | 145 |
-| 2026-12-04 | Fase 1g + 1h | `f823b5b` | 61 | 78.405 | 2.252 | 183 | 45 / 11 / 13 | 252 | 2 | 145 |
-| 2026-12-05 | Fase 1i, Fase 3 y segundo corte | `307a697` | 72 | 78.333 | 2.250 | 183 | 45 / 11 / 13 | 252 | 2 | 139 |
-| 2026-12-07 | BACKLOG 58 (IB) | `718c919` | 70 | 76.649 | 2.185 | 182 | 45 / 11 / 13 | 0 | 2 | 98 |
+| 2026-11-29 | Línea base | `d24aef1` | 60 | 78.640 | 2.254 | 182 | 44 / 11 / 13 | 339 | 21 | 145 |
+| 2026-12-01 | Fase 1a | `4a8292a` | 61 | 79.036 | 2.273 | 182 | 45 / 11 / 13 | 303 | 18 | 145 |
+| 2026-12-02 | Fase 1a2 | `6f2ff89` | 61 | 78.926 | 2.275 | 182 | 45 / 11 / 13 | 303 | 18 | 145 |
+| 2026-12-02 | Fase 1b | `57e8c27` | 61 | 78.886 | 2.272 | 182 | 45 / 11 / 13 | 303 | 17 | 145 |
+| 2026-12-02 | Fase 1c | `45a6ca9` | 61 | 78.853 | 2.269 | 182 | 45 / 11 / 13 | 303 | 14 | 145 |
+| 2026-12-02 | Fase 1d | `0b2ce1c` | 61 | 78.853 | 2.268 | 182 | 45 / 11 / 13 | 303 | 13 | 145 |
+| 2026-12-02 | Fase 1e + 1f | `4f04dd1` | 61 | 78.437 | 2.255 | 183 | 45 / 11 / 13 | 270 | 3 | 145 |
+| 2026-12-04 | Fase 1g + 1h | `1b80327` | 61 | 78.405 | 2.252 | 183 | 45 / 11 / 13 | 252 | 2 | 145 |
+| 2026-12-05 | Fase 1i, Fase 3 y segundo corte | `59e0123` | 72 | 78.333 | 2.250 | 183 | 45 / 11 / 13 | 252 | 2 | 139 |
+| 2026-12-07 | BACKLOG 58 (IB) | `4af27ac` | 70 | 76.649 | 2.185 | 182 | 45 / 11 / 13 | 0 | 2 | 98 |
 
-La fila de `8ccdbe1` mide juntos el 1e (`9dc3d8a`), los dos arreglos (`0ad92d7` y `82f6af1`, +15 líneas) y el 1f.
+La fila de `4f04dd1` mide juntos el 1e (`6be847e`), los dos arreglos (`0f1cb89` y `a6d245d`, +15 líneas) y el 1f.
 
-La fila de `f823b5b` mide juntos el 1g (`2091a90`) y el 1h, y da lo esperado: 2 copias y 252 líneas duplicadas,
-todas de IB. La de `307a697` mide juntos el 1i (`fb319e8`), la Fase 3 (`b599d7a`, `8cfb93f` y `746b697`) y los
-tres pasos del segundo corte (`7311bff`, `25f1cae` y `307a697`). Los 11 archivos nuevos son la partición, que no
+La fila de `1b80327` mide juntos el 1g (`0e46776`) y el 1h, y da lo esperado: 2 copias y 252 líneas duplicadas,
+todas de IB. La de `59e0123` mide juntos el 1i (`1661236`), la Fase 3 (`83ce883`, `5a91708` y `be0ce0f`) y los
+tres pasos del segundo corte (`faef055`, `7f56b36` y `59e0123`). Los 11 archivos nuevos son la partición, que no
 mueve la complejidad ni la duplicación porque mueve los métodos tal cual. Las líneas y vulture funciones bajan por
 lo que se borró: el código muerto del 1i y los 5 métodos sin llamadores del segundo corte.
 
-La fila de `718c919` se midió con `--sin-guardar`, así que no está en `app_metrics`. Mide juntos el BACKLOG 58
-(`6921084` y `718c919`) y los 15 commits de otros frentes que hubo desde `307a697`. La duplicación exacta llega a 0
+La fila de `4af27ac` se midió con `--sin-guardar`, así que no está en `app_metrics`. Mide juntos el BACKLOG 58
+(`42a6f93` y `4af27ac`) y los 15 commits de otros frentes que hubo desde `59e0123`. La duplicación exacta llega a 0
 y vulture funciones baja de 139 a 98 por la base de IB, que se borró entera.
 
 **Metas:**
 
 - Copias: 0, sin contar los overrides de `IB`, que van al BACKLOG 58. Los overrides ya no existen desde el
   2026-12-07: `IB` no hereda.
-- Duplicación exacta: 0 líneas. **Cumplida en `718c919`.**
+- Duplicación exacta: 0 líneas. **Cumplida en `4af27ac`.**
 - Funciones F: menos de 13, sin tocar Preservation ni GainsCapture.
 - Líneas: sin meta propia. Bajan como consecuencia.
 
@@ -546,26 +546,26 @@ y vulture funciones baja de 139 a 98 por la base de IB, que se borró entera.
 |---|---|---|
 | 1.0 | 2026-11-29 | Creación: línea base, fases 0 a 3 y seguimiento. BACKLOG 118 |
 | 1.1 | 2026-11-29 | La corrida W48 de `weekly_report.py` confirma que el worktree duplica el conteo y que vulture con 80 no ve métodos. Primeros hallazgos de código muerto en la Fase 1b |
-| 1.2 | 2026-11-29 | Fase 0 implementada, con otro enfoque que el de la 1.0: `weekly_report.py` no extiende los reportes JSON, guarda una fila por commit en `app_metrics` y mide con `git archive`, no con `git ls-files`. La serie previa de § 3 deja de ser la tabla de los JSON (medían la carpeta) y se carga midiendo los commits desde octubre de 2025. La línea base pasa a 78.640 líneas, la medida exacta de `63ccc3f`, y la columna "Muertos (cand.)" pasa a vulture funciones |
+| 1.2 | 2026-11-29 | Fase 0 implementada, con otro enfoque que el de la 1.0: `weekly_report.py` no extiende los reportes JSON, guarda una fila por commit en `app_metrics` y mide con `git archive`, no con `git ls-files`. La serie previa de § 3 deja de ser la tabla de los JSON (medían la carpeta) y se carga midiendo los commits desde octubre de 2025. La línea base pasa a 78.640 líneas, la medida exacta de `d24aef1`, y la columna "Muertos (cand.)" pasa a vulture funciones |
 | 1.3 | 2026-11-29 | `weekly_report.py` pasa a `AppOO/metricas_codigo.py` y `CodeAnalysis/` se elimina. `Agente_MetricasCodigo` mide una vez por mes (no bajo AppOO.exe) y la pestaña Código del System muestra la serie. Una medición sin variación contra la anterior no se guarda |
 | 1.4 | 2026-12-01 | Fase 2 ejecutada antes de la Fase 1, por decisión del usuario. graphify 0.9.124 pasa el criterio en parte: cortes en `DashMain.py` (`DatosVehivulo` por broker, la ventana de órdenes activas) y en `Modulos_Mysql.py` (libro y `order_trader` fuera de `RepositorioOportunidadesBuySell`). En `Class_customer.py` no agrega nada |
-| 1.5 | 2026-12-01 | Fase 1a hecha (`159493f`): duplicación exacta 339 → 303, copias 21 → 18. Los archivos, las líneas y el radon D de la fila de hito suben por los commits entre la línea base y la 1a, no por la 1a. `load` queda abierto como posible paso nuevo |
-| 1.6 | 2026-12-02 | `load` entra a la Fase 1 como paso 1a2, por decisión del usuario, y queda hecho (`cbb541e`): −110 líneas, copias sin cambio porque la métrica cuenta `load` como override |
-| 1.7 | 2026-12-02 | Fase 1b hecha (`bae12e9`): las 5 tablas Treeview de Finanzas comparten `_tabla_con_scroll`, copias 18 → 17. `FinancePanel._build` no era copia. Se verifica con una huella del contenido de cada tabla en lugar de capturas. La fila de hito marca −40 líneas contra la 1a2 porque incluye el `+3` de `8b4e7e5` (CNV). La sección "Fase 1b — Código muerto" pasa a "Fase 1-bis" |
-| 1.8 | 2026-12-02 | Fase 1c hecha (`826e053`): `_centrar` y `disable_mousewheel` pasan a funciones de módulo y `obtener_resumen` sube a `AnalisisBase`, copias 17 → 14. El de `AnalisisFCI` no era copia y queda como override. Verificado con huella |
-| 1.9 | 2026-12-02 | Fase 1d hecha (`e26cbfe`): los dos clientes websocket de Binance comparten `_SocketDaemon`, copias 14 → 13, 0 líneas. Verificado con huella y con la conexión en la app; la prueba de reconexión queda pendiente |
-| 1.10 | 2026-12-02 | Fases 1e (`9dc3d8a`) y 1f (`8ccdbe1`) hechas: los modelos Buy y Sell heredan de `_ModeloOportunidades` y `_call_claude` pasa a `call_claude`. Copias 13 → 3, duplicación exacta 303 → 270, −416 líneas. Del 1e salió el arreglo de la confianza de Buy (`0ad92d7`). Estado de la Fase 1: metas no alcanzadas, con lo que queda y por qué. Fase 1-bis: `run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__` y `self.feature_names` |
-| 1.11 | 2026-12-04 | Paso 1g hecho (`2091a90`, −6 líneas), por decisión del usuario: `_parse_date` de BBVA cuenta y Citi pasa a `parse_date_sin_anio`; Santander solo compartía el nombre. Verificado con huella. Se esperan 2 copias, falta medir |
-| 1.12 | 2026-12-04 | Paso 1h hecho (`f823b5b`, −26 líneas), por decisión del usuario: se borra la copia muerta de `seleccionar_item` y `_safe_date` y `_safe_float` pasan a módulo en `Class_Screener.py`. Se esperan 252 líneas duplicadas, todas de IB, falta medir |
-| 1.13 | 2026-12-05 | Paso 1i hecho (`fb319e8`, −59 líneas), por decisión del usuario: se borra el código muerto que dejó el 1e en `Class_IA_modelos.py` (`run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__`, `self.feature_names`) y lo que quedaba sin uso con eso (`convertir_dataset_entrenamiento`, `CAMPOS_DETALLE`). Verificado por AST contra HEAD |
-| 1.14 | 2026-12-05 | Fase 3 diseñada para `Modulos_Mysql.py` (BACKLOG 121), por decisión del usuario: una clase por archivo, movida tal cual, import directo y tres commits. Paso 3a hecho (`b599d7a`): las 5 clases chicas salen a su archivo y `Modulos_Mysql.py` pasa de 9.746 a 7.462 líneas. Verificado por AST contra HEAD |
-| 1.15 | 2026-12-05 | Paso 3b hecho (`8cfb93f`): `MarketScreen` y `_COLS_HISTORIA_EMPRESA` salen a `Mysql_Market.py` y `Modulos_Mysql.py` pasa de 7.462 a 5.314 líneas. Verificado byte a byte contra HEAD |
-| 1.16 | 2026-12-05 | Paso 3c hecho (`746b697`): `PlanInversion` sale a `Mysql_Inversion.py` y `RepositorioOportunidadesBuySell` a `Mysql_Oportunidades.py`; `Modulos_Mysql.py` pasa de 5.314 a 872 líneas y queda solo con `BDsystem`. Verificado byte a byte contra HEAD. La app arranca con el 3c |
-| 1.17 | 2026-12-05 | Segundo corte diseñado, por decisión del usuario: el 13F sale con instancia directa, y el libro y `order_trader` por herencia, sin cambiar los llamadores. Paso 1 hecho (`7311bff`): 17 métodos del 13F salen a `Fondos13F` (`Mysql_13F.py`) y se borran 4 sin llamadores; `Mysql_Market.py` pasa de 2.154 a 1.448 líneas. Verificado byte a byte contra HEAD. La app arranca con el paso 1 |
-| 1.18 | 2026-12-05 | Paso 2 hecho (`25f1cae`): 23 métodos del libro salen a `BookTrading` (`Mysql_BookTrading.py`) y `RepositorioOportunidadesBuySell` hereda de ella; se borra `min_fec_booktrading`, sin llamadores. `Mysql_Oportunidades.py` pasa de 2.982 a 1.370 líneas. Verificado byte a byte contra HEAD y con la MRO de un import real. La app arranca con el paso 2 |
-| 1.19 | 2026-12-05 | Paso 3 hecho (`307a697`): 19 métodos de órdenes salen a `OrderTrader` (`Mysql_OrderTrader.py`) y `RepositorioOportunidadesBuySell` hereda de `(OrderTrader, BookTrading)`; no se borra nada. `Mysql_Oportunidades.py` pasa de 1.370 a 514 líneas. Verificado byte a byte contra HEAD y con la MRO de un import real. La app arranca con el paso 3. Cierra el segundo corte y el BACKLOG 121 |
-| 1.20 | 2026-12-05 | Seguimiento: filas de hito de `f823b5b` (1g + 1h: 2 copias y 252 líneas duplicadas, lo esperado) y `307a697` (1i, Fase 3 y segundo corte: 72 archivos, 78.333 líneas, vulture funciones 139) |
-| 1.21 | 2026-12-05 | Re-corridas de graphify con `AppTest/graphify_refresh.py`, antes de cada uso y no por horario: el grafo de las 09:30 era de antes del segundo corte. Primera corrida sellada en `307a697`: 72 archivos, 3.601 nodos, 7.631 aristas y 188 comunidades |
+| 1.5 | 2026-12-01 | Fase 1a hecha (`4a8292a`): duplicación exacta 339 → 303, copias 21 → 18. Los archivos, las líneas y el radon D de la fila de hito suben por los commits entre la línea base y la 1a, no por la 1a. `load` queda abierto como posible paso nuevo |
+| 1.6 | 2026-12-02 | `load` entra a la Fase 1 como paso 1a2, por decisión del usuario, y queda hecho (`6f2ff89`): −110 líneas, copias sin cambio porque la métrica cuenta `load` como override |
+| 1.7 | 2026-12-02 | Fase 1b hecha (`57e8c27`): las 5 tablas Treeview de Finanzas comparten `_tabla_con_scroll`, copias 18 → 17. `FinancePanel._build` no era copia. Se verifica con una huella del contenido de cada tabla en lugar de capturas. La fila de hito marca −40 líneas contra la 1a2 porque incluye el `+3` de `8657da0` (CNV). La sección "Fase 1b — Código muerto" pasa a "Fase 1-bis" |
+| 1.8 | 2026-12-02 | Fase 1c hecha (`45a6ca9`): `_centrar` y `disable_mousewheel` pasan a funciones de módulo y `obtener_resumen` sube a `AnalisisBase`, copias 17 → 14. El de `AnalisisFCI` no era copia y queda como override. Verificado con huella |
+| 1.9 | 2026-12-02 | Fase 1d hecha (`0b2ce1c`): los dos clientes websocket de Binance comparten `_SocketDaemon`, copias 14 → 13, 0 líneas. Verificado con huella y con la conexión en la app; la prueba de reconexión queda pendiente |
+| 1.10 | 2026-12-02 | Fases 1e (`6be847e`) y 1f (`4f04dd1`) hechas: los modelos Buy y Sell heredan de `_ModeloOportunidades` y `_call_claude` pasa a `call_claude`. Copias 13 → 3, duplicación exacta 303 → 270, −416 líneas. Del 1e salió el arreglo de la confianza de Buy (`0f1cb89`). Estado de la Fase 1: metas no alcanzadas, con lo que queda y por qué. Fase 1-bis: `run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__` y `self.feature_names` |
+| 1.11 | 2026-12-04 | Paso 1g hecho (`0e46776`, −6 líneas), por decisión del usuario: `_parse_date` de BBVA cuenta y Citi pasa a `parse_date_sin_anio`; Santander solo compartía el nombre. Verificado con huella. Se esperan 2 copias, falta medir |
+| 1.12 | 2026-12-04 | Paso 1h hecho (`1b80327`, −26 líneas), por decisión del usuario: se borra la copia muerta de `seleccionar_item` y `_safe_date` y `_safe_float` pasan a módulo en `Class_Screener.py`. Se esperan 252 líneas duplicadas, todas de IB, falta medir |
+| 1.13 | 2026-12-05 | Paso 1i hecho (`1661236`, −59 líneas), por decisión del usuario: se borra el código muerto que dejó el 1e en `Class_IA_modelos.py` (`run_entraminetoSell`, `run_entrenamientoBuy`, el `__main__`, `self.feature_names`) y lo que quedaba sin uso con eso (`convertir_dataset_entrenamiento`, `CAMPOS_DETALLE`). Verificado por AST contra HEAD |
+| 1.14 | 2026-12-05 | Fase 3 diseñada para `Modulos_Mysql.py` (BACKLOG 121), por decisión del usuario: una clase por archivo, movida tal cual, import directo y tres commits. Paso 3a hecho (`83ce883`): las 5 clases chicas salen a su archivo y `Modulos_Mysql.py` pasa de 9.746 a 7.462 líneas. Verificado por AST contra HEAD |
+| 1.15 | 2026-12-05 | Paso 3b hecho (`5a91708`): `MarketScreen` y `_COLS_HISTORIA_EMPRESA` salen a `Mysql_Market.py` y `Modulos_Mysql.py` pasa de 7.462 a 5.314 líneas. Verificado byte a byte contra HEAD |
+| 1.16 | 2026-12-05 | Paso 3c hecho (`be0ce0f`): `PlanInversion` sale a `Mysql_Inversion.py` y `RepositorioOportunidadesBuySell` a `Mysql_Oportunidades.py`; `Modulos_Mysql.py` pasa de 5.314 a 872 líneas y queda solo con `BDsystem`. Verificado byte a byte contra HEAD. La app arranca con el 3c |
+| 1.17 | 2026-12-05 | Segundo corte diseñado, por decisión del usuario: el 13F sale con instancia directa, y el libro y `order_trader` por herencia, sin cambiar los llamadores. Paso 1 hecho (`faef055`): 17 métodos del 13F salen a `Fondos13F` (`Mysql_13F.py`) y se borran 4 sin llamadores; `Mysql_Market.py` pasa de 2.154 a 1.448 líneas. Verificado byte a byte contra HEAD. La app arranca con el paso 1 |
+| 1.18 | 2026-12-05 | Paso 2 hecho (`7f56b36`): 23 métodos del libro salen a `BookTrading` (`Mysql_BookTrading.py`) y `RepositorioOportunidadesBuySell` hereda de ella; se borra `min_fec_booktrading`, sin llamadores. `Mysql_Oportunidades.py` pasa de 2.982 a 1.370 líneas. Verificado byte a byte contra HEAD y con la MRO de un import real. La app arranca con el paso 2 |
+| 1.19 | 2026-12-05 | Paso 3 hecho (`59e0123`): 19 métodos de órdenes salen a `OrderTrader` (`Mysql_OrderTrader.py`) y `RepositorioOportunidadesBuySell` hereda de `(OrderTrader, BookTrading)`; no se borra nada. `Mysql_Oportunidades.py` pasa de 1.370 a 514 líneas. Verificado byte a byte contra HEAD y con la MRO de un import real. La app arranca con el paso 3. Cierra el segundo corte y el BACKLOG 121 |
+| 1.20 | 2026-12-05 | Seguimiento: filas de hito de `1b80327` (1g + 1h: 2 copias y 252 líneas duplicadas, lo esperado) y `59e0123` (1i, Fase 3 y segundo corte: 72 archivos, 78.333 líneas, vulture funciones 139) |
+| 1.21 | 2026-12-05 | Re-corridas de graphify con `AppTest/graphify_refresh.py`, antes de cada uso y no por horario: el grafo de las 09:30 era de antes del segundo corte. Primera corrida sellada en `59e0123`: 72 archivos, 3.601 nodos, 7.631 aristas y 188 comunidades |
 | 1.22 | 2026-12-05 | Las comunidades del grafo llevan el nombre de su `.py` dominante en vez de `Community N`: 101 de 188 salen de un solo archivo y 139 tienen un archivo con el 80 % de los nodos. Los nombres los arma `graphify_refresh.py`, sin LLM |
 | 1.23 | 2026-12-05 | Sin copia permanente de los `.py`: la copia que lee graphify vive en la carpeta temporal de Windows solo mientras corre el script y se borra al terminar. En `Documents\graphify-appoo` queda solo `graphify-out`. Antes había dos copias (`AppOO` y `AppOO-fase2`) que confundían con el código real |
-| 1.24 | 2026-12-07 | BACKLOG 58 hecho (`6921084` y `718c919`): `Class_ApiIBrks.IB` queda como única clase de IB y se borran `Class_Ibrks.py` y `clientportal.py`. Duplicación exacta 252 → 0, meta cumplida. Fila de hito medida sin guardar. Probado en la app con una BUY limit ejecutada |
+| 1.24 | 2026-12-07 | BACKLOG 58 hecho (`42a6f93` y `4af27ac`): `Class_ApiIBrks.IB` queda como única clase de IB y se borran `Class_Ibrks.py` y `clientportal.py`. Duplicación exacta 252 → 0, meta cumplida. Fila de hito medida sin guardar. Probado en la app con una BUY limit ejecutada |

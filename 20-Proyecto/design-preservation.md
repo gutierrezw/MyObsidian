@@ -429,7 +429,7 @@ en [Class_debugging.py:423](../../../MyPython/AppOO/Class_debugging.py#L423) y v
 panel — pero ningún código de Preservation escribía por él, así que subirlo a DEBUG no hacía
 nada.
 
-**Fix definitivo (c2bf559):** `self._preservation_logger = logging.getLogger("Preservation")`
+**Fix definitivo (0b4ff40):** `self._preservation_logger = logging.getLogger("Preservation")`
 y migración de los call-sites que seguían en `_log_stock` (incluidos "config cargada" y
 "REVISIÓN", que estaban fuera de `_preservation_run_vehiculo()` y la migración anterior no
 había tocado). Los handlers cuelgan del root y propagan, así que el logger escribe a archivo
@@ -669,7 +669,7 @@ en ganancia del mismo símbolo. Era H5 en
 que se excluye vía `excluir_order_id`; sin eso el agente se bloquearía a sí mismo cada ciclo y no
 volvería a subir su propio stop nunca.
 
-**Control de envío (2026-12-05, `862a8fc`).** `place_OrderStock` vuelve a mirar toda SELL de Stock antes de
+**Control de envío (2026-12-05, `50007a2`).** `place_OrderStock` vuelve a mirar toda SELL de Stock antes de
 mandarla. A un STOP con intent `PRESERV` le exige solo `qty <= position` en `inversion`, sin sumar las ventas
 vivas, por el mismo motivo de arriba. Si la BD no responde, el STOP sale igual con ERROR en el log: es el
 único origen al que no se le bloquea la orden en ese caso. Detalle en [[ref-oportunidades]] § "Ninguna SELL de
@@ -713,7 +713,7 @@ COMMENT de MySQL.
 **Lo que esto no cubre:** un STOP colocado por fuera del sistema — a mano en TWS, por ejemplo — sigue
 sin estar en `order_trader` y el gate no lo ve.
 
-**Commits:** `4803517`, `e258c3d`, `049b18e`.
+**Commits:** `f623ebf`, `d88a5d7`, `6252784`.
 
 ---
 
@@ -768,7 +768,7 @@ solo símbolo por encima de `roi_minimo` (BNBUSDT) y el mismo SKIP. Con una revi
 archivo crece cinco líneas por corrida sin que nada haya cambiado, y el evento que sí importa queda
 enterrado.
 
-Preservation adopta el mecanismo que GainsCapture ya tenía (`_gc_run_log`, commit `eef4873`), no uno
+Preservation adopta el mecanismo que GainsCapture ya tenía (`_gc_run_log`, commit `d8f788c`), no uno
 nuevo:
 
 - Las líneas repetitivas se **difieren** en un buffer en vez de escribirse (`_diferir()`): "posiciones

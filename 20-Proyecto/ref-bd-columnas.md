@@ -459,7 +459,7 @@ de IB:
 El camino de portfolio usa el **`open` del día**, así que difiere en el **gap de apertura × cantidad**;
 y ese `open` sale de `yf_activo.get("open", 0)` vía `CacheHut`, que puede traer el de un día previo.
 
-Lo que destapó el caso fue `bdb57a9` — el arreglo de la cantidad congelada tras una compra. La línea
+Lo que destapó el caso fue `a08f2e2` — el arreglo de la cantidad congelada tras una compra. La línea
 1561 ya existía, pero su `p` sólo iba a la BD; el commit agregó la llamada a
 `update_symbol_en_positions`, que **escribe 13 campos, no sólo la cantidad**. Con eso cada ciclo de
 `api_vehiculo_iteractive` pisaba el panel con la fórmula 2 y cada tick lo devolvía a la 1: el panel
@@ -515,8 +515,8 @@ lo termina tras 5 min sin `smd+` con el mercado abierto. El resultado del respal
 **Corregido el 2026-11-23 — `solo_portfolio` no cubrió el dividendo, que también tenía dos escritores con
 unidades distintas.** La columna *Dividendos* del panel es el **total anual de la posición**: acciones ×
 dividendo anual por acción. El websocket lo manda así (`amount_div * stock`), pero el camino de portfolio
-pasaba `p["dividendo"]`, que es **por acción** (`dividendRate`). Desde `bdb57a9` cada ciclo de 60 s lo
-escribía en el panel, y `b647c72` protegió `mrkprice`/`open`/`dgyp`, no el dividendo. Efecto: la columna
+pasaba `p["dividendo"]`, que es **por acción** (`dividendRate`). Desde `a08f2e2` cada ciclo de 60 s lo
+escribía en el panel, y `de17c91` protegió `mrkprice`/`open`/`dgyp`, no el dividendo. Efecto: la columna
 alternaba entre las dos unidades, y **sin socket quedaba fija en la de por acción** (CCI 4,25, DLR 4,88, MPT
 0,36, BTG 0,08), que parecía un dividendo desaparecido. Desde el 11-20, con el respaldo de yfinance, eso es
 todo el tiempo que IB está caído. Hoy el llamador pasa `pos["dividendo"] * pos["position"]`.
@@ -547,7 +547,7 @@ siempre y viene en la misma moneda.
 - **La ventana *Diversificación vs Performance Sector* no se arregla con esto.** Lee de `market`, y
   `audit_portfolio` borra los ETF de esa tabla, así que TLT siempre salió en 0 ahí.
 
-**Corregido el 2026-12-01 — el respaldo de yfinance abortaba antes de bajar nada.** Desde `51d6ced`
+**Corregido el 2026-12-01 — el respaldo de yfinance abortaba antes de bajar nada.** Desde `8b0e446`
 (2026-05-26), `ib_offline_sync` armaba el mapeo de símbolos de Yahoo (ABX → ABX.TO) con
 `BDsystem().select_otros_activos`, un método de `PlanInversion` que `BDsystem` no tiene. El `AttributeError` salta
 antes de `yf.download`, así que cada corrida terminaba sin precio, sin `info` y sin dividendo. El 2026-11-30, con el
@@ -713,7 +713,7 @@ Medido: FIRY era el único caso sobre 1.360 filas — ids 1466 y 1807, idéntica
 **La columna `account` es original de la tabla; lo que faltaba era pasarla.** `insert()` arma la lista
 de columnas desde `upd`, así que un llamador que no la incluya produce una fila con `account` NULL
 aunque la columna exista desde el día uno. No es un agujero nuevo: en el snapshot más viejo del repo
-(`68c45a6`, 2025-10-26) el insert de `dividends_en_market_stock` ya iba sin `account`. Una fila sin
+(`a159346`, 2025-10-26) el insert de `dividends_en_market_stock` ya iba sin `account`. Una fila sin
 cuenta es invisible para `load_symbols(account)` y `select(account=...)`, así que la fase 1 del
 Screener la inserta de nuevo.
 

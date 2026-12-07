@@ -57,7 +57,7 @@ Bloquea todo lo demás, y también Preservation. Tres caminos:
 > `_preservation_run_vehiculo` itera `select_inversion()` y nunca consulta `categoriaActivo`. El
 > filtro está solo en `design-preservation.md`. La decisión no dependía de Preservation.
 
-**CERRADA 2026-08-22 — opción (b), con la coherencia garantizada por diseño.** Commit `2868fe8`.
+**CERRADA 2026-08-22 — opción (b), con la coherencia garantizada por diseño.** Commit `e5e48d4`.
 
 La columna `categoriaActivo` **ya existía** en `inversion`; lo que no existía era código que la
 escribiera — los 25 valores `'N'` de Crypto venían de una carga manual y un símbolo nuevo nacía

@@ -41,7 +41,7 @@ Screener y `audit_portfolio` — un solo lugar donde decidir si algo es fondo.
 filas** — entre ellas los REITs **DLR** (Digital Realty Trust) y **MPT** (Medical Properties Trust),
 con cobertura real de analistas, y 7 bancos operativos (NTRS, TRMK, TRST, WASH, WTFC, CTBI, HTB). El
 desvío de objetivo sería material: MPT 3,67 → 6,47 y DLR 224,22 → 208,14. El criterio estaba vivo
-desde el 2026-05-30 (`1e88496`) y `audit_portfolio` **borraba las tres filas de `market`** en cada
+desde el 2026-05-30 (`87f3549`) y `audit_portfolio` **borraba las tres filas de `market`** en cada
 corrida mensual, con su `cusip` y su `fh_count`; el panel las reinsertaba en el ciclo siguiente como
 `categoriaActivo='N'` y el pipeline del Screener volvía a poblarlas. Un lazo que churneaba el dato
 sin que nada lo reportara.

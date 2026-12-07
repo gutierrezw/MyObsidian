@@ -269,7 +269,7 @@ buscaba con la clave pelada ("TENDENCIA") en tres lugares: el orden (`_TAG_ORDER
 las filas (`tag_configure`). Ninguno encontraba nada, así que los contadores quedaban en 0, todas las filas caían al
 final del orden (quedaba el de la consulta) y ninguna tomaba color.
 
-Venía probablemente de `4167bd9` (2026-06-30, el Consenso a fuente única): antes la ventana asignaba la clave a
+Venía probablemente de `213463b` (2026-06-30, el Consenso a fuente única): antes la ventana asignaba la clave a
 mano, y desde ese commit toma la etiqueta de `senal_consenso`. Hoy cada fila guarda `clave_senal(tag)`
 (`Class_DataFrame.py`), la misma normalización que ya usaban `color_senal` y `orden_senal` para el Radar.
 

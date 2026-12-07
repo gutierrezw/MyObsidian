@@ -2,13 +2,13 @@
 
 **Estado:** diagnóstico cerrado y medido contra BD el 2026-11-21. La tabla `valoracion_historia` **ya existe**
 (la creó el usuario el 2026-11-21: 37 columnas, 0 filas). **Etapa 1 hecha el 2026-11-21 y rehecha el 2026-11-22**,
-comiteada el 2026-11-23 (`ae1d028`): `valoracion_radar.py` y su diagnóstico, sin tocar la app. La segunda pasada
+comiteada el 2026-11-23 (`4bd8d34`): `valoracion_radar.py` y su diagnóstico, sin tocar la app. La segunda pasada
 corrige unidades y monedas de Yahoo (§ 0.5), cambia la regla de la trampa (§ 2) y separa el P/E forward del
 trailing. Lo que midió está en § 9.1. **Etapa 3 hecha el 2026-11-23, antes que la 2** (§ 9): un solo armado de la
 serie y de la categoría para los cuatro lugares. Lo que midió está en § 9.2. **Etapa 2 hecha el 2026-11-23**
 (`sync_valoracion_semanal` y `Agente_ValoracionSemanal`): `ALTER` de § 5 aplicado y primera foto tomada, 1.354
 filas. Lo que midió está en § 9.3, con un defecto que la foto destapó: Yahoo devuelve el trailing en 0 para
-empresas que pagan, y con ese 0 se decidía "no paga". **Cerrado el 2026-11-23** (`0e13a6a`): si paga lo decide el
+empresas que pagan, y con ese 0 se decidía "no paga". **Cerrado el 2026-11-23** (`fff34bb`): si paga lo decide el
 historial (§ 9.3), y desde el 2026-11-29 también en el panel de dividendos de `DashMain.py`. **Etapa 2b hecha el 2026-11-23** (§ 5b): `set_reingreso`, el
 menú del Screener, la Señal de las ex-cartera y el filtro de `select_candidatos_ia`. Lo que midió está en § 9.4.
 **Decisiones 3, 4, 6 y 7 cerradas el 2026-11-25.** El FCF y la deuda de un emisor extranjero se convierten a la
@@ -1115,7 +1115,7 @@ Recomendado como paso siguiente, antes de la 2b y la 4, porque las dos leen la c
 **La 2b se hizo antes, y lo que hereda es un solo símbolo:** CRESY (ver § 9.4). La etapa 4 sigue necesitando el
 arreglo primero.
 
-**Cerrado el 2026-11-23 (`0e13a6a`), antes de la etapa 4.** `_paga_dividendo(traza, dividendRate)`
+**Cerrado el 2026-11-23 (`fff34bb`), antes de la etapa 4.** `_paga_dividendo(traza, dividendRate)`
 (`valoracion_radar.py`) es el único criterio de "paga". Lo usan `valoracion()`, para la categoría, y
 `_eje_dividendo`:
 
@@ -1201,7 +1201,7 @@ día no había ningún caso: las 22 ex-cartera tienen operaciones.
 
 **CRESY vota con una categoría equivocada.** Es la ex-cartera que nombra § 9.3: Yahoo le devuelve el trailing en
 0 con `dividendRate` 0,75, así que tiene categoría `N`. Su Señal en seco es `TENDENCIA` 2. Se corrige con el
-arreglo del trailing, no en la 2b. **El arreglo se comiteó el 2026-11-23** (`0e13a6a`, § 9.3). Desde ahí el
+arreglo del trailing, no en la 2b. **El arreglo se comiteó el 2026-11-23** (`fff34bb`, § 9.3). Desde ahí el
 trailing ya no la lleva a `N`. Si su historial trae pagos recientes, recibe `I` o `S` en la próxima pasada de la
 rotación. Si no los trae, conserva la `N` vigente, porque su `dividendRate` es mayor que 0. Lo confirma la medición
 en seco.
