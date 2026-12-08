@@ -2078,6 +2078,11 @@ de cada mes — y `update_plan()` usa solo `costobase` (`Class_gestion.py::updat
 `navcierre` junto a `tinversion` en el plan, para ver en qué año se abrió la brecha. No se hizo en este commit porque
 toca el módulo del plan, que es otro dominio.
 
+**Cerrado el 2026-12-08 (BACKLOG 91, Historial v7.4).** La tabla del plan muestra "A mercado" (el `navcierre`
+consolidado del mes de cierre) y "Brecha" junto a "Capital Inv.", y `chart_trazaplan()` dibuja la línea. La brecha se
+abrió en los años fiscales 2021–2022 (de +1,8% a −25,6%) y volvió a abrirse en 2025 (−30,5%). `efectividad` y
+`trendimiento` no cambiaron y siguen ciegos al valor de mercado: la Brecha se lee al lado.
+
 #### El interés de margen entra al costo de vida (2026-09-19)
 
 Punto de partida del usuario: *"uso margen cuando veo que hay tendencia alcista, el activo promete. Solo recupero unos
