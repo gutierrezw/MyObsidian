@@ -523,7 +523,8 @@ ALTER TABLE market
 
 Las columnas se agregan **al final** (hoy la última es `consenso_suma`, posición 86). Los dos lectores con
 `SELECT *` (`select()` y `select_all()`) devuelven los nombres de columna y sus consumidores leen por nombre,
-así que agregarlas al final no corre ninguna posición.
+así que agregarlas al final no corre ninguna posición. (`select_all()` se borró el 2026-12-07 con la unificación del
+β, `ddeb5a9`: su único llamador era `Agente_StockBeta`.)
 
 **Primera marca, decidida por el usuario el 2026-11-21: HASI.** Es una de las tres sugeridas (payout 1,56 en
 Financial Services, fuera de REIT). PFE y ACI quedan sin marca.
