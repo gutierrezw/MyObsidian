@@ -229,7 +229,7 @@ por query. Tres la necesitaban y tres no:
 |---|---|
 | `select_screener_ex_cartera` | **se agregó** — alimenta `Agente_DividendStatusScreener`, que le calcularía una categoría de dividendos al par y **pisaría la `'C'`** |
 | `load_symbols_needing_fundamentals` | **se agregó** — cripto no tiene `country`/`sector`/`industry` en Yahoo, así que se seleccionaría en cada corrida y nunca completaría |
-| `select_top_marketcap` | **se agregó** — competiría con las acciones en el mismo ranking de marketCap |
+| `select_top_marketcap` | **se agregó** — competiría con las acciones en el mismo ranking de marketCap. El método se borró el 2026-12-08: nadie lo llamaba |
 | `load_cartera_inst` | se deja, y ahora **se pide la `'C'` a propósito**: es la fuente de la ventana Señal Cripto. Hasta el 2026-11-09 se documentó acá como `load_consenso_cartera`, **un método que no existe** |
 | `select_candidatos_ia` | se deja — exige `consenso_suma >= n`, que en cripto es NULL |
 | dict de rotación/ownership | se deja — inocuo |

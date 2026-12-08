@@ -31,7 +31,7 @@
 │  ├─────────────────────────────────────────────────────────┤   │
 │  │  info{}  │  manager_buysell{}  │  rebalanceo{}          │   │
 │  │  orders{}│  manager_events{}   │  procesos[]            │   │
-│  │  logger{}│  manager_after{}    │  SupervisedThread[]    │   │
+│  │  logger{}│                     │  SupervisedThread[]    │   │
 │  └─────────────────────────────────────────────────────────┘   │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
@@ -169,7 +169,6 @@ QremoteOrder = {                          # Colas de órdenes remotas
     "Crypto": OrderManagerSync()
 }
 manager_events = {}                       # Eventos del sistema
-manager_after = {}                        # Tareas programadas
 manager_buysell = {}                      # Datos de compra/venta
 rebalanceo = {}                           # Datos de rebalanceo
 procesos = []                             # Lista de procesos activos
@@ -611,15 +610,10 @@ sesion["xstrategy"]   # estrategia activa
 ```python
 # Actualizar fecha de sesión y orden de cartera
 BDsystem.update_sesion_fecha_orden(vehiculo, fesesion, orcartera)
-
-# Actualizar fecha fundamental
-BDsystem.update_sesion_fecha_fund(vehiculo, fecha_fund)
-
-# Actualizar estrategia de trading
-BDsystem.update_sesion_strategy(vehiculo, xstrategy)
 ```
 
-> Estos métodos reemplazaron a `select_sesion()` (eliminado dic-2025).
+> Estos métodos reemplazaron a `select_sesion()` (eliminado dic-2025). `update_sesion_fecha_fund()` y
+> `update_sesion_strategy()` se borraron el 2026-12-08: nadie los llamaba.
 > Usan SQL parametrizado — sin riesgo de inyección.
 
 ---

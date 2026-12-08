@@ -66,7 +66,7 @@ Score final: `score_estructural × (1 + impacto_monetario_norm) × valuation_fac
 ### Sesiones (tabla `sesion`)
 Refactorizado a funciones específicas:
 - `get_sesion_by_vehiculo(vehiculo)` — reemplazó select_sesion()
-- `update_sesion_fecha_orden()`, `update_sesion_fecha_fund()`, `update_sesion_strategy()`
+- `update_sesion_fecha_orden()`
 - Vehículos: Stock · Crypto · BotCrypto · BBVA.ARS · SANT.ARS · Chatbot
 
 ### Regla Buy/Dividends

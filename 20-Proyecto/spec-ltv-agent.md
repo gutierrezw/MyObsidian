@@ -115,6 +115,10 @@ ni `subscribe_execution_reports()` se invocan nunca, así que el stream `executi
 suscrito y el repago automático jamás se ejecutó. Detectado 2026-08-24: no había una sola línea
 `executionReport(Crypto)` en el log.
 
+**Borrado el 2026-12-08.** `BinanceWSApiClient`, `schedule_WebsocketBinanceApiClient()` y
+`procesa_execution_report_crypto()` salieron con la limpieza de código muerto: el único stream que corre
+(`BinanceStreamClient`) se suscribe a `24hrTicker` y klines, nunca a `executionReport`.
+
 **Disparador actual (2026-08-24):** el paso a `FILLED` que detecta
 `sync_orders_from_binance()`. Cuando una orden pendiente deja de estar abierta en Binance, el
 método consulta su estado real; si es `FILLED` y `side == "SELL"`, la acumula y la devuelve como

@@ -643,11 +643,11 @@ cachear en `DataHub` para un agente de 24h (Capa 2) — ambas correctas en la ve
 | `_armar_contexto_ia()` (gain_usd, monto_sugerido) | ✅ Implementado | Class_DashBot.py |
 | `_claude_ia_eval()` (prompt diferenciado BUY/GAINS) | ✅ Implementado | Class_DashBot.py |
 | `ia_trace` tabla BD | ✅ Creada | MySQL bdinv |
-| `IaTraceScreen` (insert/select/trace/mejoras) | ✅ Implementado | Mysql_IaTrace.py |
+| `IaTraceScreen` (insert/select/trace) | ✅ Implementado | Mysql_IaTrace.py |
 | Panel IA Trace (auto-refresh + timer) | ✅ Implementado | Class_SystemStatus.py |
 | Chat Asistente con memoria persistente | ✅ Implementado | Class_DashBot.py → Chatbot |
 | Script forzar ejecución manual | ✅ Creado | AppTest/run_agente_claudeia.py |
-| `ia_mejoras` tabla BD | ✅ Creada | MySQL bdinv |
+| `ia_mejoras` tabla BD | ✅ Creada, sin uso: `insert_mejora()` y `select_mejoras()` se borraron el 2026-12-08 porque nadie los llamaba; Capa 6 los reescribe | MySQL bdinv |
 | Sub-tab "Mejoras" en IA Trace | ❌ Pendiente Fase 3 | Class_SystemStatus.py |
 | Telegram propuesta BUY/SELL del agente | ❌ Pendiente Fase 2 | Class_DashBot.py |
 | Ejecución automática de órdenes | ❌ Pendiente Fase 3 | Class_DashBot.py |
