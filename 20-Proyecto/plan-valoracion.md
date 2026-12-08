@@ -193,6 +193,11 @@ cuatro lugares: la categoría de cartera, la de ex-cartera, el gráfico del Scre
   no es coherente, devuelve `None` y se conserva la categoría vigente.
 - **El gráfico** dibuja la media y la banda de ±10% del voto. Antes dibujaba la media ± un desvío de la serie, una
   banda que nada usaba. El resultado medido está en § 9.2.
+  Desde el 2026-12-08 el título lleva el literal de esa misma valoración, con el desvío en %: `▲` infravalorado,
+  `▼` sobrevalorado, `=` dentro de la banda y `⚠` dividendo no cubierto (trampa). Sin método de dividendo queda
+  vacío, salvo la `⚠`. Va sin palabras porque en el popup chico (430 px) no entran. Lo arma `literal_dividendo`,
+  que usa también la columna Val Div de la ventana Candidatos YouTube (`youtube_candidatos.val_desvio` y
+  `val_trampa`, en `ref-bd-columnas.md`).
 
 ---
 
