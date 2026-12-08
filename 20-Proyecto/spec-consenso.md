@@ -64,9 +64,16 @@ evitando depender de una sola fuente.
 ## CÓMO SE CONSTRUYE LA TABLA DE MERCADO
 
 **Phase 1 — Descubrimiento NASDAQ**
-API NASDAQ screener (dividends only) con paginación offset.
-Solo ingresan símbolos con dividendo declarado.
-Se filtran preferreds/warrants (símbolo con "-").
+`_nasdaq_fetch` baja el screener de NASDAQ entero (`download=true`, unas 7.300 filas con sector e industria) y el
+total que declara, de una consulta de una fila. Es candidato lo que `_is_dividend_candidate` acepta: sector
+`Real Estate`, "REIT" en la industria o "Trust" en el nombre (el criterio por nombre está en el BACKLOG 112). Se
+filtran preferreds/warrants (símbolo con "-" o "^") y entra solo lo que `_motivo_fuera_de_universo` acepta.
+
+**Corregido el 2026-12-08 (BACKLOG 110).** La tabla paginada (`tableonly=true`), que usaba hasta entonces,
+devuelve `sector` e `industry` vacíos en las 7.329 filas. El candidato se decidía solo por "Trust" en el nombre:
+230 en vez de 376, y quedaban afuera los REIT sin esa palabra (ADC, CUBE, KIM, WELL, VTR, IRM, AGNC, O, PLD).
+`sync_market` corría a diario con `insertados=0 rechazados=0`. Medido ese día: de los 227 candidatos que no están
+en `market`, 109 ya están en `market_excluidos.json` y los otros 118 se evalúan en la corrida siguiente.
 
 **Phase 2 — Enriquecimiento Yahoo Finance**
 Batch de 250 símbolos. Actualiza precio, volume, marketCap,
@@ -137,7 +144,8 @@ es permanente, porque `_EXCLUIDOS_DIAS` lo reevalúa a los 30 días y el símbol
 - Unos 55 deslistados.
 - CEPU, HMC, KT y MUFG se salvan por la regla del año anterior.
 
-El conteo final sale en la línea `CleanupMarket:` de `agentes.log`.
+El conteo final sale en la línea `CleanupMarket:` de `agentes.log`, y desde el 2026-12-08 también el detalle por
+símbolo.
 
 **Primera corrida efectiva, 2026-12-01 a las 07:29:** 1.360 evaluados, 296 borrados.
 
@@ -148,6 +156,18 @@ El conteo final sale en la línea `CleanupMarket:` de `agentes.log`.
 Quedan 16 símbolos que la regla no alcanza: 10 preferentes a las que Yahoo da sector y 6 fondos `X` fuera de cartera,
 que la Phase 3 saltea. Además, las líneas por símbolo no quedan en ningún log: el logger `Screener` está en ERROR.
 Las tres cosas están en el BACKLOG 119.
+
+**Corregido el 2026-12-08 (BACKLOG 119, puntos 2 y 3):**
+
+- **La Phase 3 ya no saltea los fondos `X`.** La exención entró en `e827ecf` sin motivo escrito, y lo que en
+  cartera debe quedarse ya lo protege `encartera = 'Y'`. Los 6 que salteaba eran 5 ETF (ETHB, OBTC, PINC, YSAG,
+  YSAU) y un fondo cerrado (SWZ), todos en Stock, con `encartera` NULL y sin operaciones en `booktrading`. Salen en
+  la próxima corrida. La exención de `C` queda: los pares son de la cuenta Crypto y la limpieza corre sobre Stock.
+- **El detalle por símbolo va en el resultado** (`deslistados`, `conservados`, `fuera_detalle`), y el agente lo
+  escribe en la línea `CleanupMarket:` de `agentes.log`, que no depende del nivel del logger `Screener`.
+
+Sigue abierto: las 10 preferentes con sector y dónde queda el registro de un deslistado para § 8 del plan de
+valoración.
 
 ---
 

@@ -198,6 +198,12 @@ cuatro lugares: la categoría de cartera, la de ex-cartera, el gráfico del Scre
   vacío, salvo la `⚠`. Va sin palabras porque en el popup chico (430 px) no entran. Lo arma `literal_dividendo`,
   que usa también la columna Val Div de la ventana Candidatos YouTube (`youtube_candidatos.val_desvio` y
   `val_trampa`, en `ref-bd-columnas.md`).
+  Desde el mismo día la columna Val Div está también en el Screener (después de `Div %`) y en la ventana Señal
+  Stock (después de `Div`). Las dos la calculan al abrir con `val_div_tag(row)` (`Class_Screener.py`): solo el
+  método de dividendo, sin pares, con la traza de `market` y el precio de la fila; no se guarda. El Screener lee
+  `market` sin `fx_balance`, así que en un emisor extranjero la prueba del flujo de caja no entra y la `⚠` sale solo
+  de la ganancia esperada; la Señal usa el `fx_balance` de la última foto. Medido el 2026-12-08: 1077 filas del
+  Screener en 0,05 s.
 
 ---
 
