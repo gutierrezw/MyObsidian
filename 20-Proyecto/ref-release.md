@@ -52,6 +52,9 @@ status: activo
   Agregadas el 2026-12-05 para v11.0.0: la BD tiene 43 tablas y el dump las 43. `create_time` no es la fecha de
   creación: un `ALTER` que reconstruye la tabla la mueve, así que la comparación se hace por nombre.
 
+  `ia_mejoras` se borró el 2026-12-08 (vacía, sin uso) y salió de la lista de `export_hijo.bat`: `mysqldump`
+  corta si le nombran una tabla que no existe. **Una tabla que se borra sale de la lista en el mismo cambio.**
+
 ## Seguridad — `fin_banks` no va en los datos
 
 **`fin_banks` no entra en el paso `[4/4]` de `export_hijo.bat`.** La tabla guarda el login de los bancos, el repo es

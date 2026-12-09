@@ -18,20 +18,19 @@
 │  │   GRUPO 1        │  │   GRUPO 2        │  │   GRUPO 3    │  │
 │  │   Colores        │  │   Monitor CPU    │  │   Trading    │  │
 │  ├──────────────────┤  ├──────────────────┤  ├──────────────┤  │
-│  │ bgcolor          │  │ DCpu             │  │ MinProfit    │  │
-│  │ cgcolor          │  │ DMem             │  │ Tolerancia   │  │
-│  │ cchart           │  │ display          │  │ MaxRoi       │  │
-│  │ colors           │  │ max_points       │  │ InicioInv    │  │
-│  └──────────────────┘  │ interval         │  │ ib_gateway   │  │
-│                        │ CpuLock          │  └──────────────┘  │
-│                        └──────────────────┘                    │
+│  │ bgcolor          │  │ display          │  │ MinProfit    │  │
+│  │ cgcolor          │  │ max_points       │  │ Tolerancia   │  │
+│  │ cchart           │  │ interval         │  │ MaxRoi       │  │
+│  │ colors           │  └──────────────────┘  │ InicioInv    │  │
+│  └──────────────────┘                        │ ib_gateway   │  │
+│                                              └──────────────┘  │
 │                                                                 │
 │  ┌─────────────────────────────────────────────────────────┐   │
 │  │                    GRUPO 4: Runtime                      │   │
 │  ├─────────────────────────────────────────────────────────┤   │
 │  │  info{}  │  manager_buysell{}  │  rebalanceo{}          │   │
 │  │  orders{}│  manager_events{}   │  procesos[]            │   │
-│  │  logger{}│                     │  SupervisedThread[]    │   │
+│  │  logger{}│                     │                        │   │
 │  └─────────────────────────────────────────────────────────┘   │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
@@ -70,12 +69,13 @@ colors = {
 
 | Variable | Tipo | Default | Descripción |
 |----------|------|---------|-------------|
-| `DCpu` | list | [] | Historial de uso de CPU |
-| `DMem` | list | [] | Historial de uso de memoria |
 | `display` | any | None | Configuración de display |
 | `max_points` | int | 40 | Puntos máximos en gráfico |
 | `interval` | int | 1 | Intervalo de muestreo (seg) |
-| `CpuLock` | any | None | Lock para CPU |
+
+El historial de CPU y memoria y su lock viven en `Debugging` (`cpu_data`, `mem_data`, `lock`). `DCpu`, `DMem` y
+`CpuLock` se borraron el 2026-12-08: DataHub los copiaba y nadie los leía. El campo "CPU Lock" salió del
+formulario de configuración; la clave `CpuLock` que quede en el JSON de la BD se ignora y desaparece al guardar.
 
 ### GRUPO 3: Parámetros de Trading (Cargable desde BD)
 
@@ -303,7 +303,7 @@ def load_from_database() -> bool:
 
     Grupos cargados:
     1. Colores (bgcolor, cgcolor, cchart)
-    2. Monitor CPU/Memoria (display, max_points, interval, CpuLock)
+    2. Monitor CPU/Memoria (display, max_points, interval)
     3. Parámetros de Trading (MinProfit, Toleranciasell, MaxRoi, etc.)
 
     Returns:
@@ -468,8 +468,6 @@ lockInfo = threading.Lock()
 # Lock para escritura de CSV
 lockCsvAi = threading.Lock()
 
-# Lista de threads supervisados
-SupervisedThread = []
 ```
 
 ### Uso de lockInfo
@@ -518,7 +516,6 @@ last_process = {
 ## Parámetros de Mensajería
 
 ```python
-max_mensajes = 5              # Máximo mensajes en cola
 min_tiempo = 300              # Segundos entre mensajes Sell (5 min)
 min_tiempo_buy = 300          # Segundos entre mensajes Buy (5 min)
 ```
@@ -575,7 +572,6 @@ envs_config = json.loads(session_data["userapi"].decode("utf-8"))
     "display": null,
     "max_points": 40,
     "interval": 1,
-    "CpuLock": null,
     "MinProfit": 80.0,
     "Toleranciasell": 0.10,
     "MaxRoi": 0.09,

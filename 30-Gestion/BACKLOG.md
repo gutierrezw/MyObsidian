@@ -113,6 +113,18 @@ fila de `market`. Detalle: `20-Proyecto/plan-valoracion.md` § "El gráfico".
 ítem, nunca corrió: desde que nació (`edad5ed`, 2026-08-02) no estaba en `register_threads()`. Se borró en la
 limpieza de código muerto del mismo día.
 
+**Limpieza de código muerto, segunda pasada (MyPython `6118230`, `f84bc3d`, `78a659c`, `4fe0586`, sin número de
+BACKLOG).** Nada de lo borrado tenía lector; ningún resultado cambia.
+- **Archivos:** `AppCrypto/`, `AppStock/` y `AppIA/` (scripts sueltos que nadie importaba) y `Class_GitHubMCP.py` con
+  su test: comiteaba docs a una rama `docs` que no existe.
+- **DataHub:** `DCpu`, `DMem`, `CpuLock`, `yf_rate_limit_until`, `JsonMSell`, `max_mensajes` y `SupervisedThread`. El
+  campo "CPU Lock" salió del formulario de configuración. Detalle en `20-Proyecto/ref-datahub.md`.
+- **Imports sin uso** en seis módulos, el parámetro `a_key` de `ed25519()`, `is_magnitud` y 12 variables locales de
+  `Class_customer`.
+- **`ia_mejoras`:** DROP corrido por el usuario, con 0 filas. Salió de `run_create_ia_tables` y de la lista del
+  `mysqldump` de `export_hijo.bat`, que corta ante una tabla inexistente. La estructura queda en
+  `design-agente-ia.md` para la Capa 6.
+
 ### v7.3 — 2026-12-07
 
 **Historia de `gutierrezw/MyPython` reescrita: el repo público ya no trae la cuenta de IB, credenciales ni Oliday.**

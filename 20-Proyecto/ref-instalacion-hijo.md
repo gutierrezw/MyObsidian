@@ -25,7 +25,7 @@ retomarla.
 Para retomarla, en este orden:
 
 1. **Elegir un solo camino de instalación.** Hay dos: `AppTest\export_hijo.bat`, el que usó v10.5.1, y
-   `AppTest\build_setup_hijo.bat`. Al `02_tables.sql` del segundo le faltan `ia_mejoras`, `ia_trace`,
+   `AppTest\build_setup_hijo.bat`. Al `02_tables.sql` del segundo le faltan `ia_trace`,
    `symbol_decision_history`, `crypto_positioning`, `valoracion_historia`, `app_metrics`, `fin_card_cycles` y
    `fin_card_installments_due`, y `diaria_cnv` no está en ninguna de sus listas de estructura. Los dos `.bat`
    están en `AppTest\`, fuera de git.
