@@ -207,6 +207,35 @@ posteriores a su última fila, así que un día salteado quedaría como hueco pe
 Antes de activarlo, el chequeo se corrió en solo lectura sobre las 5 cuentas: no había nada que borrar. Con un día
 de Stock alterado en memoria, detecta el de hace 5 días e ignora los de 31 días o más.
 
+## FCI — el escritor corre aunque no entre diaria (2026-12-09)
+
+**La performa de BBVA quedó parada del 2026-10-15 al 12-04 con la diaria al día.** `schedule_diaria_performace`
+(`Class_FondosInversion.py`) llamaba al escritor solo si ese mismo ciclo insertaba filas de diaria. La diaria de
+BBVA entró una fecha por ciclo del 10-19 al 11-20 y la performa no avanzó. Se cerró a mano el 12-09.
+
+**La causa exacta no se pudo recuperar.** El error fue al log común, que se borra cada dos días, y con los datos de
+hoy el mismo código escribe bien. Dos caminos calzan con lo visto, y ninguno dejaba rastro:
+
+- **El escritor se llamó y falló:** `crea_dataframe_performa_Index` atrapaba todo con un print y el escritor salía
+  sin log.
+- **La diaria falló a mitad del CSV:** `read_csv_insert_diaria` no tiene try e inserta fondo por fondo. Los primeros
+  fondos quedaban grabados, `diaria_book_performance` devolvía None y el escritor no se llamaba.
+
+**Santander fue otra falla:** se cortó su diaria, del 10-20 al 11-24, que entró toda junta el 11-25. La performa la
+siguió.
+
+**Corrección:**
+
+- **El escritor de FCI corre cuando entran filas y, además, una vez por día por cuenta**, pasado el control de CNV.
+  Es lo que ya hacía Stock en `schedule_diario`, que lo llama fuera del if. Una vez por día porque sin filas nuevas
+  el ciclo se repite cada 90 s y cada pasada baja de Yahoo el índice ARS=X. El registro (`_performa_dia`) vive en
+  memoria: tras un reinicio corre una vez más, sin daño, porque escribe solo fechas posteriores a su última fila.
+- **Los fallos de la cadena del escritor loguean ERROR.** En `DiariaPerforma`: `crea_dataframe_index`,
+  `crea_dataframe_diaria`, `crea_dataframe_performa_Index` y la salida sin dataframe de `proceso_update_performance`.
+  En `Mysql`: `insert_performa_inversion` y `select_diaria_performance`. Siguen yendo al log común: un fallo que se
+  repite se ve en el log del día.
+- `crea_dataframe_diaria` devolvía `pd.Dataframe()` en el except, y el `AttributeError` tapaba la causa real.
+
 ## Gráfico de performance — la fuente es `performa_inversion`, no un recálculo (2026-11-11)
 
 **Reversión de `cb3dea4` (2026-03-08), que cambió la fuente sin declarar motivo.** Ese commit hizo
