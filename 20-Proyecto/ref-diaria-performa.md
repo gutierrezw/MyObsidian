@@ -260,13 +260,24 @@ vía `crea_dataframe_performa_Index`, y `actualiza_performa_inversion`, el de `r
   por símbolo.
 - **Stock y Crypto no cambian:** su diaria y su índice tienen las mismas fechas. Se midió en 60 días: 0 diferencias.
 
-**Lo guardado no se reescribe:** el escritor solo escribe fechas posteriores a su última fila, y el chequeo de 30
-días compara `costo_base`, no el índice. Al medirlo quedaron dos defectos en la historia:
+**El escritor no reescribe lo guardado:** solo escribe fechas posteriores a su última fila, y el chequeo de 30 días
+compara `costo_base`, no el índice. Al medirlo quedaron dos defectos en la historia:
 
-- **BBVA:** 38 filas de 487 distintas, el patrón de los feriados. A eso se suman las revisiones de Yahoo sobre la
+- **BBVA:** 37 filas de 487 distintas, el patrón de los feriados. A eso se suman las revisiones de Yahoo sobre la
   historia de ARS=X.
 - **Santander:** 329 filas, de 2024-12 a 2026-05, con `p_referencia = 0`. Las escribió el 2026-07-19 una versión
-  vieja que ponía 0 cuando faltaba el índice. Contra ese tramo el gráfico compara con un índice plano.
+  vieja que ponía 0 cuando faltaba el índice. Contra ese tramo el gráfico comparaba con un índice plano.
+
+**La historia se corrigió el 2026-12-12 con `AppTest/run_corrige_p_referencia.py`.** El script recalcula con el mismo
+armado del escritor y reescribe solo el `p_referencia` de las filas distintas, por `id`. No toca la primera fila, que
+no tiene día anterior, ni una fecha sin índice. Corre en modo prueba salvo `--aplicar`, y en su encabezado están el
+respaldo y la vuelta atrás.
+
+- Corrigió 37 filas de BBVA y 336 de Santander; una segunda pasada da 0 a corregir.
+- 2025 da 42,38 % en las dos cuentas. En 2026 da 11,49 % en BBVA y 11,28 % en Santander, que antes daban 12,22 % y
+  18,20 %.
+- Usó la historia de ARS=X de Yahoo del día de la corrida, así que también entraron sus revisiones. La mayor: BBVA
+  del 2025-09-03, de −1,25 % a +2,11 %.
 
 ## Gráfico de performance — la fuente es `performa_inversion`, no un recálculo (2026-11-11)
 
