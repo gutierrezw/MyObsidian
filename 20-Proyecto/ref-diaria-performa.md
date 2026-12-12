@@ -236,6 +236,38 @@ siguió.
   repite se ve en el log del día.
 - `crea_dataframe_diaria` devolvía `pd.Dataframe()` en el except, y el `AttributeError` tapaba la causa real.
 
+## El índice se mide entre dos fechas seguidas de la diaria (2026-12-12)
+
+**El `p_referencia` perdía el movimiento de los días con cotización y sin diaria.** `crea_dataframe_performa_Index`
+unía el retorno diario del índice a la diaria con un left join por fecha. En FCI, un feriado argentino no tiene
+planilla de CNV ni diaria, pero ARS=X cotiza: ese día salía del join y su movimiento no entraba en ninguna fila. Caso
+que lo destapó: el 12-07 (+0,315 %), el 12-08 (−0,062 %) y, en Santander, el 12-10 (+0,198 %), día en que CNV
+publicó una sola planilla sin valores de Santander. Son unos 15 feriados por año, y el índice del gráfico quedaba
+subestimado o sobrestimado según el día.
+
+**Corrección:** `_retorno_indice_en_fechas` (`Modulos_Comunes.py`) arma el nivel del índice y lo mide entre cada
+fecha de la diaria y la anterior. Lo usan los dos caminos que escriben la performa: `proceso_update_performance`,
+vía `crea_dataframe_performa_Index`, y `actualiza_performa_inversion`, el de `run_rebuild_diaria_cartera.py`.
+
+- **El 12-09 pasa de −0,013 % a +0,240 %:** suma el 12-07, el 12-08 y el 12-09. En BBVA, el producto de los 60 días
+  da igual al del índice diario (7,10 %); antes daba 6,69 %.
+- **Un día de diaria sin cotización vale 0**, y el movimiento entra en la fila siguiente. Hasta ahora esa fila salía
+  NaN, el escritor la salteaba y quedaba como hueco permanente.
+- **Una fecha posterior a la última cotización sigue NaN:** el índice todavía no llegó y el escritor la reintenta.
+  El nivel no se arrastra más allá de la última cotización: arrastrarlo escribiría un 0 falso.
+- **El índice se baja desde una semana antes de la primera fecha de la diaria**, para tener su nivel aunque ese día
+  no haya cotizado. La primera fecha es el mínimo: el select `desde` no ordena y el CSV de `Batch_reproceso` viene
+  por símbolo.
+- **Stock y Crypto no cambian:** su diaria y su índice tienen las mismas fechas. Se midió en 60 días: 0 diferencias.
+
+**Lo guardado no se reescribe:** el escritor solo escribe fechas posteriores a su última fila, y el chequeo de 30
+días compara `costo_base`, no el índice. Al medirlo quedaron dos defectos en la historia:
+
+- **BBVA:** 38 filas de 487 distintas, el patrón de los feriados. A eso se suman las revisiones de Yahoo sobre la
+  historia de ARS=X.
+- **Santander:** 329 filas, de 2024-12 a 2026-05, con `p_referencia = 0`. Las escribió el 2026-07-19 una versión
+  vieja que ponía 0 cuando faltaba el índice. Contra ese tramo el gráfico compara con un índice plano.
+
 ## Gráfico de performance — la fuente es `performa_inversion`, no un recálculo (2026-11-11)
 
 **Reversión de `cb3dea4` (2026-03-08), que cambió la fuente sin declarar motivo.** Ese commit hizo
