@@ -65,9 +65,25 @@ evitando depender de una sola fuente.
 
 **Phase 1 — Descubrimiento NASDAQ**
 `_nasdaq_fetch` baja el screener de NASDAQ entero (`download=true`, unas 7.300 filas con sector e industria) y el
-total que declara, de una consulta de una fila. Es candidato lo que `_is_dividend_candidate` acepta: sector
-`Real Estate`, "REIT" en la industria o "Trust" en el nombre (el criterio por nombre está en el BACKLOG 112). Se
-filtran preferreds/warrants (símbolo con "-" o "^") y entra solo lo que `_motivo_fuera_de_universo` acepta.
+total que declara, de una consulta de una fila. Es candidato el símbolo que no está en `market` ni en
+`market_excluidos.json` y tiene al menos `_PISO_CAPITALIZACION` (1B) de capitalización según NASDAQ. Se filtran
+preferreds/warrants (símbolo con "-" o "^"). A los candidatos se les pide el quote de Yahoo en lotes de 250 y siguen
+los que Yahoo da como `EQUITY` con `dividendRate` o `trailingAnnualDividendRate` mayor que 0. De esos, cada corrida
+evalúa los `_TOPE_EVALUADOS` (100) de mayor capitalización, y entra solo lo que `_motivo_fuera_de_universo` acepta.
+Sin el padrón de la SEC no se evalúa nada esa corrida.
+
+**Cambiado el 2026-12-12 (BACKLOG 112).** Hasta ese día era candidato lo que `_is_dividend_candidate` aceptaba:
+sector `Real Estate`, "REIT" en la industria o "Trust" en el nombre. Decidía el tipo de activo por el nombre y dejaba
+afuera a todo pagador maduro que no fuera inmobiliario. Por qué 1B y 100:
+- Debajo de 1B hay pocos fondos 13F por empresa, y el voto institucional de la Señal queda flojo. Medido el
+  2026-12-12, los pagadores nuevos eran 879 con piso de 300M, 715 con 1B y 606 con 2B.
+- Cada evaluación baja la historia de Yahoo: los 715 en una sola corrida terminan en 429. A 100 por corrida, el
+  primer barrido lleva unos 8 días; los rechazados no se reevalúan por 30 días y el resto espera turno.
+- Corrida en seco del 2026-12-12 (sin insertar): 716 pagadores en 21 s, descarga de NASDAQ incluida. Entre los
+  primeros aparecen notas de la misma emisora (GOOGM y GOOGN de Alphabet): las saca `preferente` sin bajar
+  historia.
+- `market` puede crecer hasta un 65%, y la actualización diaria de `sync_market` y la foto semanal tardan en
+  proporción. El universo no tiene piso de rendimiento: una empresa grande con dividendo simbólico y maduro entra.
 
 **Corregido el 2026-12-08 (BACKLOG 110).** La tabla paginada (`tableonly=true`), que usaba hasta entonces,
 devuelve `sector` e `industry` vacíos en las 7.329 filas. El candidato se decidía solo por "Trust" en el nombre:
