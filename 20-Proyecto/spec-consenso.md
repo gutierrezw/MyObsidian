@@ -109,6 +109,8 @@ pague. Sale:
   operar entre el 18 y el 20-11.
 - **Sin sector:** las preferentes. El filtro por "-" del símbolo no las atrapa, porque NASDAQ las lista como
   BPOPM o FITBO.
+- **Preferente** (desde el 2026-12-12): las que Yahoo sí trae con el sector de la emisora. Ver abajo,
+  "Cerrado el 2026-12-12".
 - **OTC:** según el padrón `company_tickers_exchange.json` de la SEC.
 - **Fondo cerrado:** presenta N-CSR en EDGAR. Las BDC presentan 10-K, así que se quedan.
 - **ETF** y **no maduro:** menos de 3 años completos de dividendos, o dejó de pagar.
@@ -168,6 +170,22 @@ Las tres cosas están en el BACKLOG 119.
 
 Sigue abierto: las 10 preferentes con sector y dónde queda el registro de un deslistado para § 8 del plan de
 valoración.
+
+**Cerrado el 2026-12-12 (BACKLOG 119, puntos 1 y 3):**
+
+- **Motivo `preferente`** (`_es_preferente`, `Class_Screener.py`). Marca el símbolo de cinco letras cuya emisora
+  (cik de la SEC) tiene otro ticker más corto que es el comienzo del suyo: AGNCL de AGNC. La quinta letra A, B o K
+  es otra clase de acción común y no cuenta (CENTA, METCB, LILAK). Una común con otra letra va en
+  `_COMUNES_SYMBOLS`: medido sobre todo NASDAQ, la única es GOOGL. FOXA, NWSA y UAA tienen cuatro letras o menos y
+  no entran. Se evalúa después de OTC y antes de bajar Yahoo, así que no gasta descarga.
+- **Medido el 2026-12-12:** marca 31 filas de `market`, todas preferentes o notas y ninguna en cartera. Son las 10
+  que tenía el BACKLOG más 21: ACGLN, ACGLO, ADAML, ADAMM, ADAMN, ADAMZ, AGNCL, AGNCM, AGNCN, AGNCO, AGNCP, AIRTP,
+  BWBBP, CCNEP, CDZIP, CNOBP, FGBIP, FRMEP, FULTP, GOODN, LANDO, LANDP, MNSBP, NTRSO, REGCO, REGCP, SLMBP, SQFTP,
+  VLYPO, VLYPP y WVVIP. Salen en la próxima corrida. La Phase 0, que borra los símbolos con "-" o "^", usa el
+  mismo motivo.
+- **Tabla `market_salidas`** (cuenta, símbolo, fecha, motivo, `lastPrice`). La escribe `MarketScreen.delete(...,
+  motivo=...)` en la misma transacción que el borrado, desde las tres fases de `cleanup_market` y el deslistado de
+  `audit_portfolio`. Si no puede registrar la salida, no borra. DDL en `AppOO/SchemasSQL/market_salidas.sql`.
 
 ---
 

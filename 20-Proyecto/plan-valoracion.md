@@ -1074,12 +1074,18 @@ El motivo de la segunda salida queda en `tmp/market_excluidos.json`, y un deslis
 vive en `tmp/`, no en la BD: si la validación lo necesita, conviene copiar el motivo a `valoracion_historia`
 antes de la lectura de las 13 semanas.
 
+**Resuelto el 2026-12-12 (BACKLOG 119):** las dos salidas quedan en la tabla `market_salidas`, con la cuenta, el
+símbolo, el día, el motivo (`deslistado` o el de la regla del universo) y el último precio antes del borrado. La
+validación lee el motivo de ahí; ya no hace falta copiarlo a `valoracion_historia`. Las salidas anteriores a esa
+fecha no están: las de la corrida del 2026-12-01 siguen en el Historial del BACKLOG (v6.9, #109).
+
 **Cómo se limpiaron las fotos el 2026-12-01.** Se borraron de las fotos del 2026-11-23 y del 2026-11-30 las 592
 filas cuyo símbolo ya no está en `market`, salvo BKH y BIPC en la del 11-23: cotizaban el día de la foto y se
 deslistaron después, así que son la pérdida que § 8 manda contar. La regla para las fotos que vengan: **la fila de
 un símbolo que cotizaba el día de la foto se conserva aunque después se deslista**; la de un símbolo que ya no
 cotizaba ese día es precio congelado y se borra. Quedan 1.060 y 1.058 filas. Para contar la pérdida, la validación
 necesita saber cuál salió por deslistado, y hoy eso no queda registrado en ningún lado (BACKLOG 119).
+**Corregido el 2026-12-12:** desde ese día queda en `market_salidas`.
 
 **Punto de atención para la etapa 4: el voto se corrió hacia −1** (449 → 565). Hay dos causas posibles, sin
 medir por separado. Una: la traza nueva toma el año en curso como el dividendo de 12 meses sobre el último cierre
