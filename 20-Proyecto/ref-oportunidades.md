@@ -67,8 +67,15 @@ clases de $27 y $46 que igual llegaban al Telegram.
   cuando ninguna fila calificaba. Ahora devuelve vacío.
 - ⚠️ `Agente_ManagerSell` llama `readCSV_sell(filtrar=False)` — bypass explícito, hoy inocuo
   porque el CSV ya viene filtrado en origen.
-- ⚠️ El `factor` de divisa no se aplica al comparar contra el piso: en BBVA.ARS / SANT.ARS el
-  profit está en pesos y pasa cualquier umbral en dólares. Pendiente.
+- **El `factor` de divisa se aplica antes de comparar contra el piso (2026-12-19).** `min_ganancia`
+  está en dólares y el profit viene en la moneda del libro, así que en BBVA.ARS pasaba cualquier
+  umbral. Medido el 2026-12-16: los tres fondos daban 24.594 / 7.780 / 4.099 ARS, que son **13,81 /
+  4,67 y 2,46 USD** contra un piso de 90. `csv_OptionSales_write` divide por `item["factor"]` en el
+  pre-filtro del símbolo y en el filtro por clase — el mismo criterio que ya usaba
+  `oportunidad_gain_capital()`. En Stock y Crypto el factor es 1, así que no cambia nada.
+- ⚠️ `readCSV_sell` y `get_top_sell` comparan el `Profit` del CSV contra el piso **sin convertir**.
+  Hoy no afecta porque el origen ya filtró, pero el CSV no lleva columna de divisa: arreglarlos de
+  verdad implica agregarla y tocar el contrato con el modelo y con `Class_AsesorIA`.
 
 ### Gate de calendario — no se notifica un vehículo que hoy no opera (2026-08-22)
 
@@ -317,6 +324,24 @@ SELL. La posición es la de `inversion`, la misma que leen Preservation y GainsC
 
 Verificado con BD y órdenes falsas (11 casos); falta la prueba en la app.
 
+### Una fila por activo, no por clave de `DataHub.info` (2026-12-19)
+
+`ts_yfinance_symbol` guarda la **misma entrada** bajo el símbolo normalizado (`symbol.upper().strip()`) y
+bajo el original, así que `get_info_symbols_gain()` recorría dos claves y escribía dos filas del mismo
+activo. En Stock nunca se notó —el ticker ya viene en mayúscula— pero el nombre de un FCI es mixto:
+`Superfondo Renta Variable` y `SUPERFONDO RENTA VARIABLE` salían con idéntico ROI, con dos `hash_id`
+distintos en `oportunidadesbuysell` y dos avisos de Telegram. El CSV de entrenamiento llevaba la fila
+gemela con los mismos indicadores y otro `Symbol`.
+
+- **Compara la entrada, no el nombre** (`id(value)`), el mismo criterio que el barrido de
+  `oportunidades_sell`.
+- **La grafía que sale es la del libro**, `list_gain[0]["symbol"]`, que es lo que usó `get_lotesGainLost`
+  e idéntico a `booktrading.simbolo` y a `inversion.ticket`. La clave normalizada queda de respaldo.
+
+Medido el 2026-12-16: el CSV pasó de **5 filas a 3** (los dos fondos de Santander salían duplicados; FBA,
+ya en mayúscula en el libro, no). Quedan en BD filas `pendiente` viejas con la grafía en mayúscula que
+nadie va a cerrar: `SUPERFONDO ACCIONES`, `SUPER AHORRO $`, `SUPER AHORRO PLUS`, `SUPERGESTIÓN MIX VI`.
+
 ### Tabla de la tarjeta — una fila por decisión (2026-11-19)
 
 `message_format_sell()` / `message_format_buy()` en `Class_DashBot.py`. Se quitó lo que no
@@ -418,6 +443,7 @@ el veredicto, el volumen queda acotado por los cambios de estado, no por los cic
 ## Historial
 | Versión | Fecha | Cambio |
 |---------|-------|--------|
+| 2.7 | 2026-12-19 | Una fila por activo en el CSV de sell (deduplicación por `id()`, grafía del libro); el piso `min_ganancia` se compara con el profit convertido por `factor` |
 | 2.6 | 2026-12-02 | Barrido del sell de posiciones vendidas (`a6d245d`, RELX); confianza Buy = P(buy) (`0f1cb89`); § 6 corregido al camino real del botón Entrenar |
 | 2.5 | 2026-11-19 | Tabla de la tarjeta depurada: `Queda` (sell) y `Costo` (buy) reemplazan 6 filas; cantidades cripto sin truncar |
 | 2.4 | 2026-11-04 | `Objetivo` en la tarjeta de venta — `inversion.objetivo` propagado por la cadena del sell |
