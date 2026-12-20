@@ -275,7 +275,8 @@ Falta un solo dato: **el consumo del ciclo abierto**. Dos caminos, y hay que ele
 - **A — carga manual.** Una tabla de gastos comprometidos que el usuario alimenta. Barato, inmediato, dato
   propio, y sirve igual para el estimado del viaje: los dos son "plata comprometida que ningún resumen
   muestra todavía".
-- **B — scraping del homebanking.** Exacto y automático, pero `Class_BrowserFCI` está bloqueado desde el
-  2026-09-07 y el login de BBVA rebota al login (BACKLOG 94). Depende de arreglar eso primero.
+- **B — scraping del homebanking.** Exacto y automático, y ya no depende de arreglar el navegador:
+  `Class_BrowserFCI` baja los dos bancos desde el 2026-12-19 (Historial v7.6 del BACKLOG). Falta medir si el
+  consumo del ciclo abierto está en lo que baja hoy o pide otra pantalla.
 
 **A no depende de nada y cubre el viaje además del ciclo.** Queda como propuesta hasta que se decida.
