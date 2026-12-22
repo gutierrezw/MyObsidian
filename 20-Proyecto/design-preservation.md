@@ -266,6 +266,33 @@ Claude solo puede subir el stop, nunca bajarlo ni cancelarlo.
 }
 ```
 
+### 3. El puente a la orden — `symbol_decision_history.order_trader_id` (2026-12-22)
+
+Los tags de acción real escriben el `id` de la fila de `order_trader` que la decisión produjo:
+`ENVIADA`/`MODIFICADA` y `EXIT` lo resuelven con
+`RepositorioOportunidades.get_order_trader_id(account, order_id)`. Es lo que permite medir qué orden
+salió de qué recomendación — hasta ese día la columna estaba NULL en las 89 filas de la tabla
+(BACKLOG #85).
+
+**Por qué alcanza con el `order_id` que el agente ya tiene:** `place_OrderStock` escribe la fila con
+`clientOrderId = ClientOrderid` (el que confirma el broker) y `preservation_extract_order_id` devuelve
+ese mismo valor desde la respuesta, así que el `order_id` del agente es la clave contra la que
+`get_order_trader_id` busca (`MIN(id) WHERE clientOrderId = %s AND account = %s`). Es la misma clave
+que ya usan `append_order_audit_log` y `update_order_trader_by_client_id`.
+
+**`CLAUDE` queda NULL a propósito.** Se escribe antes de enviar, y la orden puede no existir nunca:
+entre la consulta y el envío están el gate de `ganancia_protegida < gainInversion` y el de
+`qty_comprometida_sell`. Ligarla al `order_id_prev` diría que la recomendación produjo una orden
+anterior a ella. La cadena se sigue por símbolo: el `ENVIADA` de la misma corrida lleva el id.
+
+**El camino `SIN_CONFIRMAR` tampoco se puentea.** Esa fila se inserta justamente sin `clientOrderId`
+—es el dato que falta— y `insert_order_trader` no devuelve el id insertado; además ese camino no
+escribe en `symbol_decision_history`, solo loguea ERROR. Lo resuelve `Agente_SyncOrders` cuando el
+broker confirma.
+
+**Sin backfill:** al 2026-12-22 las 89 filas de la tabla son todas `tag='CLAUDE'` y la última orden
+`PRESERV` es del 2026-07-31, así que la columna empieza a poblarse con la próxima orden.
+
 ### Granularidad de la trama por vehículo (fix 2026-08-23)
 
 `preservation_build_trama` armaba la rama Crypto con `float(round(stop_price, 2))` en `price` y
