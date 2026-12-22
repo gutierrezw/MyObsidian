@@ -908,6 +908,10 @@ aprobación por Telegram (`_gains_capture_registrar_respuesta`), que ya lo hací
 | `CANCELLED` (`vender_qty=0`) | La regla fija anuló la venta: no hubo orden |
 | `CANCELLED` (recorte) | Tras recortar a lo disponible la ganancia quedó bajo `min_ganancia`: no hubo orden |
 
+**El `FILLED` ya no queda NULL:** lo escribe el sincronizador de órdenes, con el id de la fila que
+actualizó — ver [[design-preservation]] § "El puente a la orden", que lo documenta para los dos
+módulos.
+
 **Sin backfill:** al 2026-12-22 las 24 filas de GainsCapture son todas `tag='CLAUDE'` y ninguna orden
 de `order_trader` lleva su intent, así que la columna empieza a poblarse con su primera venta.
 

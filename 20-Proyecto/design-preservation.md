@@ -290,6 +290,14 @@ anterior a ella. La cadena se sigue por símbolo: el `ENVIADA` de la misma corri
 escribe en `symbol_decision_history`, solo loguea ERROR. Lo resuelve `Agente_SyncOrders` cuando el
 broker confirma.
 
+**El `FILLED` lo escribe el sincronizador, no el agente, y vale para los dos módulos.**
+`sync_orders_from_ib` y `sync_orders_from_binance` (`Mysql_OrderTrader.py`) registran el `FILLED` de
+las órdenes con `intent` PRESERV o GAINS y toman el id de la fila que ya tenían a mano, sin consulta
+extra: en IB, del mismo `SELECT` por `clientOrderId`, al que se le agregó `id` y un `ORDER BY id`
+para que elija la misma fila que `get_order_trader_id`; en Binance, de la fila que ya trae
+`select_pending_orders` con `SELECT *`. Es el eslabón que dice si la orden llegó a ejecutarse. Una
+orden manual (sin `intent`) no se registra: la tabla es auditoría de agentes.
+
 **Sin backfill:** al 2026-12-22 las 89 filas de la tabla son todas `tag='CLAUDE'` y la última orden
 `PRESERV` es del 2026-07-31, así que la columna empieza a poblarse con la próxima orden.
 
