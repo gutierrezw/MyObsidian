@@ -892,6 +892,25 @@ Archivo propio, independiente de `preservation_state.json`:
 - `json_detalle` = contexto técnico (roi, rsi, ema, nivel_roi, etc)
 - `json_audit_log` = eventos históricos [[analysis-agent-history-table.md]]
 
+### El puente a la orden — `symbol_decision_history.order_trader_id` (2026-12-22)
+
+**Los dos caminos que emiten escriben el `id` de la orden** junto a la decisión, con
+`get_order_trader_id(account, order_id)`: el `ENVIADA` del modo AUTONOMO (`_gains_capture_run`) y la
+aprobación por Telegram (`_gains_capture_registrar_respuesta`), que ya lo hacía desde `7129494`
+(2026-11-14). El mecanismo y por qué el `order_id` del agente sirve de clave están en
+[[design-preservation]] § "El puente a la orden".
+
+**Los otros tres registros quedan NULL, y eso es información:**
+
+| Tag | Por qué NULL |
+|---|---|
+| `CLAUDE` | Se escribe antes de emitir. Fuera de AUTONOMO la propuesta espera autorización y puede vencer sin orden |
+| `CANCELLED` (`vender_qty=0`) | La regla fija anuló la venta: no hubo orden |
+| `CANCELLED` (recorte) | Tras recortar a lo disponible la ganancia quedó bajo `min_ganancia`: no hubo orden |
+
+**Sin backfill:** al 2026-12-22 las 24 filas de GainsCapture son todas `tag='CLAUDE'` y ninguna orden
+de `order_trader` lleva su intent, así que la columna empieza a poblarse con su primera venta.
+
 ---
 
 ## `json_detalle` en `order_trader` — para aprendizaje futuro
