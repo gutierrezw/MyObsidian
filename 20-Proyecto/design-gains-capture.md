@@ -440,7 +440,8 @@ en una fila en vez de repartirlo en dieciséis.
 Las dos filas nulas de la tabla son la misma cosa vista por sus dos puntas: **no hay puente entre
 una recomendación y la orden que produjo**. Se ve qué propuso Claude y se ve qué se ejecutó, pero
 nada dice que lo segundo salga de lo primero — y sin eso no se puede medir la tasa de acierto de los
-módulos de venta, que es el dato con el que se calibra el modo autónomo (BACKLOG #83). Queda anotado
+módulos de venta, que es el dato con el que se calibra el modo autónomo (BACKLOG #85, que desde el
+2026-12-22 absorbió el #83). Queda anotado
 el 2026-08-31 para pensarlo, no resuelto: → **BACKLOG #85**. El contador reduce el ruido de la tabla,
 no toca el puente.
 

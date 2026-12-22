@@ -1039,7 +1039,8 @@ diferencia es que ahí se paga por decisiones que efectivamente se toman.
 
 ### El techo del stop deja de estar en 1 ATR: `parameters.preservation.stop_max_atr_mult` (2026-09-10)
 
-BACKLOG #83. El techo `stop_max = last - atr` tenía el multiplicador en `1` en duro, y ese `1` era el que
+BACKLOG #83, fusionado en el #85 el 2026-12-22. El techo `stop_max = last - atr` tenía el multiplicador
+en `1` en duro, y ese `1` era el que
 decidía el stop. Claude solo sube `stop_final` y el techo lo baja después, así que con Claude activo
 manda el techo: las 5 decisiones registradas quedaron en `last − 1×ATR`, entre 16% y 19% por encima de
 la base de reglas. `atr_mult` no llegó a determinar ninguna, y el prompt de Claude ni menciona el techo.
