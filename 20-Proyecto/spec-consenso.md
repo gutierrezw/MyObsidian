@@ -273,15 +273,15 @@ Los XMLs 13F usan CUSIP como identificador. La resolución a ticker se hace en d
 | Rotación | calculado | market | floatShares / volume — proxy de liquidez institucional |
 | Inst Score | `inst_score` | EDGAR calc | Score blendado (ver fórmula v2 abajo) |
 | Inst % | `inst_ownership_pct` | Yahoo | `heldPercentInstitutions`, lo escribe `sync_institutional`. Puede pasar de 1; la UI lo acota a 100%. Hasta el 2026-11-07 era el ratio propio `fh_total_shares / floatShares`, que se eliminó porque el 13F agregado duplica acciones |
-| 13F Inst | `fh_count` | EDGAR | Fondos con posición STK activa (último filing) |
-| 13F Buy% | `fh_buy_ratio` | EDGAR | NEW+BUY / total STK filings |
-| 13F Sell% | `fh_sell_ratio` | EDGAR | SELL / total STK filings |
+| 13F Inst | `fh_count` | EDGAR | Fondos cuyo último 13F es del período vigente y trae el símbolo (STK). Hasta el 2026-12-22, la última fila de cada fondo sin límite de antigüedad |
+| 13F Buy% | `fh_buy_ratio` | EDGAR | (Nuevos + Suben) / base, contra el 13F anterior de cada fondo |
+| 13F Sell% | `fh_sell_ratio` | EDGAR | (Bajan + Salen) / base |
 | CALL | `fh_call_shares` | EDGAR | Total acciones opciones CALL Q4 (en millones) |
 | PUT | `fh_put_shares` | EDGAR | Total acciones opciones PUT Q4 (en millones) |
 | ΔCall | `delta_call_shares` | EDGAR calc | CALL Q4 − CALL Q3 → acumulación/distribución silenciosa |
 | ΔPut | `delta_put_shares` | EDGAR calc | PUT Q4 − PUT Q3 → cobertura bajista creciente/decreciente |
-| +Nuevos | `new_entrants` | EDGAR | Fondos que abrieron posición por 1ra vez en Q4 (operation='NEW') |
-| -Salidas | `full_exits` | EDGAR calc | Fondos en Q3 que no presentaron Q4 (salida silenciosa) |
+| +Nuevos | `new_entrants` | EDGAR | Lo tienen en su último 13F y su 13F anterior no |
+| -Salidas | `full_exits` | EDGAR calc | Lo tenían en su 13F anterior y su último 13F, del período vigente, no lo trae |
 | 13F Value | `fh_total_value` | EDGAR | Valor total posiciones STK (USD; hasta el 2026-11-29 venía multiplicado por 1.000) |
 | Top Holder | `inst_top_holder` | Yahoo | Nombre del mayor fondo institucional |
 
@@ -307,12 +307,12 @@ Los XMLs 13F usan CUSIP como identificador. La resolución a ticker se hace en d
 Yahoo heldPercentInstitutions (sync_institutional)  ►  inst_ownership_pct
 
 fund_holdings (13F) — STK positions
-  ├── COUNT(DISTINCT fund_id)    ──────────────►  fh_count
-  ├── NEW+BUY / total            ──────────────►  fh_buy_ratio
+  ├── fondos con el símbolo en su último 13F vigente  ►  fh_count
+  ├── (nuevos + suben) / base    ──────────────►  fh_buy_ratio
   └── (new_entrants − full_exits) / fh_count  ►  flujo_neto  [-1, +1]
        │
-       ├── new_entrants  = fondos con operation='NEW' en Q4
-       └── full_exits    = fondos en Q3 que NO aparecen en Q4
+       ├── new_entrants  = lo tienen en el último 13F y no en el anterior
+       └── full_exits    = lo tenían en el anterior y el último no lo trae
 
   inst_score = inst_ownership_pct     × 0.40   ← más tangible: cuánto del float tienen
              + log(max(fh_count, 1))  × 0.20   ← cobertura institucional
@@ -331,9 +331,18 @@ fund_holdings (13F) — STK positions
 > de 1.
 > **Cobertura 2026-W17:** 1299/1349 símbolos con `inst_ownership_pct` (96%) — batch Yahoo v7/finance/quote (250 símbolos/request).
 
-> **full_exits:** cuando un fondo vende completamente, no reporta el símbolo (no hay registro shares=0).
-> La salida se detecta por ausencia en Q4. Ventanas calculadas dinámicamente en `load_fund_holdings_stats`
-> según calendario 13F (Q_ant: Aug–Dec, Q_act: Jan+).
+> **Regla de los movimientos (`load_fund_holdings_stats`, desde el 2026-12-22).** El 13F nunca informa una
+> posición en cero: el fondo que presentó sin el símbolo salió. Cuenta solo el fondo cuyo último 13F es de
+> el período vigente: el día siguiente al cierre del último trimestre cuyo plazo de 45 días ya venció (`_ventanas_13f`), y lo compara con su 13F anterior si es del trimestre previo. La base es nuevos + suben +
+> mantienen + bajan + salen. No entran en la base el fondo sin 13F anterior ni el símbolo sin filas hasta la
+> fecha de ese 13F: un cusip aprendido tarde no tiene historia y su ausencia no es una compra (RIO leía 100%).
+> La presencia se mide en `fund_holdings`, no en la columna `operation`.
+>
+> ~~Ventanas de calendario (Q_ant: Aug–Dec, Q_act: Jan+) y la última fila de cada fondo~~ **Reemplazado el
+> 2026-12-22:** CIG contaba 250 fondos, 50 de ellos ya salidos o sin 13F desde enero. Con la regla nueva da
+> 200, con 21 nuevos y 20 salidas; WhaleWisdom da 210, 23 y 19 (no cuenta los mismos fondos que nuestro
+> padrón). El mismo día `parse_13f_xml` pasó a sumar los renglones de un cusip: BlackRock declaraba
+> 24,8 M de acciones de CIG en 7 renglones y se guardaban 201.
 
 ---
 

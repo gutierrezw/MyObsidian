@@ -318,8 +318,9 @@ del plan de la regla del 13F (`10-Memoria/state-13f.md`).
   no se listan.
 - **Empresa por foto semanal**, de `valoracion_historia` (`load_radar` con `columnas`). Las columnas nuevas del 13F
   y de la empresa se llenan desde la foto del 2026-11-30.
-- El encabezado muestra los valores de hoy en `market`, que salen de otra ventana: la última fila de cada fondo, de
-  cualquier trimestre.
+- El encabezado muestra los valores de hoy en `market`. Desde el 2026-12-22 salen de la regla corregida, con el
+  período del plazo de presentación (`_ventanas_13f`) en vez del trimestre calendario. Hasta ese día salían de la
+  última fila de cada fondo, de cualquier trimestre.
 
 Medido en PSEC:
 
