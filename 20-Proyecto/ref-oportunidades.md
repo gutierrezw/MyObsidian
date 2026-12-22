@@ -4,8 +4,8 @@ description: Sistema BUY/SELL — reglas, señales, umbrales, score híbrido TOP
 metadata:
   tipo: ref
   modulo: oportunidades
-  version: 2.6
-  fecha: 2026-12-02
+  version: 2.8
+  fecha: 2026-12-22
   status: activo
 ---
 
@@ -433,16 +433,30 @@ el veredicto, el volumen queda acotado por los cambios de estado, no por los cic
 - **El orden real no es 6→7.** En el código el gate de calendario (capa 7) corre *antes* que
   `Agente_message_Manager_sell` (capa 6). La numeración se conserva porque es la que se usa para leer
   el flujo; en el JSON eso se ve como un `7:false` sin `6` cuando el mercado está cerrado.
-- **Una fila descartada en capa 3 solo deja rastro si ya tiene oportunidad en BD.** La fila nace en la
-  capa 4; un símbolo que nunca la alcanzó no tiene dónde escribir. Ese caso es de
-  `symbol_decision_history` y quedó fuera.
 - **Solo SELL.** BUY tiene otros nombres de capa.
+
+**El descarte en capa 3 deja rastro aunque no haya oportunidad en BD** (2026-12-22). La fila nace en la
+capa 4, así que un símbolo que nunca la alcanzó no tiene `json_detalle` que actualizar: antes el
+descarte no existía en ninguna parte. Ahora `_persistir_capas` usa el retorno de `actualizar_capas` y,
+cuando dice que **no había fila** (`False`; `None` es fallo de BD y ahí no se escribe nada), anota el
+hecho en `symbol_decision_history` con `agente='Oportunidades'` y `tag='DESCARTADO'`:
+
+| Campo | Qué lleva |
+|---|---|
+| `mensaje` | el `dato` de la capa 3 — `confianza 0.57 vs umbral 0.65` |
+| `json_contexto` | `hash_id`, `roi`, `ganancia` y `confianza` del momento |
+| `dedup_key` | `capa3\|confianza`, así que la repetición consecutiva suma en `veces` en vez de abrir fila |
+
+No agrega escrituras por tick: el candado de firma de `_persistir_capas` decide antes, así que solo se
+escribe cuando el veredicto cambia. Es el tercer `agente` de la tabla, junto a Preservation y
+GainsCapture — el descarte del modelo es una decisión de un agente, igual que las otras dos.
 
 ---
 
 ## Historial
 | Versión | Fecha | Cambio |
 |---------|-------|--------|
+| 2.8 | 2026-12-22 | El descarte en capa 3 deja rastro en `symbol_decision_history` cuando no hay oportunidad en BD |
 | 2.7 | 2026-12-19 | Una fila por activo en el CSV de sell (deduplicación por `id()`, grafía del libro); el piso `min_ganancia` se compara con el profit convertido por `factor` |
 | 2.6 | 2026-12-02 | Barrido del sell de posiciones vendidas (`a6d245d`, RELX); confianza Buy = P(buy) (`0f1cb89`); § 6 corregido al camino real del botón Entrenar |
 | 2.5 | 2026-11-19 | Tabla de la tarjeta depurada: `Queda` (sell) y `Costo` (buy) reemplazan 6 filas; cantidades cripto sin truncar |
