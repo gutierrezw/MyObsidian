@@ -7,7 +7,7 @@ estado: Cerrado — consenso alcanzado
 
 **Fecha:** 2026-07-12
 **Propuesto por:** usuario (sesión VS Code)
-**Estado:** 🟡 Abierto — ambas perspectivas escritas, falta síntesis
+**Estado:** ✅ Cerrado — consenso alcanzado el 2026-07-12 y Fase 1 implementada. `run_schema_fix` queda pausado por decisión, no por falta de acuerdo: si aparece el caso de uso se construye sin otro debate.
 
 ---
 
@@ -116,3 +116,4 @@ El "reporte HTML existente" de la línea de arriba (línea 99) y el Fase 2 dise�
 | 2026-07-12 | Code | Síntesis — consenso alcanzado. Fase 1 aprobada, run_schema_fix pausado |
 | 2026-07-12 | Code | Corregida referencia al script (era Python inexistente, es `mysql-weekly-report` Node) y unificado con [[design-schema-monitor]]/[[design-report-center]] — mismo esquema, un solo objetivo |
 | 2026-07-12 | Code | Decisión final: `schemaHealth.js` único dueño de la lógica (usuario eligió server-api sobre mantener `mysql-weekly-report` independiente). `mysql-weekly-report` se retira |
+| 2026-12-22 | Code | Corregido el Estado de la cabecera, que seguía en 🟡 Abierto contra el frontmatter y contra la síntesis de este mismo archivo. Verificado en disco: `server-api/lib/schemaHealth.js` y `scripts/trigger-schema-health.ps1` existen, y `run_schema_fix` no está en `routes/` |
