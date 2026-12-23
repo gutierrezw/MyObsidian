@@ -69,7 +69,8 @@ ADR y la mayor parte de las acciones está fuera de los fondos que presentan 13F
 
 **Error 1265 en `symbol_decision_history.tag` — CERRADO.** El descarte en capa 3 del 2026-12-22 escribe
 `tag = 'DESCARTADO'` y el enum no lo admitía: el ALTER de ese día agregó `Oportunidades` solo a `agente`. Los
-descartes de esos dos días no quedaron. ALTER aplicado por el usuario el 2026-12-23.
+descartes de esos dos días no quedaron. ALTER aplicado por el usuario el 2026-12-23 a las 08:17; con la app
+reiniciada a las 08:32 entraron las primeras filas `DESCARTADO`.
 
 ### v7.7 — 2026-12-22
 
