@@ -60,7 +60,9 @@ clases de $27 y $46 que igual llegaban al Telegram.
 - Fuente única: `DataHub.gains_config(vehiculo, "gains_oportunidades")` — umbrales **por
   vehículo** desde `sesion.parameters`, con fallback a los globales `MinProfit`/`MaxRoi`.
   Hoy (2026-12-23): Stock `{"min_roi": 0.09, "min_ganancia": 90}`, Crypto `{"min_roi": 0.2,
-  "min_ganancia": 150}`; SANT.ARS y BotCrypto sin bloque (usan los globales, `MinProfit` 90).
+  "min_ganancia": 150}`, BBVA.ARS y SANT.ARS `{"min_ganancia": 100}` (sin `min_roi`: usan el
+  global); BotCrypto sin bloque (usa los globales, `MinProfit` 90). `parameters` es binaria: para
+  leerla con funciones JSON va `CONVERT(parameters USING utf8mb4)`.
 - **El piso se compara en un solo lugar:** `DataHub.supera_piso_venta(profit, item)` divide la
   ganancia por el `factor` y la compara con el `min_ganancia` del vehículo del ítem.
 - Sobre el símbolo queda solo un pre-filtro barato: si el símbolo entero no llega al piso,
@@ -92,7 +94,7 @@ clases de $27 y $46 que igual llegaban al Telegram.
   de la compra y todo se dividía por el `factor_cambio` del último movimiento del fondo.
   - Medido con el cambio 1.756: Superfondo Renta Variable baja de 34,79 a 26,71 USD y Superfondo
     Acciones de 16,23 a 11,71. Seis lotes ganaban en pesos y pierden en USD. Ningún fondo llega al
-    piso de 90.
+    piso (100 desde el mismo día).
   - Lo que llega a la tarjeta, al CSV y al panel de lotes del gráfico (`get_lotes_fiscales`) en
     pesos (costo, importe) está en pesos de hoy, no en los de la compra.
   - Sin tasa (`tasa_usdt_ars()` devuelve 0) se vuelve al cálculo anterior.
