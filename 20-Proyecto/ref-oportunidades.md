@@ -451,6 +451,10 @@ No agrega escrituras por tick: el candado de firma de `_persistir_capas` decide 
 escribe cuando el veredicto cambia. Es el tercer `agente` de la tabla, junto a Preservation y
 GainsCapture — el descarte del modelo es una decisión de un agente, igual que las otras dos.
 
+**Sin filas hasta el 2026-12-23:** el enum `tag` no admitía `DESCARTADO` (el ALTER del 2026-12-22 agregó
+`Oportunidades` solo a `agente`) y cada insert fallaba con el error 1265. Los descartes de esos dos días no
+quedaron; el ALTER del `tag` se aplicó el 2026-12-23.
+
 ---
 
 ## Historial

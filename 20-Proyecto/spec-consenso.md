@@ -314,16 +314,22 @@ fund_holdings (13F) — STK positions
        ├── new_entrants  = lo tienen en el último 13F y no en el anterior
        └── full_exits    = lo tenían en el anterior y el último no lo trae
 
-  inst_score = inst_ownership_pct     × 0.40   ← más tangible: cuánto del float tienen
-             + log(max(fh_count, 1))  × 0.20   ← cobertura institucional
-             + fh_buy_ratio           × 0.20   ← dirección del flujo
-             + flujo_neto             × 0.20   ← entradas netas Q3→Q4
-                                               ──►  Inst Score  [0..∞]
+  inst_score = percentil(inst_ownership_pct en su grupo de sec_form)  × 0.40   ← cuánto del float tienen
+             + log(fh_count) / log(mayor fh_count de la corrida)    × 0.20   ← cobertura institucional
+             + fh_buy_ratio                                         × 0.20   ← dirección del flujo
+             + flujo_neto                                           × 0.20   ← entradas netas
+                                                                    ──►  Inst Score  [−0,2..1]
 ```
 
 > **Fuente de la fórmula:** el código de `sync_13f_scores` (`Class_InstitucionalScore.py`). Este bloque, el docstring
 > de `consenso_score.py` y el `COMMENT` de `market.inst_score` la repiten; si cambia, se actualizan los tres
-> (BACKLOG #101, cerrado el 2026-12-01). El score no tiene techo: el problema de escala es el BACKLOG #99.
+> (BACKLOG #101, cerrado el 2026-12-01).
+>
+> ~~El score no tiene techo~~ **Cambiado el 2026-12-23 (BACKLOG #99):** el término del log llegaba a 1,75 y el score a
+> 2,30, y el ownership de un ADR quedaba siempre abajo porque la mayor parte de sus acciones está fuera de los fondos
+> que presentan 13F (BP 14% contra 90% de mediana en 10-K). El ownership entra como percentil dentro del grupo de su
+> formulario anual (`market.sec_form`: 10-K, 20-F o 40-F; sin dato va al 10-K) y el conteo se divide por el log del
+> mayor de la corrida. Un ownership NULL aporta 0 y no entra en la distribución del grupo.
 >
 > ~~**Nota floatShares:** usamos `floatShares` propio en lugar de `heldPercentInstitutions`~~ **Revertido el
 > 2026-11-07:** el ratio propio `fh_total_shares / floatShares` daba 1,92 en GS contra 0,765 real, porque el 13F
