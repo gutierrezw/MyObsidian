@@ -84,6 +84,18 @@ clases de $27 y $46 que igual llegaban al Telegram.
   (Santander) con montos de 325.594 a 610.339 **pesos**, con una ganancia de unos 40 USD. Ahora
   sale de `get_info_symbols_gain()`, filtra con `supera_piso_venta` y le pasa a Claude la ganancia
   y el importe en USD. En Stock deja de mostrar a la IA las ventas de menos de 90 USD.
+- **En FCI la ganancia es la real en USD (2026-12-23).** Cada lote se compró en pesos a su cambio
+  (`booktrading.factor_cambio`) y se vende al de hoy, que es la compra de USDT con pesos más reciente
+  de la cuenta `ARS-0001` (`DataHub.tasa_usdt_ars()`, la misma fuente que `get_tasa_cambio_USDT()`).
+  `get_lotesGainLost(..., tc=)` lleva el costo del lote a pesos de hoy (`costo × tc / factor_cambio`)
+  y la venta lleva `factor = tc`, así que `profit / factor` es USD. Antes el costo quedaba en pesos
+  de la compra y todo se dividía por el `factor_cambio` del último movimiento del fondo.
+  - Medido con el cambio 1.756: Superfondo Renta Variable baja de 34,79 a 26,71 USD y Superfondo
+    Acciones de 16,23 a 11,71. Seis lotes ganaban en pesos y pierden en USD. Ningún fondo llega al
+    piso de 90.
+  - Lo que llega a la tarjeta, al CSV y al panel de lotes del gráfico (`get_lotes_fiscales`) en
+    pesos (costo, importe) está en pesos de hoy, no en los de la compra.
+  - Sin tasa (`tasa_usdt_ars()` devuelve 0) se vuelve al cálculo anterior.
 
 ### Gate de calendario — no se notifica un vehículo que hoy no opera (2026-08-22)
 
@@ -468,7 +480,7 @@ quedaron; el ALTER del `tag` se aplicó el 2026-12-23.
 ## Historial
 | Versión | Fecha | Cambio |
 |---------|-------|--------|
-| 2.9 | 2026-12-23 | `supera_piso_venta` único; el contexto de `Agente_ClaudeIA` filtra con el piso del vehículo y recibe las ventas en USD |
+| 2.9 | 2026-12-23 | `supera_piso_venta` único; el contexto de `Agente_ClaudeIA` filtra con el piso del vehículo y recibe las ventas en USD. En FCI la ganancia es la real en USD: costo del lote a pesos de hoy con el cambio de la última compra de USDT |
 | 2.8 | 2026-12-22 | El descarte en capa 3 deja rastro en `symbol_decision_history` cuando no hay oportunidad en BD |
 | 2.7 | 2026-12-19 | Una fila por activo en el CSV de sell (deduplicación por `id()`, grafía del libro); el piso `min_ganancia` se compara con el profit convertido por `factor` |
 | 2.6 | 2026-12-02 | Barrido del sell de posiciones vendidas (`a6d245d`, RELX); confianza Buy = P(buy) (`0f1cb89`); § 6 corregido al camino real del botón Entrenar |
