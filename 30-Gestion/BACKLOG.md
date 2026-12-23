@@ -60,8 +60,9 @@ ADR y la mayor parte de las acciones está fuera de los fondos que presentan 13F
   pasa de 199 / 1.087 / 13 a 114 / 1.161 / 24.
 - **30 símbolos sin cusip** (sin 13F, la corrida no los escribe) traían un score de la escala anterior, hasta 1,18
   (EPRT). Se pasaron a NULL; el respaldo es `market_inst_score_bk_20261223`, que el usuario borra cuando decida.
-- **Falta:** reentrenar el modelo Buy (`inst_score` es feature de `COLS_CONSENSO`) con **Entrenar**, y el `COMMENT`
-  de `market.inst_score`, que todavía describe la fórmula vieja.
+- **Modelo Buy reentrenado el mismo día** (`inst_score` es feature de `COLS_CONSENSO`): 132 muestras, accuracy
+  77% ± 8, AUC 0,84; `inst_score` es la tercera feature por importancia (8%). El `COMMENT` de `market.inst_score`
+  describe la fórmula nueva.
 - El prompt de Claude IA pasa `inst_score_min=0.5` (`Class_DashBot.py:997`); con la mediana en 0,43 ahora sí filtra.
 - `AppTest/run_sync_edgar_funds.py` (local, sin versionar) quedó sin `account` y falla; duplica el paso `padron` de
   `AppTest/run_sync_13f_cli.py`.
