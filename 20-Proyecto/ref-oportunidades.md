@@ -55,12 +55,14 @@ clases de $27 y $46 que igual llegaban al Telegram.
 | Umbral | Se aplica a | Dónde |
 |---|---|---|
 | `min_roi` | cada **lote** (calidad intrínseca) | `lotesGain()` / filtro previo |
-| `min_ganancia` | cada **clase** (es la orden que paga comisión) | `csv_OptionSales_write`, `readCSV_sell`, `get_top_sell` |
+| `min_ganancia` | cada **clase** (es la orden que paga comisión) | `csv_OptionSales_write`, `readCSV_sell`, `get_top_sell`; el símbolo en el contexto de `Agente_ClaudeIA` |
 
 - Fuente única: `DataHub.gains_config(vehiculo, "gains_oportunidades")` — umbrales **por
   vehículo** desde `sesion.parameters`, con fallback a los globales `MinProfit`/`MaxRoi`.
-  Hoy: Stock y Crypto en `{"min_roi": 0.09, "min_ganancia": 90}`; BotCrypto sin bloque (usa
-  los globales).
+  Hoy (2026-12-23): Stock `{"min_roi": 0.09, "min_ganancia": 90}`, Crypto `{"min_roi": 0.2,
+  "min_ganancia": 150}`; SANT.ARS y BotCrypto sin bloque (usan los globales, `MinProfit` 90).
+- **El piso se compara en un solo lugar:** `DataHub.supera_piso_venta(profit, item)` divide la
+  ganancia por el `factor` y la compara con el `min_ganancia` del vehículo del ítem.
 - Sobre el símbolo queda solo un pre-filtro barato: si el símbolo entero no llega al piso,
   ninguna de sus clases puede llegar.
 - `readCSV_sell` dejó de hacer **fail-open** — devolvía el DataFrame completo sin filtrar
@@ -76,6 +78,12 @@ clases de $27 y $46 que igual llegaban al Telegram.
 - ⚠️ `readCSV_sell` y `get_top_sell` comparan el `Profit` del CSV contra el piso **sin convertir**.
   Hoy no afecta porque el origen ya filtró, pero el CSV no lleva columna de divisa: arreglarlos de
   verdad implica agregarla y tocar el contrato con el modelo y con `Class_AsesorIA`.
+- **El contexto de `Agente_ClaudeIA` usa las mismas ventas y el mismo piso (2026-12-23).**
+  `_armar_contexto_ia` leía `DataHub.info` directo: sin piso (solo `profit > 0`), sin convertir y
+  sin deduplicar. Del 2026-12-16 al 2026-12-22 propuso cada día vender Superfondo Renta Variable
+  (Santander) con montos de 325.594 a 610.339 **pesos**, con una ganancia de unos 40 USD. Ahora
+  sale de `get_info_symbols_gain()`, filtra con `supera_piso_venta` y le pasa a Claude la ganancia
+  y el importe en USD. En Stock deja de mostrar a la IA las ventas de menos de 90 USD.
 
 ### Gate de calendario — no se notifica un vehículo que hoy no opera (2026-08-22)
 
@@ -460,6 +468,7 @@ quedaron; el ALTER del `tag` se aplicó el 2026-12-23.
 ## Historial
 | Versión | Fecha | Cambio |
 |---------|-------|--------|
+| 2.9 | 2026-12-23 | `supera_piso_venta` único; el contexto de `Agente_ClaudeIA` filtra con el piso del vehículo y recibe las ventas en USD |
 | 2.8 | 2026-12-22 | El descarte en capa 3 deja rastro en `symbol_decision_history` cuando no hay oportunidad en BD |
 | 2.7 | 2026-12-19 | Una fila por activo en el CSV de sell (deduplicación por `id()`, grafía del libro); el piso `min_ganancia` se compara con el profit convertido por `factor` |
 | 2.6 | 2026-12-02 | Barrido del sell de posiciones vendidas (`a6d245d`, RELX); confianza Buy = P(buy) (`0f1cb89`); § 6 corregido al camino real del botón Entrenar |

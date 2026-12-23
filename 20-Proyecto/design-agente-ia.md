@@ -350,7 +350,7 @@ Sub-tab en `System` → `IA Trace`.
 | 5 | Rebalanceo — diversificación (sector/región/activos) | `DataHub.manager_buysell` | `_rebalanceo_txt()` |
 | 6 | Ranking rebalanceo (top 5) | `DataHub.rebalanceo["Stock"]["ranking"]` | `_ranking_txt()` |
 | 7 | Oportunidades BUY del sistema | `DataHub.info[symbol]` | `_oport_buy_txt()` |
-| 8 | Oportunidades SELL del sistema | `DataHub.info[symbol]` | `_oport_sell_txt()` |
+| 8 | Oportunidades SELL del sistema, en USD y sobre el piso `gains_oportunidades` del vehículo (desde 2026-12-23) | `DataHub.get_info_symbols_gain()` + `DataHub.supera_piso_venta()` | `_oport_sell_txt()` |
 | 9 | Candidatos externos: ex-cartera sin marca de no reingreso, consenso ≥ gate (desde 2026-11-23, `plan-valoracion.md` § 5b) | `IaTrace.select_candidatos_ia()` | `_candidatos_txt()` |
 | 10 | Contexto FCI (cartera BBVA/Santander) | `DiariaCNV()` | `_fci_contexto_txt()` |
 | 11 | Rotación FCI sugerida (RV→RF misma entidad) | `DiariaCNV()` | `_fci_rotacion_txt()` |
