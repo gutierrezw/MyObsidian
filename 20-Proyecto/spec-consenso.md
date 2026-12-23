@@ -339,10 +339,15 @@ fund_holdings (13F) — STK positions
 > La presencia se mide en `fund_holdings`, no en la columna `operation`.
 >
 > ~~Ventanas de calendario (Q_ant: Aug–Dec, Q_act: Jan+) y la última fila de cada fondo~~ **Reemplazado el
-> 2026-12-22:** CIG contaba 250 fondos, 50 de ellos ya salidos o sin 13F desde enero. Con la regla nueva da
-> 200, con 21 nuevos y 20 salidas; WhaleWisdom da 210, 23 y 19 (no cuenta los mismos fondos que nuestro
-> padrón). El mismo día `parse_13f_xml` pasó a sumar los renglones de un cusip: BlackRock declaraba
-> 24,8 M de acciones de CIG en 7 renglones y se guardaban 201.
+> 2026-12-22:** CIG contaba 250 fondos, 50 de ellos ya salidos o sin 13F desde enero. El mismo día
+> `parse_13f_xml` pasó a sumar los renglones de un cusip (BlackRock declaraba 24,8 M de acciones de CIG en 7
+> renglones y se guardaban 201), el padrón EDGAR pasó a leer los 4 últimos trimestres y `sync_fund_filings` a
+> bajar también los fondos sin ningún filing (533, entre ellos las entidades nuevas de Vanguard). Con todo
+> recargado, CIG da 210 fondos, 21 nuevos y 20 salidas; WhaleWisdom da 210, 23 y 19.
+>
+> **Un cusip aprendido entra con su historia (desde el 2026-12-22):** cuando `sync_13f_holdings` aprende un
+> cusip, `registros_historia_13f` relee los XML en disco antes de cargar la corrida, unos 20 minutos. Hasta ese
+> día se cargaba a mano y quedaban símbolos sin historia: 117 en una sola corrida.
 
 ---
 
