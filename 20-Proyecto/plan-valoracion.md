@@ -328,7 +328,9 @@ llaman: `sync_dividend_status_screener` (#1), `rendimiento_dividends` (#2), el `
 gráfico (#4), que recibe el resultado en `asset["valoracion"]`.
 
 - **El precio es el último cierre del historial**, no el `lastPrice` de la fila: la serie y el año en curso salen
-  de la misma descarga.
+  de la misma descarga. Es el último cierre **con precio**: Yahoo puede mandar la fila del día con el cierre vacío.
+  Hasta el 2026-12-23 se tomaba la última fila tal cual, y con ella el año en curso quedaba sin rendimiento y la
+  valoración sin método: el gráfico de UL salió sin el año en curso, sin la banda y sin el literal.
 - **`categoria` `None` conserva la vigente**, igual que una descarga vacía. Pasa con traza corta (menos de 3 años
   completos) o dividendo incoherente. Solo un símbolo sin categoría toma la de default.
 - **`trailingAnnualDividendRate` solo decide si paga.** Con 0, la ex-cartera escribe `N` y la cartera devuelve `X`,
