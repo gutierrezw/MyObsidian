@@ -312,8 +312,13 @@ del plan de la regla del 13F (`10-Memoria/state-13f.md`).
 - **Los fondos sin 13F cargado no cuentan.** Si al fondo le falta el 13F de uno de los dos trimestres, no se sabe si
   entró o salió: va a "Sin 13F ant" o "Sin 13F". La presencia se mide en `fund_holdings` (cualquier símbolo), no en
   `fund_filings`.
-- **Buy% y Sell% con dos reglas.** "hoy" cuenta la operación guardada, como `market`: (NEW + BUY) / fondos y
-  SELL / fondos. "corr" es la corregida: (Entran + Suben) y (Bajan + Salen) sobre la suma de las cinco categorías.
+- **Buy% y Sell% corr, la misma regla de `market`:** (Entran + Suben) y (Bajan + Salen) sobre la suma de las cinco
+  categorías. Hasta el 2026-12-24 la tabla traía también "hoy", la operación guardada ((NEW + BUY) / fondos y
+  SELL / fondos). Se quitó junto con la lectura de `operation`: desde el 2026-12-22 `market` usa la corregida y la
+  columna ya no comparaba contra nada vigente.
+- **El gráfico, a la derecha de las dos primeras tablas,** pone Buy% y Sell% corr (eje izquierdo, 0 a 100%) contra
+  la cantidad de fondos en barras (eje derecho), en los últimos 8 trimestres. Sirve para ver de un vistazo si el
+  símbolo gana o pierde interés institucional. Una línea punteada marca el trimestre elegido en la tabla.
 - **Elegir un trimestre lista los fondos que se movieron**, con las acciones de antes y de ahora. Los que mantienen
   no se listan.
 - **Empresa por foto semanal**, de `valoracion_historia` (`load_radar` con `columnas`). Las columnas nuevas del 13F
@@ -329,7 +334,7 @@ Medido en PSEC:
 | 13F Inst en `market` | 313 |
 | Fondos en 2026-T4 | 211 |
 | Fondos en 2026-T2 | 105, con 115 "Sin 13F": el hueco de carga de ese trimestre |
-| Buy% de 2026-T1 | 65,5% con la regla de hoy y 32,8% con la corregida |
+| Buy% de 2026-T1 | 65,5% con la regla de hoy (la anterior al 2026-12-22) y 32,8% con la corregida |
 
 ### Quién recibe Señal y quién puede ser candidato (2026-11-23)
 
