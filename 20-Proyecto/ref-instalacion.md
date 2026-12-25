@@ -189,6 +189,14 @@ Pendiente activar (cuando se configuren MCPs en VS Code):
 REPORTE SEMANAL MYSQL AUTOMATIZADO
 ==================================================================================
 
+Que es:
+	Revision semanal de la salud del schema bdinv (full scans, indices sin uso, tablas
+	grandes, buffer pool). La hace server-api con lib/schemaHealth.js y deja cada hallazgo
+	en la tabla reportes_historial. Se ve en el Report Center:
+	https://api-main.wildaga.com/reports/schema_health
+	NO envia email. Detalle, umbrales y como saber si corrio:
+	50-Infraestructura/Reporte-Semanal-MySQL.md y design-schema-monitor.md
+
 Por qué es local (no Cowork cloud):
 	El sandbox de Cowork es un contenedor Linux aislado en la nube, sin ruta de red
 	hacia este PC. Confirmado con curl -> "Connection refused" a localhost:8050.
@@ -196,34 +204,20 @@ Por qué es local (no Cowork cloud):
 	(quedó en estado enabled:false) y reemplazada por Task Scheduler local,
 	igual que "Wildaga Backup".
 
-Ubicacion del script:
-	C:\Users\InversionesWildaga\Documents\MyNode\mysql-weekly-report\report.js
-
-Que hace:
-	1. Conecta DIRECTO a MySQL (mysql2/promise) usando credenciales de
-	   Documents\Claude-Cowork-Scripts\mysql_config.json (bloque "db")
-	   — no depende de que server-api esté corriendo.
-	2. Construye HTML con: tablas por tamaño, índices sin uso, queries con full scan, buffer pool
-	3. Guarda la salida en .\output\reporte-YYYYMMDD.html y .\output\reporte_ultimo.html
-	   (NO envía email — solo deja el documento para revisión manual)
-	4. Si algo falla, escribe el error en .\output\ y registra log en .\logs\
-
-Endpoint /db/diagnostics en server-api (routes/db.js):
-	Se agregó igual (solo lectura, mismas queries, no usa ALLOWED_TABLES), queda disponible
-	para consultas remotas vía HTTP si en el futuro se necesita, pero el script local
-	report.js NO lo usa — va directo a MySQL porque corren en el mismo equipo.
-
 Programacion automatica (Task Scheduler):
 	Nombre tarea: "Reporte Semanal MySQL"
 	Frecuencia: Semanal, Lunes
 	Hora: 08:00
-	Comando: node C:\Users\InversionesWildaga\Documents\MyNode\mysql-weekly-report\report.js
+	Comando: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Users\InversionesWildaga\Documents\MyNode\server-api\scripts\trigger-schema-health.ps1"
+	Requiere server-api arriba (PM2): el .ps1 llama POST /internal/reports/schema_health/run
 
 Comandos utiles:
-	-- Probar manualmente
-	cd C:\Users\InversionesWildaga\Documents\MyNode\mysql-weekly-report
-	node report.js
+	-- Correrlo a mano
+	powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Users\InversionesWildaga\Documents\MyNode\server-api\scripts\trigger-schema-health.ps1"
 
-	-- Ver logs
-	type C:\Users\InversionesWildaga\Documents\MyNode\mysql-weekly-report\logs\report-YYYYMMDD.log
+	-- Ver estado de la tarea
+	schtasks /query /tn "Reporte Semanal MySQL" /fo LIST /v
+
+Nota: hasta el 2026-07-12 la tarea corria MyNode\mysql-weekly-report\report.js, que
+generaba un HTML suelto. Quedo retirado; la carpeta sigue en MyNode sin uso.
 
