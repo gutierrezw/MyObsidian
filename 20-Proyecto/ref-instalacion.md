@@ -19,6 +19,16 @@ Software base:
 	git: https://git-scm.com/downloads/win
 	clientportal.gw:  https://www.interactivebrokers.com/es/trading/ib-api.php
 
+MySQL — configuración del servidor (my.ini):
+	Archivo: C:\ProgramData\MySQL\MySQL Server 8.0\my.ini, editado como Administrador, sección [mysqld].
+	Los dos valores que corren en producción (slow-query-log=1 ya viene del instalador):
+		innodb_buffer_pool_size=2G
+		long_query_time=1
+	Reiniciar el servicio MySQL80 (services.msc) y verificar:
+		SHOW VARIABLES LIKE 'innodb_buffer_pool_size';   -- 2147483648
+	El buffer pool lo informa schemaHealth.js (server-api) en el reporte semanal.
+	Venía de SETUP_CLAUDE.md (AppOO), borrado el 2026-12-25: era una guía para Claude Desktop, ya vieja.
+
 Node.js — uso en el proyecto:
 	Node se usa exclusivamente para server-api: proxy HTTP autenticado sobre MySQL,
 	bridge TradingView (Fase 2), y MCP server para el agente autónomo (Fase 3).
