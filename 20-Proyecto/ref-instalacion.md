@@ -150,12 +150,13 @@ Ubicacion del script:
 
 Destino:
 	Google Drive: G:\Mi unidad\Backup\
-		dumps\YYYYMMDD\       <- dump MySQL diario
-		ebook\YYYYMMDD\       <- libros electronicos
-		Inversiones\YYYYMMDD\ <- carpeta inversiones
+		dumps\bdinv_YYYYMMDD.sql <- dump MySQL diario
+		ebook\                   <- libros electronicos, solo lo nuevo
+		Inversiones\             <- carpeta inversiones, solo lo nuevo
 
 Retencion:
-	15 dias - rotacion automatica de carpetas antiguas
+	5 dumps; los rota monitor-drive (Apps Script, 8 a 9) sin pasar por la papelera de Drive.
+	Detalle y motivo: 50-Infraestructura/Backup-Diario-MySQL.md
 
 Base de datos respaldada:
 	MySQL local - base: bdinv
@@ -176,8 +177,8 @@ Comandos utiles:
 	-- Forzar ejecucion manual
 	schtasks /run /tn "Wildaga Backup"
 
-	-- Ver log del dia
-	type C:\Users\InversionesWildaga\Documents\backup_YYYYMMDD.log
+	-- Ver el log de la ultima corrida (cada corrida lo pisa)
+	type C:\Users\InversionesWildaga\Documents\backup_diario.log
 
 Pendiente activar (cuando se configuren MCPs en VS Code):
 	Descomentar seccion MCP en backup_diario.bat
