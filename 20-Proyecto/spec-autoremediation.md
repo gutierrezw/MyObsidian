@@ -152,8 +152,10 @@ dueños del dominio: la de métricas en `metricas_codigo.py` y la del log en `fa
 
 `registrar_fallos()` devuelve `resultado` (`sin_fallos` si no hay nada nuevo, `ok` o `error_bd`), `archivos`,
 `registros` (los ERROR y CRITICAL leídos), y `tipos` y `ocurrencias`, lo sumado en esa corrida. El agente lo deja en
-`agentes.log` (logger `Agente.Infra`), a ERROR si es `error_bd`. A mano, desde `AppOO/`: `python fallos_log.py`, con
-`--sin-guardar` para ver los tipos de los logs sin escribir y `--carpeta` para leer otra carpeta de logs.
+`agentes.log` (logger `Agente.Infra`), a ERROR si es `error_bd`. A mano, desde `AppOO/`:
+`python fallos_log.py --carpeta ../../deploy/logs`, con `--sin-guardar` para ver los tipos sin escribir. El
+`--carpeta` hace falta porque la app toma la carpeta de logs de `APPOO_TMP` (`.vscode/launch.json`), que la terminal
+no tiene: sin él busca `AppOO/logs`, que no existe.
 
 No hay `Agente_MetricasBD` acá — desempeño de BD no es un fallo de AppOO, es infraestructura y vive aparte en [[design-schema-monitor]].
 
