@@ -74,6 +74,28 @@ se cierren el 18 y el 19 ([[spec-autoremediation]] § 3).
 - Cada corrida deja una fila en su planilla de estadísticas, que lee el tablero del 123.
 - No se hizo lo que pedía el ítem de clasificar y etiquetar con las tools de Gmail de Claude Desktop.
 
+**BrowserFCI — el login de BBVA se verifica y la descarga es una por día** (MyPython `c8e5298`). Bloqueado desde
+el **2026-12-25 09:45:57**, sin datos perdidos: el 25 ya había bajado a las 08:44 y el agente no corre el fin de
+semana.
+- **La causa:** el agente es horario y la franja dura 90 minutos, así que corría dos veces por día cuando la primera
+  caía antes de las 9 (el 24 y el 25). En la segunda del 25, BBVA no completó el login: el historial del navegador
+  del bot muestra que volvió a la página pública sin llegar a la posición global. Como `_bbva_login()` no lo
+  verificaba, el error salió 30 s después en el selector de la tarjeta, que había andado una hora antes, y el
+  bloqueo apagó también Santander.
+- **Login:** `_bbva_login()` espera la posición global (`#/globalposition`). Si no llega, el motivo del bloqueo dice
+  "login no completado" y el título de la página donde quedó. Cierra el punto (a) del v7.6.
+- **Una descarga por día:** `sync_fci_browser()` anota el día en `tmp/browser_fci_descarga.json` cuando bajaron
+  todos los bancos con credenciales, y las corridas siguientes de ese día no abren el navegador. Una corrida
+  parcial no lo anota: se reintenta al liberar el bloqueo. "Forzar ejecución" baja igual.
+- **Por qué no se pasó el agente a 24 h:** con la guarda horaria adentro, una corrida fuera de la franja sellaría el
+  turno sin bajar; con `ventana=`, el rescate `_overdue` lo haría correr de noche.
+- **Las ocurrencias en `fallos`** (46 al diagnosticar) son la línea "BLOQUEADO desde" de cada hora: un solo
+  bloqueo, no 46 fallos.
+- `date` no estaba importado en `Class_FondosInversion.py`: sin filas en booktrading, `sync_fci_browser()` fallaba
+  con NameError.
+- **Falta medir** la corrida del lunes 2026-12-28, después de liberar con "🔓 Liberar bloqueo FCI": una sola línea
+  `procesados=['BBVA', 'SANT']` en `agentes.log`. Siguen abiertos los puntos (b), (c) y (d) del v7.6.
+
 ### v7.9 — 2026-12-25
 
 **#71 — Ejecución de operaciones FCI con BrowserFCI — CERRADO sin hacer.** El usuario lo cerró porque por ahora no
@@ -206,7 +228,8 @@ arreglos de código sin decisión pendiente, y se hacen cuando se vuelva a tocar
 
 - **(a) `_bbva_login()` no verifica que el login haya funcionado.** `_fill_shadow()` devuelve bool y se ignora, el
   click va con `force=True` y `_wait_nav()` no mira la URL resultante; un login rechazado se propaga y muere 30 s
-  después en otro punto, con otro nombre — que es exactamente lo que pasó con Santander.
+  después en otro punto, con otro nombre — que es exactamente lo que pasó con Santander. **Cerrado el 2026-12-27**
+  (v8.0): espera la posición global y, si no llega, el motivo del bloqueo dice dónde quedó.
 - **(b) BBVA no saca screenshot al fallar.** `_bbva_async()` no tiene el `except` con `page.screenshot()` que
   Santander sí tiene dentro del `async with`. Sin la foto, los tres selectores obsoletos habrían seguido invisibles.
 - **(c) El bloqueo es global para los dos bancos.** `download_bbva()` y `download_santander()` leen el mismo
