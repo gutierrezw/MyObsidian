@@ -43,9 +43,13 @@ La actividad git (commits del período) ya no se guarda: se vuelve a sacar de gi
   `handle_exception_*` se pegan al registro que los abre.
 - **La firma agrupa el mismo fallo:** el mensaje con los hexadecimales de 16 o más caracteres en `<hex>`, los dígitos
   en `#` y los blancos colapsados. Así la cuenta, el monto o el puerto no lo parten en varios. La **huella** es el
-  sha1 de `módulo|nivel|firma` e identifica el fallo entre días.
-- **Una fila por día y huella.** Cada corrida relee todos los logs y guarda el máximo entre lo contado y lo guardado:
-  volver a correr no duplica, y un día cuyo log ya rotó conserva lo contado.
+  sha1 de `módulo|nivel|firma` e identifica el tipo de fallo.
+- **Una fila por tipo de fallo (huella), sin importar el día:** primera vez, última vez y veces. Lo decidió el
+  usuario el 2026-12-27, antes de crear la tabla: un fallo que se repite una semana es un registro, no siete. Lo que
+  se pierde es ver si un fallo crece de un día a otro.
+- **Cada corrida suma solo lo nuevo:** cuenta los registros posteriores a la `ultima_vez` guardada de ese tipo, con
+  milisegundos. Volver a correr no duplica, y un log que rotó o se borró no baja lo contado. Lo que el log común
+  tenía sin leer cuando se borró al arrancar la app se pierde. Si no puede leer lo guardado, no escribe.
 - **Cada 6 h, no diario:** el log común se borra al arrancar la app en un día de la otra paridad
   (`handled_CacheLogger_name()`), y con una lectura por día ese log se perdería entero.
 - **El ruido conocido no se descarta:** la firma lo junta en una sola fila (las 507 pérdidas de sesión SSO de IB de
@@ -54,7 +58,8 @@ La actividad git (commits del período) ya no se guarda: se vuelve a sacar de gi
 - La clasificación por tipo (bug de atributo, red, orden, socket, agente) no se hace: la firma y el módulo alcanzan
   para leerlo, y un tipo asignado por regla se desactualiza con cada mensaje nuevo.
 
-Prueba del 2026-12-27 sobre los logs del deploy, sin guardar: 4 archivos, 661 registros, 36 firmas, 51 filas.
+Prueba del 2026-12-27 sobre los logs del deploy, sin guardar: 4 archivos, 668 registros, 36 tipos de fallo. Con la
+marca en la última vez de cada tipo, la segunda lectura no suma nada.
 
 ---
 
@@ -64,11 +69,11 @@ Prueba del 2026-12-27 sobre los logs del deploy, sin guardar: 4 archivos, 661 re
 - **Fallos:** desde el 2026-12-27, en el tablero [Procesos programados](https://claude.ai/artifact/QmH4huyUKyuSre7aNr1hRY)
   (BACKLOG 123), no en el System. Lo decidió el usuario al cerrar el 22: se ve desde Claude junto a los otros
   procesos, sin la app abierta. Lo lee la tool `get_procesos` de server-api (`lib/procesos.js`, `estadoFallos`).
-  - Tarjeta "Fallos de AppOO": última lectura del agente, firmas de los últimos 7 días y nuevas en 24 h.
-  - Tabla: nivel, módulo, firma, veces, días, última vez y si es nueva. Las nuevas van primero.
+  - Tarjeta "Fallos de AppOO": última lectura del agente, tipos vistos en los últimos 7 días y nuevos en 24 h.
+  - Tabla: nivel, módulo, firma, veces (total desde la primera vez), primera vez, última vez y si es nuevo. Los
+    nuevos van primero.
   - **Alertas:** el agente no corre hace más de 13 h (dos turnos de 6 h y una hora de margen), la tabla no se puede leer,
-    un CRITICAL nuevo o firmas de ERROR nuevas en 24 h. "Nueva" es la huella cuya primera vez en toda la tabla es de
-    las últimas 24 h.
+    un CRITICAL nuevo o tipos de ERROR nuevos en 24 h. "Nuevo" es el tipo cuya primera vez es de las últimas 24 h.
   - **Sale solo la firma.** La consulta no lee `mensaje`, que puede traer la cuenta de IB.
 
 ---
@@ -77,38 +82,41 @@ Prueba del 2026-12-27 sobre los logs del deploy, sin guardar: 4 archivos, 661 re
 
 ### Tabla `fallos`
 
-DDL entregado el 2026-12-27; la crea el usuario.
+DDL entregado el 2026-12-27, una fila por tipo de fallo; la crea el usuario.
 
 ```sql
 CREATE TABLE fallos (
   id INT NOT NULL AUTO_INCREMENT,
-  fecha DATE NOT NULL COMMENT 'día del log en que ocurrió',
-  huella CHAR(40) NOT NULL COMMENT 'sha1 de modulo|nivel|firma: identifica el mismo fallo entre días',
+  huella CHAR(40) NOT NULL COMMENT 'sha1 de modulo|nivel|firma: identifica el tipo de fallo',
   modulo VARCHAR(60) NOT NULL COMMENT 'nombre del logger',
   nivel ENUM('ERROR','CRITICAL') NOT NULL,
   firma VARCHAR(500) NOT NULL COMMENT 'mensaje normalizado (dígitos #, hex <hex>); lo único que sale por el MCP',
-  mensaje TEXT COMMENT 'ejemplo crudo recortado a 2000; puede traer la cuenta de IB; no sale de la BD',
-  ocurrencias BIGINT NOT NULL COMMENT 'piso: el máximo contado en una lectura; el log común se borra al arrancar la app',
-  primera_vez DATETIME NOT NULL,
-  ultima_vez DATETIME NOT NULL,
+  mensaje TEXT COMMENT 'último ejemplo crudo recortado a 2000; puede traer la cuenta de IB; no sale de la BD',
+  ocurrencias BIGINT NOT NULL COMMENT 'veces desde primera_vez; cada corrida suma solo lo posterior a ultima_vez',
+  primera_vez DATETIME(3) NOT NULL,
+  ultima_vez DATETIME(3) NOT NULL COMMENT 'con milisegundos: es la marca hasta donde se contó',
   PRIMARY KEY (id),
-  UNIQUE KEY uq_fallos_fecha_huella (fecha, huella),
-  KEY idx_fallos_huella (huella)
+  UNIQUE KEY uq_fallos_huella (huella)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-  COMMENT='ERROR y CRITICAL de los logs de AppOO por día y firma; lo escribe Agente_FallosLog cada 6 h';
+  COMMENT='Tipos de fallo (ERROR y CRITICAL) de los logs de AppOO; lo escribe Agente_FallosLog cada 6 h';
 ```
 
-Escribe `BDsystem.upsert_fallos` (`Modulos_Mysql.py`), con `ON DUPLICATE KEY UPDATE` sobre la clave única:
-`ocurrencias` y `ultima_vez` con `GREATEST`, `primera_vez` con `LEAST`. Lee solo `estadoFallos` de server-api.
+Escribe `BDsystem.upsert_fallos` (`Modulos_Mysql.py`) con `ON DUPLICATE KEY UPDATE` sobre `huella`: suma
+`ocurrencias` y cambia `mensaje` solo si lo enviado empieza después de la `ultima_vez` guardada, y recién después
+mueve `primera_vez` (`LEAST`) y `ultima_vez` (`GREATEST`). El orden importa: MySQL evalúa las asignaciones de
+izquierda a derecha, y así dos corridas sobre los mismos registros no suman dos veces. La marca de cada tipo la lee
+`BDsystem.select_fallos_ultima_vez`. Fuera de la app, solo lee la tabla `estadoFallos` de server-api.
 
 Cambios contra el diseño original:
 - **Sin `WARNING`:** es el nivel en que los agentes informan su resultado (§ 2).
 - **Sin `tipo`:** la clasificación por regla no se hace (§ 2).
-- **Sin `resuelto`:** un fallo que deja de pasar deja de tener filas nuevas, y el tablero mira 7 días. Marcarlo a
+- **Sin `resuelto`:** un fallo que deja de pasar deja de mover su `ultima_vez`, y el tablero mira 7 días. Marcarlo a
   mano pide una UI que escriba en la BD.
 - **`huella` y `firma` nuevas:** sin ellas el mismo fallo es una fila distinta por cada cuenta, monto o puerto.
-- **`ocurrencias` es un piso, no un conteo exacto:** si el log común se borra entre dos corridas, lo escrito después
-  de la última lectura se pierde.
+- **Sin `fecha` (2026-12-27):** el primer DDL entregado ese día era una fila por día y huella, con `ocurrencias` como
+  piso. El usuario lo cambió antes de crear la tabla a una fila por tipo (§ 2). Desde entonces `ocurrencias` es un
+  conteo exacto, salvo lo que el log común tenía sin leer al borrarse o dos corridas a la vez sobre registros
+  distintos.
 
 ### Tabla `app_metrics` — creada el 2026-11-29
 
@@ -142,10 +150,10 @@ para la pestaña Código, o con `antes_de` y `limite=1` la base del delta. Cada 
 Son coordinadores puros y viven en `Class_AgentManager.py`, porque son infraestructura. La lógica va en los módulos
 dueños del dominio: la de métricas en `metricas_codigo.py` y la del log en `fallos_log.py`.
 
-`registrar_fallos()` devuelve `resultado` (`sin_fallos`, `ok` o `error_bd`), `archivos`, `registros`, `filas` y,
-si hubo filas, `dias`. El agente lo deja en `agentes.log` (logger `Agente.Infra`), a ERROR si es `error_bd`.
-A mano, desde `AppOO/`: `python fallos_log.py`, con `--sin-guardar` para ver las firmas sin escribir y `--carpeta`
-para leer otra carpeta de logs.
+`registrar_fallos()` devuelve `resultado` (`sin_fallos` si no hay nada nuevo, `ok` o `error_bd`), `archivos`,
+`registros` (los ERROR y CRITICAL leídos), y `tipos` y `ocurrencias`, lo sumado en esa corrida. El agente lo deja en
+`agentes.log` (logger `Agente.Infra`), a ERROR si es `error_bd`. A mano, desde `AppOO/`: `python fallos_log.py`, con
+`--sin-guardar` para ver los tipos de los logs sin escribir y `--carpeta` para leer otra carpeta de logs.
 
 No hay `Agente_MetricasBD` acá — desempeño de BD no es un fallo de AppOO, es infraestructura y vive aparte en [[design-schema-monitor]].
 
