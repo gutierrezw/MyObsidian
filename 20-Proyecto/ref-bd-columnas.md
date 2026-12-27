@@ -36,7 +36,7 @@ status: activo
 | symbol_decision_history | `dedup_key` | Parte estable de la decisión. **NULL = evento único, nunca se agrupa** (creada 2026-08-31) |
 | incidencias | `dedup_key` / `veces` / `primera_vez` | Mismo mecanismo que `symbol_decision_history`, aplicado a las alertas. **`leida` es el borde del grupo** (creadas 2026-09-06) |
 | incidencias | `notificado` | Último envío real a Telegram — el reloj de `renotify`, **independiente de la agrupación**: la fila sigue siendo una. **NULL = silencio infinito → notifica** (creada 2026-11-04) |
-| fallos | `huella` / `firma` / `mensaje` / `ocurrencias` | Un ERROR o CRITICAL de los logs de AppOO por día y firma. `firma` es el mensaje con dígitos en `#` y hexadecimales largos en `<hex>`, **lo único que sale por el MCP**; `huella` es el sha1 de `modulo\|nivel\|firma` y une el mismo fallo entre días. `mensaje` es un ejemplo crudo que **puede traer la cuenta de IB y no sale de la BD**. `ocurrencias` es un **piso**: el log común se borra al arrancar la app (DDL entregado 2026-12-27) |
+| fallos | `huella` / `firma` / `mensaje` / `ocurrencias` | Un tipo de fallo (ERROR o CRITICAL) de los logs de AppOO, una fila sin importar el día. `firma` es el mensaje con dígitos en `#` y hexadecimales largos en `<hex>`, **lo único que sale por el MCP**; `huella` es el sha1 de `modulo\|nivel\|firma` y es la clave única. `mensaje` es el último ejemplo crudo, que **puede traer la cuenta de IB y no sale de la BD**. `ocurrencias` son las veces desde `primera_vez`: cada corrida suma solo lo posterior a `ultima_vez` (DDL entregado 2026-12-27) |
 | fin_categories | `expense_class` | Clase del gasto: `fixed` + `variable` = costo de vida base del número de libertad financiera, `extraordinary` se promedia aparte. **NULL si la categoría no es gasto** (creada 2026-09-13) |
 | fin_transactions | `billing_date` | Cierre del resumen que cobra la fila. Los KPIs agrupan por `COALESCE(billing_date, date)`, nunca por `date` sola. **NULL = la fecha del movimiento ya es la del cobro** (creada 2026-09-16) |
 | fin_accounts | `tracked_since` | Desde cuándo la cuenta cuenta en el histórico de Finanzas: antes de esa fecha un mes vacío no es hueco de carga. **Default 2026-01-01 = piso del módulo**, no la apertura de la cuenta (creada 2026-09-16) |
@@ -424,20 +424,25 @@ esa objeción desaparece — FIRY había abierto **41 filas** entre el 22-09 y e
 ~1 vez por día, todas el mismo hecho.
 
 
-## `fallos` — un fallo por día y firma (2026-12-27)
+## `fallos` — una fila por tipo de fallo (2026-12-27)
 
 **La firma es la `dedup_key` de un log**, que nadie arma a mano: el mismo fallo trae cada vez otra cuenta, otro
-monto u otro puerto. En la prueba sobre los logs del deploy, 661 registros quedaron en 36 firmas, y las 507 pérdidas
-de sesión SSO de IB son una sola.
+monto u otro puerto. En la prueba sobre los logs del deploy, 668 registros quedaron en 36 tipos, y las pérdidas de
+sesión SSO de IB son uno solo.
+
+**Un tipo es una fila, sin importar el día.** Lo decidió el usuario el 2026-12-27, antes de crear la tabla: un fallo
+que se repite una semana queda con su primera vez, su última vez y las veces, no con siete filas. El primer DDL de
+ese día era una fila por día y huella; no llegó a crearse. Lo que no se guarda es la tendencia por día.
 
 **`mensaje` nunca sale de la BD.** Es el texto crudo y puede traer la cuenta de IB. `estadoFallos`
 (`server-api/lib/procesos.js`) no lo selecciona, así que no llega ni al MCP ni al tablero: el repo de MyNode es
 público y el tablero se lee desde Claude.
 
-**`ocurrencias` es un piso, y por eso el upsert toma el máximo.** Cada corrida de `Agente_FallosLog` relee todos los
-logs: sumar duplicaría. Con `GREATEST` volver a correr no cambia nada y un día cuyo log ya rotó conserva lo contado.
-Lo que se pierde es lo escrito entre la última lectura y el borrado del log común al arrancar la app; por eso el
-agente corre cada 6 h.
+**`ultima_vez` es la marca hasta donde se contó, y por eso lleva milisegundos.** Cada corrida de
+`Agente_FallosLog` relee todos los logs pero suma solo los registros posteriores a la `ultima_vez` guardada de su
+tipo: volver a correr no duplica, y un log que rotó no baja lo contado. El upsert suma solo si lo enviado empieza
+después de la `ultima_vez` guardada, y la mueve recién después. Lo que se pierde es lo escrito entre la última
+lectura y el borrado del log común al arrancar la app; por eso el agente corre cada 6 h.
 
 Diseño, alertas y lo que no se guarda (`WARNING`, `tipo`, `resuelto`): [[spec-autoremediation]].
 

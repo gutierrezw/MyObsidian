@@ -52,10 +52,10 @@ La actividad git (commits del período) ya no se guarda: se vuelve a sacar de gi
   tenía sin leer cuando se borró al arrancar la app se pierde. Si no puede leer lo guardado, no escribe.
 - **Cada 6 h, no diario:** el log común se borra al arrancar la app en un día de la otra paridad
   (`handled_CacheLogger_name()`), y con una lectura por día ese log se perdería entero.
-- **El ruido conocido no se descarta:** la firma lo junta en una sola fila (las 507 pérdidas de sesión SSO de IB de
+- **El ruido conocido no se descarta:** la firma lo junta en una sola fila (las 513 pérdidas de sesión SSO de IB de
   la prueba del 2026-12-27 son una). `_NO_ES_FALLO` es solo para lo que se loguea a ERROR o CRITICAL sin ser un
   fallo: hoy, la línea "AgentesIA — schedule al arrancar" (`Class_DashBot.py`).
-- La clasificación por tipo (bug de atributo, red, orden, socket, agente) no se hace: la firma y el módulo alcanzan
+- La clasificación por categoría (bug de atributo, red, orden, socket, agente) no se hace: la firma y el módulo alcanzan
   para leerlo, y un tipo asignado por regla se desactualiza con cada mensaje nuevo.
 
 Prueba del 2026-12-27 sobre los logs del deploy, sin guardar: 4 archivos, 668 registros, 36 tipos de fallo. Con la
