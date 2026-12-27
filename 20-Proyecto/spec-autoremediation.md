@@ -82,7 +82,7 @@ marca en la última vez de cada tipo, la segunda lectura no suma nada.
 
 ### Tabla `fallos`
 
-DDL entregado el 2026-12-27, una fila por tipo de fallo; la crea el usuario.
+Una fila por tipo de fallo. La creó el usuario el 2026-12-27 con este DDL (BACKLOG 18, cerrado).
 
 ```sql
 CREATE TABLE fallos (
@@ -165,8 +165,8 @@ No hay `Agente_MetricasBD` acá — desempeño de BD no es un fallo de AppOO, es
 
 | Fase | Tarea | Prioridad |
 |------|-------|-----------|
-| **1** | Definir BD: tablas `fallos`, `app_metrics` (`app_metrics` creada el 2026-11-29; DDL de `fallos` entregado el 2026-12-27) | Alta |
-| **2** | Crear agentes: `Agente_FallosLog` + `Agente_MetricasCodigo` (`Agente_MetricasCodigo` creado el 2026-11-29; `Agente_FallosLog` el 2026-12-27) | Alta |
+| **1** | Definir BD: tablas `fallos`, `app_metrics` (`app_metrics` creada el 2026-11-29; `fallos` el 2026-12-27, BACKLOG 18 cerrado) | Hecha |
+| **2** | Crear agentes: `Agente_FallosLog` + `Agente_MetricasCodigo` (`Agente_MetricasCodigo` creado el 2026-11-29; `Agente_FallosLog` el 2026-12-27, BACKLOG 19 cerrado) | Hecha |
 | **3** | UI: pestaña Código del System (2026-11-29) y fallos en el tablero "Procesos programados" (2026-12-27, BACKLOG 22 cerrado) | Hecha |
 | **4** | Auto-remediación IA: feed vulture → Claude API → fix automático | Futura |
 
