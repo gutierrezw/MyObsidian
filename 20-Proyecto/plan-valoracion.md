@@ -21,6 +21,9 @@ exención de la trampa. PSEC queda trampa y su Señal baja de CONSENSO a TENDENC
 Rentabilidad, y Rentabilidad queda con un solo dibujante. **Etapa 5b hecha el 2026-11-27** (§ 7, § 9.8): la
 ventana Radar del Screener. 13 de las 39 posiciones muestran el aviso "No comprar más". Queda la etapa 6, la
 validación.
+**El eje Valor pasó a la SEC el 2026-12-29** (paso 6 de [[idea-valoracion-sec]]): fuera del dividendo, `valoracion`
+compara el múltiplo de hoy con la mediana de sus propios 5 anuales de `valoracion_sec`, no con los pares. § 2
+queda como historia de los métodos 2 a 4.
 **Qué se decide:** cuatro cosas. (1) Cómo vota `Val` en la Señal para que las cuentas estén bien y sirva para
 cualquier tipo de empresa. (2) Un radar de 5 ejes (Valor, Futuro, Pasado, Salud, Dividendo) para leer la
 cartera sin tablas de números. (3) Una foto semanal que guarde la evolución y permita medir si los ejes
@@ -238,6 +241,12 @@ método que corresponde:
 | 4 | No aplica 1 ni 2, no hay `forwardPE` y `trailingPE > 0` | `pe_trailing` | Mediana de `trailingPE` de su **sector** | `(mediana − P/E) / mediana` |
 | — | Nada de lo anterior, o `forwardPE ≤ 0` (pérdida esperada) | `NULL` | — | `NULL` → **se abstiene** |
 
+**Reemplazado el 2026-12-29 — los métodos 2 a 4 salen de la SEC y se comparan contra su propia historia.** El
+método 1 no cambia. Después vienen `pb` (bancos y aseguradoras), `ev_ebitda` (EBITDA del último período > 0) y
+`ev_ventas`, cada uno contra la mediana de sus últimos 5 anuales de `valoracion_sec`, con la misma banda de ±10%.
+Se suma un freno: si el negocio se deterioró contra esa historia, una común no puede votar +1. `pérdida esperada`
+dejó de existir. Diseño, medición y motivo en `10-Memoria/idea-valoracion-sec.md` § "Paso 6, eje Valor".
+
 **Reemplazado el 2026-11-22 — `pe_sector` se partió en dos.** Comparaba el `trailingPE` contra la mediana del
 sector y no miraba el forward. Ahora cada base se compara **contra la mediana de su misma base**, nunca mezcladas:
 en una empresa que crece el P/E forward es menor que el trailing, así que medirlo contra una mediana trailing lo
@@ -287,7 +296,9 @@ descarta los `None`, así que una empresa sin método no diluye la Señal.
 ### 2.1 Un solo método decide "barata o cara"
 
 `valoracion(row, pares=None)` (`AppValuations/valoracion_radar.py`) es **el único lugar del código** que decide
-si algo está barato o caro. Devuelve todo en un dict, y cada consumidor toma lo suyo:
+si algo está barato o caro. Devuelve todo en un dict, y cada consumidor toma lo suyo. **Desde el 2026-12-29 la
+firma es `valoracion(row)`**, el dict suma `freno` y `motivos` suma los de la SEC (`sin SEC`, `historia corta`,
+`EV negativo`, `freno: …`):
 
 | Clave | Qué es | Quién la usa |
 |---|---|---|
@@ -638,9 +649,9 @@ Agente_ValoracionSemanal  (Class_AgentManager — solo coordina y loguea)
 | Pieza | Dónde | Qué hace |
 |---|---|---|
 | `valoracion_radar.py` (nuevo) | `AppValuations/` | Funciones puras: `valoracion` (**el único que decide barata/cara**, § 2.1), `serie_rendimiento_anual`, `ejes_radar`, `pares_por_grupo` (las listas ordenadas por sector e industria: de ahí salen las medianas de § 2 y los percentiles de los ejes). Constantes `BANDA_VAL = 0.10` y `MIN_PARES = 10`; las del dividendo (`COHERENCIA_DIVIDENDO`, `VENTANA_DIVIDENDO_DIAS`, `DIVIDENDO_VIGENTE_DIAS`) y las exenciones de la trampa (`SECTORES_SIN_PAYOUT`, `INDUSTRIAS_SIN_PAYOUT`). Sin BD, se prueban con un DataFrame |
-| `voto_valuacion` | `consenso_score.py` | `voto_valuacion(fila, pares)` devuelve `valoracion(fila, pares)["voto"]` en vez de traducir `categoriaActivo`. `fila` es la del universo de valoración, no la de la cartera: sin fila (ETF, par cripto) se abstiene |
+| `voto_valuacion` | `consenso_score.py` | `voto_valuacion(fila, pares)` devuelve `valoracion(fila, pares)["voto"]` en vez de traducir `categoriaActivo`. `fila` es la del universo de valoración, no la de la cartera: sin fila (ETF, par cripto) se abstiene. Sin `pares` desde el 2026-12-29 |
 | Los tres armados de la serie y el gráfico | `Class_Screener.py:3332` y `:~1250`, `Class_customer.py:2930`, `Class_DataFrame.py:2293` | Llaman a `serie_rendimiento_anual` y a `valoracion`. El gráfico dibuja la banda que recibe |
-| `contexto_consenso` | `Class_Screener.py:3205` | Suma `valoracion` (el universo, por símbolo) y `pares` (`pares_por_grupo`, de donde salen las medianas por sector e industria). Se arman **una vez por pasada**, como ya pasa con los percentiles de Net y Flujo. La firma no cambió. Medido: 0,15 s |
+| `contexto_consenso` | `Class_Screener.py:3205` | Suma `valoracion` (el universo, por símbolo) y `pares` (`pares_por_grupo`, de donde salen las medianas por sector e industria). Se arman **una vez por pasada**, como ya pasa con los percentiles de Net y Flujo. La firma no cambió. Medido: 0,15 s. Desde el 2026-12-29 ya no arma `pares`: el voto compara contra la historia propia que trae `load_universo_valoracion` |
 | `load_universo_valoracion`, `insert_valoracion_historia`, `load_radar` | `MarketScreen` (`Mysql_Market.py`) | Lectura del universo, con el `fx_balance` de la **última foto** (`LEFT JOIN valoracion_historia`): el voto corre cada 5 min y no baja tipos de cambio. `sync_valoracion_semanal` lo pisa con la tasa del día. Upsert con `executemany … ON DUPLICATE KEY UPDATE`; lectura de la última foto y de la historia para la ventana |
 | `sync_valoracion_semanal` | `Class_Screener.py` | Orquesta, igual que `sync_dividend_status_screener` |
 | `refresh_consenso_tags` + `load_cartera_inst` | `Class_Screener.py:3258`, `Mysql_Market.py:302` | `load_cartera_inst` suma un parámetro opcional `encartera="Y"`, así que sus otros 4 llamadores no cambian. `refresh_consenso_tags` lo llama dos veces: la cartera arma el contexto de percentiles y la ex-cartera (`encartera="N"`) se suma después. **Cambiado en la implementación:** el plan decía una tupla `("Y", "N")` en una sola llamada, pero entonces el contexto se armaría también con la ex-cartera |

@@ -50,20 +50,28 @@ Cada voto emite **+1** favorable · **0** neutral · **−1** desfavorable · `�
 | 7 | **Cob** | Cuántos fondos cubren el activo | ≥ 20 fondos | < 5 fondos | — |
 | 8 | **Sent** | Patrón de noticias últimos 7 días | acumulacion / inflexion+ | distribucion | sin datos |
 
-**`Val` — el voto de `valoracion()` (2026-11-27).** `voto_valuacion(fila, pares)` (`consenso_score.py`)
-devuelve `valoracion(fila, pares)["voto"]` (`AppValuations/valoracion_radar.py`). Hay un método por tipo de
-empresa, y se usa el primero que aplica:
+**`Val` — el voto de `valoracion()` (2026-11-27; desde la SEC el 2026-12-29).** `voto_valuacion(fila)`
+(`consenso_score.py`) devuelve `valoracion(fila)["voto"]` (`AppValuations/valoracion_radar.py`). Cada símbolo se
+compara contra su propia historia, y se usa el primer método que aplica:
 
 1. `dividendo`: el yield de 12 meses contra su propia media.
-2. `pb_industria`: el P/B contra la mediana de su industria.
-3. `pe_forward` o `pe_trailing`: el P/E contra la mediana de su sector.
+2. `pb`: en bancos y aseguradoras, el P/B de hoy contra la mediana de sus últimos 5 anuales de `valoracion_sec`.
+3. `ev_ebitda`: EV/EBITDA contra la misma mediana, si el EBITDA del último período es positivo.
+4. `ev_ventas`: EV/ventas, si no lo es.
 
 Un desvío positivo es barata. **+1 si pasa de +10%, −1 si pasa de −10%, 0 dentro de la banda.** Con trampa de
 yield (el dividendo no se cubre ni con la ganancia esperada ni con el flujo de caja) el voto queda en 0 como
-máximo. **Se abstiene** si ningún método aplica (no paga y da pérdida, como LUNR) y si el símbolo no está en el
-universo de valoración (ETF, fondo, par cripto). El FCF y la deuda de un emisor extranjero se convierten con el
-tipo de cambio de la última foto semanal. `contexto_consenso` arma el universo y las medianas una vez por pasada.
-Detalle y medición en `plan-valoracion.md` § 2 y § 9.6.
+máximo. **Freno:** si contra su historia bajó el margen EBITDA, subió la deuda neta / EBITDA o bajó la conversión
+de caja, una común no puede votar +1. En bancos, aseguradoras, Real Estate y midstream el freno se muestra en la
+ventana Radar y no baja el voto. **Se abstiene** sin filas de la SEC, con menos de 3 anuales positivos, con EV
+negativo y si el símbolo no está en el universo de valoración (ETF, fondo, par cripto). Los estados en otra moneda
+se convierten con el tipo de cambio de la última foto semanal; sin tasa se abstiene. `contexto_consenso` arma el
+universo, con las filas de la SEC, una vez por pasada. Detalle y medición en `plan-valoracion.md` § 2 y § 9.6 y en
+`10-Memoria/idea-valoracion-sec.md` § "Paso 6, eje Valor".
+
+**Reversión: hasta el 2026-12-28 los métodos 2 y 3 comparaban contra los pares** (`pb_industria`, el P/B contra la
+mediana de su industria; `pe_forward` o `pe_trailing`, el P/E contra la mediana de su sector), con datos de Yahoo.
+El P/E forward es una estimación que la SEC no tiene, y la mediana del sector no veía la deuda.
 
 **Reversión: hasta el 2026-11-26 `Val` traducía la letra `categoriaActivo`** (`I` +1, `S` −1, `N` 0), sin banda.
 El gráfico de dividendos dibujaba la banda de ±10% y el voto no la usaba, así que podían contradecirse. Además,
@@ -297,6 +305,10 @@ foto semanal `valoracion_historia`.
   y "⚠ con aviso" deja solo los que tienen aviso. Otro clic, o "Todas", muestra todo. La grilla tiene scroll:
   con más posiciones los radares no se achican. Los conteos son los de la foto, así que pueden no coincidir con
   los de esta ventana.
+- **Desde el 2026-12-29 el detalle de un símbolo muestra la ficha de Valor** (`_radar_ficha`, debajo del radar):
+  P/E, P/B, P/FCF, EV/EBITDA y rendimiento, cada uno con el valor de hoy, la mediana de 5 años y el desvío (+ es
+  barata), más con qué método votó Valor y qué freno saltó. A diferencia del radar, se calcula al abrir desde
+  `valoracion_sec` y el precio de `market` (`ficha_valor`), no desde la foto. La ficha no vota.
 
 Detalle y medición: `plan-valoracion.md` § 7 y § 9.8.
 
