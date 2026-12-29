@@ -93,8 +93,10 @@ semana.
   bloqueo, no 46 fallos.
 - `date` no estaba importado en `Class_FondosInversion.py`: sin filas en booktrading, `sync_fci_browser()` fallaba
   con NameError.
-- **Falta medir** la corrida del lunes 2026-12-28, después de liberar con "🔓 Liberar bloqueo FCI": una sola línea
-  `procesados=['BBVA', 'SANT']` en `agentes.log`. Siguen abiertos los puntos (b), (c) y (d) del v7.6.
+- **Medido el 2026-12-29:** el martes a las 08:59 quedó una sola línea `procesados=['BBVA', 'SANT']`, sin segunda
+  descarga ni errores al procesar los archivos. El lunes no bajó: la primera pulsación del botón, el 12-27, no llegó
+  (ver (d) del v7.6) y el bloqueo se liberó el 12-28 a las 11:03, pasada la franja. No se pierde nada: la descarga
+  arranca desde el último movimiento de booktrading. Siguen abiertos los puntos (b), (c) y (d) del v7.6.
 
 ### v7.9 — 2026-12-25
 
@@ -236,7 +238,9 @@ arreglos de código sin decisión pendiente, y se hacen cuando se vuelva a tocar
   `browser_fci_blocked.json`, así que un timeout de uno apaga al otro.
 - **(d) La liberación depende de la alerta.** El botón "🔓 Liberar bloqueo FCI" viaja pegado al mensaje de Telegram
   y, con `renotify` en 86400, llega una vez por día; si se pierde ese mensaje hay que editar
-  `browser_fci_blocked.json` a mano. Darle ruta propia (un comando `/fci_reset`).
+  `browser_fci_blocked.json` a mano. Darle ruta propia (un comando `/fci_reset`). Además, si el mensaje no cambia a
+  "🔓 Bloqueo FCI liberado…", la pulsación no llegó: el bot arranca con `drop_pending_updates=True` y descarta lo
+  que se tocó mientras la app reiniciaba (lo más probable en el caso del 12-27, v8.0).
 
 **Nota de convención:** la franja L-V 8:30–9:59 se filtra con una guarda dentro del método en vez de `ventana=` en el
 decorador, y se deja así a propósito: el chequeo de bloqueo debe notificar aunque sea fuera del horario.
