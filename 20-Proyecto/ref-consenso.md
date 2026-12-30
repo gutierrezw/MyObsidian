@@ -313,6 +313,10 @@ foto semanal `valoracion_historia`.
   de su grupo (ventas, EBITDA o patrimonio) en los últimos 5 anuales, su percentil de hoy contra el sector y si se
   midió en dólares. El percentil es contra el universo de hoy, así que puede no coincidir con el eje de la foto. El
   universo se lee una vez por ventana, al primer clic (0,9 s).
+- **El mismo día suma Pasado** (`ficha_pasado`): de cada medida de su grupo (ROIC y ROE, o ROE y ROA en bancos,
+  BDC, REIT hipotecarios y aseguradoras), la rentabilidad del último período, la mediana de 5 anuales y el
+  percentil de hoy de esa mediana. En el resto suma el margen EBITDA, que se muestra con "no vota". La ventana pasó
+  de 840 a 920 de alto.
 
 Detalle y medición: `plan-valoracion.md` § 7 y § 9.8.
 

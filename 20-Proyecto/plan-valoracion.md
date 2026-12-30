@@ -26,6 +26,8 @@ compara el múltiplo de hoy con la mediana de sus propios 5 anuales de `valoraci
 queda como historia de los métodos 2 a 4.
 **El eje Futuro pasó a la SEC el 2026-12-30:** el crecimiento anual por acción en esos mismos 5 anuales, con
 Theil-Sen, en percentil contra su sector. § 3 queda como historia de `revenueGrowth`.
+**El eje Pasado pasó a la SEC el mismo día:** la mediana de la rentabilidad de esos 5 anuales (ROIC y ROE, o ROE y
+ROA donde la deuda es el negocio), en percentil contra su sector. § 3 queda como historia de los ratios de Yahoo.
 **Qué se decide:** cuatro cosas. (1) Cómo vota `Val` en la Señal para que las cuentas estén bien y sirva para
 cualquier tipo de empresa. (2) Un radar de 5 ejes (Valor, Futuro, Pasado, Salud, Dividendo) para leer la
 cartera sin tablas de números. (3) Una foto semanal que guarde la evolución y permita medir si los ejes
@@ -360,7 +362,7 @@ debajo, con su suma (§ 7).
 |---|---|---|---|
 | **Valor** | ¿Está barata contra su referencia? | el `desvio` de § 2 | `clip(0,5 + desvio, 0, 1)`. La banda de ±10% del voto cae en 0,4–0,6, así que **radar y Señal no pueden contradecirse** |
 | **Futuro** | ¿Viene creciendo más que sus pares? | Desde el 2026-12-30, ventas, EBITDA o patrimonio por acción en los últimos 5 anuales de `valoracion_sec`, según el grupo (antes `revenueGrowth`) | promedio de percentiles en su sector del crecimiento anual de cada medida |
-| **Pasado** | ¿Fue rentable? | `returnOnEquity`, `returnOnAssets`, `operatingMargins` | promedio de percentiles en su sector |
+| **Pasado** | ¿Fue rentable? | Desde el 2026-12-30, la mediana de los últimos 5 anuales de `valoracion_sec` de ROIC y ROE, o de ROE y ROA en bancos, BDC, REIT hipotecarios y aseguradoras (antes `returnOnEquity`, `returnOnAssets`, `operatingMargins`) | promedio de percentiles en su sector |
 | **Salud** | ¿Aguanta un mal año? | `totalDebt / marketCap` (invertido: menos es mejor), `freeCashflow / marketCap`, con deuda y FCF en la moneda de cotización (§ 0.5) | promedio de percentiles en su sector |
 | **Dividendo** | ¿Paga, y lo puede sostener? | `dividendRate / lastPrice`, la `cobertura` de § 2, años pagando (`trazaDividends`) | ⅓ nivel (percentil del yield entre los pagadores) + ⅓ sostenibilidad (cobertura ≤ 0,6 → 1; entre 0,6 y 1 baja lineal; > 1 → 0; sin cobertura, o exenta por sector, no entra) + ⅓ continuidad (años completos pagando / 5, con techo en 1). **No paga → 0**: es un dato, no un hueco |
 
@@ -392,6 +394,12 @@ debajo, con su suma (§ 7).
   el resto, ventas y EBITDA. Si la moneda de los estados pierde más del 20% por año contra el dólar, se mide en
   dólares (hoy, el peso argentino). Contra `revenueGrowth`, Spearman 0,10: miden otra cosa. `radar_version` 3.
   Diseño, medición y límites en `10-Memoria/idea-valoracion-sec.md` § "Paso 6, eje Futuro".
+- **Reemplazado el 2026-12-30 — Pasado mide la mediana de 5 años desde la SEC** (paso 6 de [[idea-valoracion-sec]]).
+  La mediana de los últimos 5 anuales, con al menos 3 con dato; no se exige el último, porque la mediana ya es de 5
+  años. Bancos, BDC, REIT hipotecarios y aseguradoras usan ROE y ROA; el resto, ROIC y ROE. Un patrimonio ≤ 0 no
+  da ROE, y el eje queda con el ROIC. El margen operativo sale del eje: el margen EBITDA se muestra en la ficha y no
+  vota. Tiene eje 1.387 de 1.440, y contra el de Yahoo da Spearman 0,63. `radar_version` 4. Diseño, medición y
+  límites en `10-Memoria/idea-valoracion-sec.md` § "Paso 6, eje Pasado".
 
 ---
 
