@@ -309,6 +309,10 @@ foto semanal `valoracion_historia`.
   P/E, P/B, P/FCF, EV/EBITDA y rendimiento, cada uno con el valor de hoy, la mediana de 5 años y el desvío (+ es
   barata), más con qué método votó Valor y qué freno saltó. A diferencia del radar, se calcula al abrir desde
   `valoracion_sec` y el precio de `market` (`ficha_valor`), no desde la foto. La ficha no vota.
+- **Desde el 2026-12-30 la ficha suma Futuro** (`ficha_futuro`): el crecimiento anual por acción de cada medida
+  de su grupo (ventas, EBITDA o patrimonio) en los últimos 5 anuales, su percentil de hoy contra el sector y si se
+  midió en dólares. El percentil es contra el universo de hoy, así que puede no coincidir con el eje de la foto. El
+  universo se lee una vez por ventana, al primer clic (0,9 s).
 
 Detalle y medición: `plan-valoracion.md` § 7 y § 9.8.
 
