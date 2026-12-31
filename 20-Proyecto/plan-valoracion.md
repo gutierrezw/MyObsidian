@@ -28,6 +28,9 @@ queda como historia de los métodos 2 a 4.
 Theil-Sen, en percentil contra su sector. § 3 queda como historia de `revenueGrowth`.
 **El eje Pasado pasó a la SEC el mismo día:** la mediana de la rentabilidad de esos 5 anuales (ROIC y ROE, o ROE y
 ROA donde la deuda es el negocio), en percentil contra su sector. § 3 queda como historia de los ratios de Yahoo.
+**El eje Salud pasó a la SEC el 2026-12-31:** deuda neta / flujo y cobertura de intereses del último período, o
+patrimonio / activos en las financieras, en percentil contra su sector; quien quema caja va en una escala fija que
+nunca llega a 0,30. § 3 queda como historia de la deuda y el FCF de Yahoo sobre `marketCap`.
 **Qué se decide:** cuatro cosas. (1) Cómo vota `Val` en la Señal para que las cuentas estén bien y sirva para
 cualquier tipo de empresa. (2) Un radar de 5 ejes (Valor, Futuro, Pasado, Salud, Dividendo) para leer la
 cartera sin tablas de números. (3) Una foto semanal que guarde la evolución y permita medir si los ejes
@@ -183,7 +186,7 @@ Inventario de los lugares que la rompen o la rozan:
 |---|---|---|
 | `sync_dividend_status_screener` (`Class_Screener.py:3372`) y `rendimiento_dividends` (`Class_customer.py:3083`) | Ponían `trailingAnnualDividendRate / precio` como último año de la serie. Con esa serie escriben `categoriaActivo`: el primero en ex-cartera, el segundo en cartera | **Cerrado 2026-11-23.** Los dos llaman a `valoracion_historial`. El sesgo que cargaban está en § 0.5 |
 | Gráfico de dividendos del Screener (`Class_Screener.py:1263`) y del popup de cartera | Calculaba el mismo cociente, pero solo para mostrar | **Cerrado 2026-11-23.** Dibuja la serie y la banda de `valoracion_historial` |
-| `valoracion_radar` (prueba del FCF en la trampa, eje Salud) | Hasta el 2026-11-25 tenía la guarda `_misma_moneda`, que con monedas distintas apagaba el componente. Hoy `_en_cotizacion` convierte `freeCashflow` y `totalDebt` con `fx_balance`, que `sync_valoracion_semanal` baja con `tipos_de_cambio` (`Class_Screener.py`). Sin tasa, el componente no entra; nunca se usa 1 | **Cerrado 2026-11-25** (Decisión 7 del plan). El respaldo del trailing para `dividendRate` sigue exigiendo misma moneda, porque es un dato por acción |
+| `valoracion_radar` (prueba del FCF en la trampa, eje Salud) | Hasta el 2026-11-25 tenía la guarda `_misma_moneda`, que con monedas distintas apagaba el componente. Hoy `_en_cotizacion` convierte `freeCashflow` y `totalDebt` con `fx_balance`, que `sync_valoracion_semanal` baja con `tipos_de_cambio` (`Class_Screener.py`). Sin tasa, el componente no entra; nunca se usa 1 | **Cerrado 2026-11-25** (Decisión 7 del plan). El respaldo del trailing para `dividendRate` sigue exigiendo misma moneda, porque es un dato por acción. **Desde el 2026-12-31 el eje Salud sale de la SEC** (§ 3), con cocientes dentro de los mismos estados: `_en_cotizacion` convierte solo `freeCashflow`, para la prueba del FCF |
 | Columnas `Free CF` / `Total Debt` / `Ann Div $` del Screener | Muestran el dato en la moneda del balance, junto a `Fin Cur` | Correcto: no divide |
 | `forwardPE` / `priceToBook` de Yahoo | Heredan la unidad del EPS o del valor libro | **Cerrado 2026-11-25: se deja así** (Decisión 4 del plan). ENIC es el único error de unidad medido. Las otras 41 filas fuera de rango tienen un trailing deprimido o inflado, y la guarda que se probó creaba 6 trampas falsas |
 | `detalle_dividendos`, `detalle_sector` y `detalle_activo` (`DashMain.py`) | Calculan con `dividendRate`; el trailing solo actuaba como filtro | Correcto. **Desde el 2026-11-29 el filtro es `paga_dividendo`** (§ 9.3) |
@@ -363,7 +366,7 @@ debajo, con su suma (§ 7).
 | **Valor** | ¿Está barata contra su referencia? | el `desvio` de § 2 | `clip(0,5 + desvio, 0, 1)`. La banda de ±10% del voto cae en 0,4–0,6, así que **radar y Señal no pueden contradecirse** |
 | **Futuro** | ¿Viene creciendo más que sus pares? | Desde el 2026-12-30, ventas, EBITDA o patrimonio por acción en los últimos 5 anuales de `valoracion_sec`, según el grupo (antes `revenueGrowth`) | promedio de percentiles en su sector del crecimiento anual de cada medida |
 | **Pasado** | ¿Fue rentable? | Desde el 2026-12-30, la mediana de los últimos 5 anuales de `valoracion_sec` de ROIC y ROE, o de ROE y ROA en bancos, BDC, REIT hipotecarios y aseguradoras (antes `returnOnEquity`, `returnOnAssets`, `operatingMargins`) | promedio de percentiles en su sector |
-| **Salud** | ¿Aguanta un mal año? | `totalDebt / marketCap` (invertido: menos es mejor), `freeCashflow / marketCap`, con deuda y FCF en la moneda de cotización (§ 0.5) | promedio de percentiles en su sector |
+| **Salud** | ¿Aguanta un mal año? | Desde el 2026-12-31, el último período de `valoracion_sec` (los 12 meses del último 10-Q o el último anual): deuda neta / flujo (invertido: menos es mejor) y cobertura de intereses; patrimonio / activos en bancos, BDC, REIT hipotecarios, aseguradoras y las financieras sin EBIT; años de caja en las que queman (antes `totalDebt / marketCap` invertido y `freeCashflow / marketCap`, con deuda y FCF en la moneda de cotización, § 0.5) | promedio de percentiles en su sector; quien quema caja, `0,30 × años / (años + 1)` |
 | **Dividendo** | ¿Paga, y lo puede sostener? | `dividendRate / lastPrice`, la `cobertura` de § 2, años pagando (`trazaDividends`) | ⅓ nivel (percentil del yield entre los pagadores) + ⅓ sostenibilidad (cobertura ≤ 0,6 → 1; entre 0,6 y 1 baja lineal; > 1 → 0; sin cobertura, o exenta por sector, no entra) + ⅓ continuidad (años completos pagando / 5, con techo en 1). **No paga → 0**: es un dato, no un hueco |
 
 **Corregido el 2026-11-22 — tres insumos cambiaron por las unidades de Yahoo (§ 0.5):**
@@ -375,7 +378,8 @@ debajo, con su suma (§ 7).
   `dividendYield` de Yahoo viene 100 veces corrido en 6 filas.
 - **La sostenibilidad usa la cobertura de § 2, no el payout**, por el mismo motivo que la trampa.
 - **Salud no se calcula con monedas distintas.** `totalDebt` y `freeCashflow` vienen en la moneda del balance y
-  `marketCap` en la de cotización.
+  `marketCap` en la de cotización. **Reemplazado el 2026-12-31:** el eje de la SEC divide dentro de los mismos
+  estados, así que no depende de la moneda ni del precio.
 
 **Reglas comunes:**
 
@@ -400,6 +404,19 @@ debajo, con su suma (§ 7).
   da ROE, y el eje queda con el ROIC. El margen operativo sale del eje: el margen EBITDA se muestra en la ficha y no
   vota. Tiene eje 1.387 de 1.440, y contra el de Yahoo da Spearman 0,63. `radar_version` 4. Diseño, medición y
   límites en `10-Memoria/idea-valoracion-sec.md` § "Paso 6, eje Pasado".
+- **Reemplazado el 2026-12-31 — Salud mide desde la SEC** (paso 6 de [[idea-valoracion-sec]]). Usa la fila de
+  referencia (los 12 meses del último 10-Q, o el último anual) y el último anual para lo que le falte.
+  - **El flujo es el mayor entre el EBITDA y el flujo operativo**, en toda fila: un deterioro no es caja (T 2022 pasa
+    de 9,70 a 3,64 veces). La cobertura es el EBIT más lo que el piso le sumó al EBITDA; en Real Estate y midstream,
+    el flujo sobre los intereses, con pares propios.
+  - **Bancos, BDC, REIT hipotecarios y aseguradoras** miden patrimonio / activos. Las demás financieras sin EBIT, o con
+    el EBIT aproximado, también, con pares propios.
+  - **Quien quema caja** (flujo ≤ 0) va en escala fija, `0,30 × años de caja / (años + 1)`: queda siempre bajo el
+    umbral del aviso "No comprar más", que sigue en 0,30.
+  - Tiene eje 1.391 de los 1.419 símbolos con filas de la SEC, y contra el de Yahoo da Spearman 0,20: Yahoo medía la
+    deuda contra el valor de mercado.
+    Bajo 0,30 quedan 390 del universo y 17 de 36 en cartera. `radar_version` 5. Diseño, medición y límites en
+    `10-Memoria/idea-valoracion-sec.md` § "Paso 6, eje Salud".
 
 ---
 

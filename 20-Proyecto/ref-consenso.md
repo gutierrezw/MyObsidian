@@ -317,6 +317,11 @@ foto semanal `valoracion_historia`.
   BDC, REIT hipotecarios y aseguradoras), la rentabilidad del último período, la mediana de 5 anuales y el
   percentil de hoy de esa mediana. En el resto suma el margen EBITDA, que se muestra con "no vota". La ventana pasó
   de 840 a 920 de alto.
+- **Desde el 2026-12-31 suma Salud** (`ficha_salud`), debajo de Pasado: de cada medida de su tipo (deuda neta /
+  flujo y cobertura de intereses, o patrimonio / activos en las financieras), el valor, de qué período sale (los 12
+  meses del 10-Q o el anual) y el percentil de hoy. La deuda muestra el percentil tal cual, y al eje entra
+  1 − percentil. Quien quema caja muestra los años de caja, sin percentil. Una línea dice cuándo el flujo es el
+  operativo, y el eje bajo 0,30 va en naranja con "no comprar más". La ventana pasó de 920 a 990 de alto.
 
 Detalle y medición: `plan-valoracion.md` § 7 y § 9.8.
 
